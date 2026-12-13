@@ -149,6 +149,22 @@ Consider the two allowed histories. If revocation commits first, approval sees a
 
 The same reasoning applies to Daniel’s external training evidence. The verifier can attest that the presentation satisfied the configured checks at a given time. Requests records which evidence supported the review. Fulfilment may again need current evidence before acting. Keep the raw credential, its signature verification and a model’s natural-language explanation outside the approval function. Give that function the trusted eligibility facts its use case requires. Later chapters add challenge binding and expiry to the contractor path.
 
+## Test the chosen boundary from both directions
+
+The inner policy tests vary facts while keeping infrastructure absent. The outer adapter tests vary real database outcomes while keeping the domain meaning fixed. Together they answer different failure questions. A rule can correctly return Allow while an adapter loses the expected revision. An adapter can atomically save a decision that the caller should never have been allowed to request.
+
+For a module-level approval test, enter through the application operation, supply a verified test identity and seed only the records that operation may read. Assert the public result and the durable outcome. A negative test should require an unchanged decision count, not merely an HTTP denial. That catches an implementation that performs a write and only later decides to return an error.
+
+A persistence test must use independent connections for competing changes. Calling two methods sequentially against the same fake store can exercise branches but cannot reveal database lock order, transaction isolation or unique-constraint behaviour. Chapter 10 supplies an executable relational model and specifies the additional PostgreSQL cases.
+
+### Decide whether an abstraction has earned its place
+
+Ask what would be lost if the approval store contract disappeared. Here, the contract names an atomic attempt to accept one current revision under a local grant. It helps the use case express a meaningful guarantee. An interface that merely mirrors every database-driver method would force the use case to understand the driver’s transaction model while adding another vocabulary to navigate.
+
+Now ask the same question of the simple eligibility handler. Its only dependency is a pure calculation. Adding a catalogue repository solely to make that handler resemble approval would create a seam with no new responsibility. The design can remain small until policy storage or versioning creates a real requirement.
+
+Clean Architecture principles guide which direction important dependencies point. They leave room to choose the number of projects and adapters appropriate to a particular operation. Review the concrete change a boundary protects, the test it enables and the cost of understanding it.
+
 ## Choose a persistence boundary that can be tested
 
 Three plausible implementations fit this feature. An endpoint can issue the conditional SQL directly and return the result. For a small service with one entry point and few rules, this can be readable and economical. Its drawback here is that a second entry adapter must find a safe way to reuse the authority and decision logic without importing HTTP types.
@@ -176,4 +192,4 @@ Before closing the feature, ask Priya what the confirmation should say. “You a
 
 [Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Reproduce the exemplar exercises](../EXEMPLAR-REVIEW.md)
 
-[Book contents](../CONTENTS.md) · [Previous · 6. Understanding Vertical Slice Architecture](06-understanding-vertical-slice-architecture.md) · [Next · 8. Designing a modular monolith](../CONTENTS.md)
+[Book contents](../CONTENTS.md) · [Previous · 6. Understanding Vertical Slice Architecture](06-understanding-vertical-slice-architecture.md) · [Next chapter](08-designing-a-modular-monolith.md)

@@ -40,6 +40,22 @@ flowchart TB
 
 *Figure 6.1. The host wires the running feature. The endpoint constructs the query and sets the caller. The dotted arrow denotes generated dispatch. The handler calls the rule that computes the answer.*
 
+## Recognise what a slice does and does not own
+
+A useful slice follows one intention all the way to an observable outcome. That includes error responses. A submission slice that returns a case ID needs to explain what happens when the response is lost. A read slice needs to define what fields its caller may receive. An approval slice needs to preserve the revision the reviewer saw.
+
+The shape can vary with the work. A direct projection can serve a simple permitted read. A write with competing decisions benefits from an explicit domain rule and a conditional persistence operation. Applying the same repository and service sequence to every slice would hide those differences. Allow the implementation to fit the promise while retaining consistent rules for identity, errors and telemetry.
+
+Separating commands and queries at this level is a modest use of CQRS, or command-query responsibility segregation. A query returns information without intentionally changing business state. A command asks the owner to change state. That distinction does not require separate databases, event sourcing or independently deployed services. ServiceMind can express both in one application and one module.
+
+The boundary also has limits. Two slices writing the same request state must preserve the same lifecycle rules. Copying approval rules into each handler would permit divergence. Share the domain decision when its meaning is stable, then test each slice’s use of it. Chapter 7 examines that dependency direction.
+
+### Observe a change without moving every file
+
+Suppose GetRequest gains a field indicating whether review is available. Begin with the client’s question and the caller’s scope. The query may derive a display hint from current state. The approval command must still recheck its invariant when the user acts.
+
+A useful review distinguishes these two facts. The hint helps a user navigate. The final conditional transition decides whether the operation can commit. Persisting the hint and trusting it later can turn an old projection into authority. Exercise an edit between the read and the command to expose the gap.
+
 ## Read the smallest complete slice
 
 Here is the application code a reviewer needs to understand the operation itself. The declaration also identifies its access requirements. [Query and handler](../../src/ServiceMind.Eligibility/Features/CheckEligibility.cs)
@@ -179,4 +195,4 @@ The next time a feature feels too large, start with the promise the caller can o
 
 [Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Reproduce the exemplar exercises](../EXEMPLAR-REVIEW.md)
 
-[Book contents](../CONTENTS.md) · [Previous · 5. Rethinking traditional layered architecture](../CONTENTS.md) · [Next · 7. Combining vertical slices with Clean Architecture](07-combining-vertical-slices-with-clean-architecture.md)
+[Book contents](../CONTENTS.md) · [Previous chapter](05-rethinking-traditional-layered-architecture.md) · [Next · 7. Combining vertical slices with Clean Architecture](07-combining-vertical-slices-with-clean-architecture.md)

@@ -33,3 +33,7 @@ The two HTTP processes stop after the checks. The C# lesson uses a temporary dir
 - Apply the same three decisions to purchase approval. Identify one invariant you would change for a price reduction and one additional failure case introduced by reserving funds.
 
 The [reference architecture](REFERENCE-ARCHITECTURE.md) supplies the cross-chapter answers. The [roadmap](../ROADMAP.md) identifies subsequent PostgreSQL concurrency, transport recovery, cloud and independent technical-review milestones.
+
+## Extend the review through Part II
+
+The [Part II contents](CONTENTS.md) now link Chapters 5–10. Chapter 9 supplies the generated-source build walkthrough. Chapter 10 includes an additional runnable lesson using two SQLite connections and competing workers. The existing tests/exemplars.py command extracts it directly from the manuscript, verifies stale-revision rejection, atomic rollback and one committed decision, then removes the revision guard and expects the stale-review assertion to fail. This relational experiment is the starting acceptance model for the later PostgreSQL adapter.

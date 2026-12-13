@@ -15,13 +15,15 @@ The [publication proposal](PROPOSAL.md) sets the edition order. **Draft** links 
 
 ## Part II — Designing around business capabilities
 
+Read Chapters 5–10 in order. Trace a change through layers, organise the operation as a slice, protect its business rules, place it inside a module, build the executable Sinew query and finally preserve an approval under competing writes. The HTTP feature and printed C# and SQLite lessons are runnable. The complete PostgreSQL workflow remains the subsequent companion milestone.
+
 | Chapter | Title | Manuscript status |
 | --- | --- | --- |
-| 5 | Rethinking traditional layered architecture | Outline. Trace a change to approved duration through a controller, service and repository. Compare the files and tests a team must change. Sources: [Understanding Vertical Slice Architecture](chapters/06-understanding-vertical-slice-architecture.md), [Choosing an architecture for a greenfield .NET application](chapters/04-choosing-an-architecture-for-a-greenfield-dotnet-application.md) |
+| 5 | [Rethinking traditional layered architecture](chapters/05-rethinking-traditional-layered-architecture.md) | Draft |
 | 6 | [Understanding Vertical Slice Architecture](chapters/06-understanding-vertical-slice-architecture.md) | Draft |
 | 7 | [Combining vertical slices with Clean Architecture](chapters/07-combining-vertical-slices-with-clean-architecture.md) | Draft |
-| 8 | Designing a modular monolith | Outline. Place Requests, Analysis and Fulfilment in one deployment. Draw write ownership and identify one forbidden cross-module dependency. Sources: [Choosing an architecture for a greenfield .NET application](chapters/04-choosing-an-architecture-for-a-greenfield-dotnet-application.md) |
-| 9 | Building the first complete feature with Sinew | Outline. Build the first Sinew use case from input to response. Follow the generated route and exercise an access denial. Sources: [Understanding the forces that shape software architecture](chapters/02-understanding-the-forces-that-shape-software-architecture.md), [Understanding Vertical Slice Architecture](chapters/06-understanding-vertical-slice-architecture.md) |
+| 8 | [Designing a modular monolith](chapters/08-designing-a-modular-monolith.md) | Draft |
+| 9 | [Building the first complete feature with Sinew](chapters/09-building-the-first-complete-feature-with-sinew.md) | Draft |
 | 10 | [Modelling business rules, approvals and concurrency](chapters/10-modelling-business-rules-approvals-and-concurrency.md) | Draft |
 
 ## Part III — Designing event-driven applications

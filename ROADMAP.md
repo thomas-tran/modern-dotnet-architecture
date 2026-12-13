@@ -10,7 +10,7 @@
 
 On 13 December 2026 the exemplar checks ran locally from a fresh source snapshot on Windows x64 with .NET SDK 10.0.116 and Python 3.14.5. Both newly published executables passed ten HTTP cases and the home page check with matching decision bodies. Seven approval cases passed. The SQLite exercise demonstrated rollback and consumer-scoped replay, and changing the inbox key reproduced the expected missing subscriber effect. The three reference figures, seven exemplar figures and the contractor evidence sequence rendered to SVG.
 
-The Part I foundations revision is available in the [contents](book/CONTENTS.md). The wider Phase 4 core manuscript remains in progress. Phases 5–8 are planned. Phase 5 covers the PostgreSQL and RabbitMQ application. Independent technical review and final publication are tracked in Phases 7 and 8.
+The Part I foundations revision is available in the [contents](book/CONTENTS.md). The six Part II chapters are available in proposal order for technical review. The wider Phase 4 core manuscript remains in progress. Phases 5–8 are planned. Phase 5 covers the PostgreSQL and RabbitMQ application. Independent technical review and final publication are tracked in Phases 7 and 8.
 
 ## Editorial and implementation sequence
 
@@ -58,3 +58,7 @@ Use the [eight-part contents](book/CONTENTS.md) for chapter order and manuscript
 - Evaluate live inference separately. Record exact model, hardware, OS, runtime, package lock, code revision, test data and raw results. A binary that starts successfully is evidence of compatibility only.
 
 Azure is the first cloud target. Consider AWS and Google Cloud after validating a second provider against the same contracts. Milestone 0.1a has passed its Windows x64 compatibility check. The lab chapter records the result. Performance experiments and later milestones remain planned.
+
+## Part II manuscript verification
+
+Chapters 5–10 cover layered design, vertical slices, Clean Architecture, module ownership, the running Sinew feature and concurrent decisions. The generated-source build walkthrough compiled with .NET SDK 10.0.116 with zero warnings and errors. The manuscript runner now extracts Chapter 10's SQLite exercise in addition to the existing C# and messaging lessons. It checks rollback and competing approval outcomes and deliberately removes the revision guard to catch a stale approval. PostgreSQL isolation, grant revocation and full broker recovery remain application integration milestones.

@@ -139,4 +139,4 @@ Write a short decision record for the purchasing application. Include one reason
 
 Part II now examines the code organisation behind this choice. Chapter 5 begins with a traditional layered design and traces the cost of changing one feature. That comparison prepares the ground for vertical slices, shared business rules and a complete Sinew operation.
 
-[Book contents](../CONTENTS.md) · [Previous chapter](03-introducing-servicemind-our-reference-application.md) · [Next part](../CONTENTS.md)
+[Book contents](../CONTENTS.md) · [Previous chapter](03-introducing-servicemind-our-reference-application.md) · [Next chapter](05-rethinking-traditional-layered-architecture.md)

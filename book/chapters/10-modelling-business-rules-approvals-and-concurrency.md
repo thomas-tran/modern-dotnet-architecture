@@ -1,98 +1,295 @@
 # Chapter 10. Modelling business rules, approvals and concurrency
 
-**Draft · Proposed design and acceptance criteria**
+At 09:02 Priya opens Maya’s request for a development database. The review page shows seven days. At 09:03 Maya changes the duration to three days. At 09:04 Priya clicks Approve on the page she already has open.
 
-At 9:02 a manager opens a request for a development database. The page shows seven days. At 9:03 the employee shortens the request to three days. At 9:04 the manager clicks Approve on the original page.
+Both durations meet the catalogue limit. Priya is still an authorised manager. Yet accepting the request without checking its revision would record approval of terms she never reviewed.
 
-Both durations fit the catalogue policy. Should approval succeed?
+The previous chapter returned advice without storing state. Approval makes a durable claim about who accepted which terms. This chapter models that claim, follows the competing writes and runs an executable database exercise. The exercise uses SQLite to make conditional writes, rollback and competing decisions reproducible with Python’s standard library. The target ServiceMind adapter uses PostgreSQL and needs its own integration tests before the full workflow is verified.
 
-The manager made a decision about the terms they saw. The current request describes different terms. ServiceMind should ask the manager to review again. Even a change that looks harmless could matter when approval depends on cost, dates or a second application rule.
+## Give each business fact a stable meaning
 
-## A request has an identity and a revision
+A case is the continuing request. Its identity lets Maya find it after an edit. A review revision identifies a complete set of terms. A decision records an authorised reviewer’s acceptance of that revision. An operation identifies an allocation to be performed as a consequence.
 
-The request ID answers “which case?” The revision answers “which terms?” An approval needs both. Define the material fields for this first slice as service code and duration. Changing either creates a new revision. If the manager has already approved, the first implementation requires cancellation and a new request before changing those terms. That keeps the historical decision interpretable. A future amendment workflow can retain the same request identity while requiring a fresh approval.
+These identities answer different questions. R42 identifies Maya’s case. Revision 2 identifies its accepted three-day terms. Decision D4 records Priya’s approval. Operation O7 identifies the requested database allocation. Retrying O7 should still refer to the same intended resource, even when the transport delivers another copy of its instruction.
 
-| Record | What it represents |
-| --- | --- |
-| Current request | Owner, tenant, state and the revision currently open for decision |
-| Request revision | The service and duration associated with those terms |
-| Decision | The approved revision, authorised reviewer and decision time |
-| Client retry key | The scope of one intended HTTP operation, introduced with receipts in the reliability part |
+The raw input has its own version. Maya may change an ambiguous sentence before complete terms exist. Analysis returns a suggestion associated with the version it read. Requests accepts only a current candidate. If an edit makes the existing terms uncertain, withdraw the case from review while clarification proceeds. Keeping the previous revision number while changing state to awaiting terms ensures an old approval fails its pending-state guard.
 
-An approval applies to the revision and never moves to a replacement automatically. A retry key answers a different question. It helps return the result of a completed call. It cannot change what the reviewer saw.
+```mermaid
+erDiagram
+    CASE ||--o{ REVISION : preserves
+    REVISION ||--o| DECISION : receives
+    DECISION ||--|{ OPERATION : authorises
+    CASE {
+        string tenant
+        string id
+        int input_version
+        int current_review_revision
+        string state
+    }
+    REVISION {
+        string case_id
+        int revision
+        string service
+        int duration_days
+    }
+    DECISION {
+        string id
+        string case_id
+        int approved_revision
+        string reviewer_id
+    }
+```
 
-## Compare three designs
+*Figure 10.1. Logical relationships distinguish the continuing case, immutable terms and recorded decision. The operation relationship anticipates Part III. Each persisted identity also belongs to a tenant.*
 
-**Trust the displayed page.** The UI can disable the button after it detects a change. That makes the experience clearer but leaves a window between the last browser check and the server write. Two tabs can still disagree.
+For the first reference workflow, material terms are the resource and duration. Changing either while pending creates a new review revision. Once approved, the workflow requires cancellation and a linked new request before changing terms. This policy keeps the first implementation’s decision history unambiguous. A later amendment flow could retain the case identity while introducing review rounds and additional rules.
 
-**Lock the request while a manager reads it.** A short database lock can protect a transaction. Human review can take minutes. A separate review lease would introduce expiry, ownership and abandoned-session handling before the book needs those concepts.
+## State the invariant before writing the handler
 
-**Require an expected revision.** The review response includes the revision it displayed. Approval sends that revision back. The write succeeds only if the request still has the same revision and remains pending. A stale review becomes a recoverable conflict. This is optimistic concurrency. Several people can read in parallel. The database serialises competing decisions at the write boundary.
+An **invariant** is a condition the system must preserve across allowed operations. “Approval requires an authorised human reviewing the current complete terms” is more precise than “the manager role can approve”.
+
+Break it into facts a test can vary.
+
+| Required fact | Trusted source | Protection at the write |
+| --- | --- | --- |
+| Caller is a human reviewer | Verified entry context and declared access | Deny agents before the approval handler |
+| Correct tenant and assignment | Scoped case lookup and local grant | Preserve the relevant grant through commit |
+| Reviewer is distinct from requester | Stable identities in trusted records | Evaluate against the selected case |
+| Terms are complete and permitted | Current revision and catalogue policy | Invalidate review when terms cease to be current |
+| Reviewed revision is still pending | Expected revision supplied by the review page | Conditional state transition |
+| Decision belongs to that transition | Transaction-local returned revision | Insert decision and commit together |
+
+A pure function can check the supplied facts, as the Chapter 7 example demonstrates. Persistence must still protect facts that another operation can change after the function returns. A test double that always accepts Save removes precisely the race we need to examine.
+
+Policy evolution adds a time question. Which version of the catalogue did Priya rely on, and must a pending allocation satisfy current policy too? Record the decision context and define execution policy explicitly. Historical records should continue to explain the terms reviewed even after the catalogue changes.
+
+## Choose optimistic concurrency for human review
+
+Three plausible approaches exist. The UI can disable an old button after observing an update. That helps the reviewer but leaves a gap between the last browser check and the server write.
+
+The application could hold a lock while Priya reviews. Human review may take minutes or be abandoned. A database transaction is an inappropriate session mechanism for that wait. An explicit review lease could be designed, but it would need expiry, ownership and recovery rules.
+
+ServiceMind instead sends an expected revision with approval. The database accepts the change only while the case remains in the reviewable state at that revision. This is **optimistic concurrency**. Readers do not reserve the record. Conflicting writers discover at the final transition that the state has moved.
 
 ```mermaid
 sequenceDiagram
-    participant M as Manager
-    participant E as Employee
+    participant P as Priya
     participant A as Requests API
-    participant D as PostgreSQL
-    M->>A: Read request R42
-    A->>D: Read current terms
-    D-->>A: Pending revision 1, seven days
-    A-->>M: Show revision 1
-    E->>A: Edit duration to three days
-    A->>D: Replace terms and advance revision
-    D-->>A: Revision 2 committed
-    M->>A: Approve R42, expected revision 1
-    A->>D: Change only a pending revision 1
-    D-->>A: Zero matching records
-    A-->>M: 409, refresh the review
+    participant M as Maya
+    participant D as Database
+    P->>A: Open R42
+    A->>D: Read permitted current terms
+    D-->>P: Revision 1, seven days through API
+    M->>A: Edit to three days
+    A->>D: Commit revision 2
+    P->>A: Approve expected revision 1
+    A->>D: Approve only pending revision 1
+    D-->>A: No row changed
+    A-->>P: Conflict, reopen the review
 ```
 
-*Figure 10.1. The edit commits first. An approval tied to revision 1 cannot change the pending revision 2. Refreshing the review shows the three-day terms before another decision.*
+*Figure 10.2. The edit wins first. Approval of the old revision creates no decision. Priya must read the current terms before choosing whether to approve.*
 
-## Put the check where the write happens
+The revision is evidence of what the browser displayed. It supplies no authority by itself. Resolve caller and tenant independently, then check resource access before returning any detail about a current revision.
 
-The endpoint takes the request ID and expected revision. The entry adapter resolves the authenticated caller and tenant. Validate that the caller is a manager with authority over this request and that they are not approving their own request. A matching revision is a concurrency condition. It does not substitute for authorisation.
+## Put the condition inside the update
 
-Make the condition part of the write. A separate read followed by an unconditional update reopens the same race inside the service. The request module owns the transition and its decision record. If the write matches one pending revision, record the decision in the same transaction. If it matches none, apply the documented response policy without revealing an unauthorised resource. Use a documented 404 for hidden cross-tenant cases and a 409 for a stale or no-longer-pending request that the manager may see.
+A read followed by an unconditional update is still unsafe inside a handler. Another connection can edit the row between those statements. The final write must include its preconditions.
 
-```text
-Proposed write flow
-  Verify caller, tenant and resource authority
-  Begin transaction
-    Change Pending to Approved if the expected revision still matches
-    If one row changed, insert the decision for that revision
-    Otherwise roll back and re-evaluate visibility before returning a conflict
-  Commit
+```sql
+UPDATE requests.cases
+SET state = 'approved'
+WHERE tenant_id = @tenant
+  AND request_id = @request
+  AND state = 'pending-review'
+  AND review_revision = @expected
+RETURNING review_revision;
 ```
 
-Callers can retry after refreshing the review. A repeat of an already applied command must not append a second decision. This chapter can return a conflict on that repeat. A later lab adds request receipts so an authorised retry can recover the original response. When approval starts asynchronous work in chapter 14, stage the fulfilment command in the same approval transaction.
+This PostgreSQL command is the proposed state transition inside the approval transaction. The parameters come from trusted tenant context, the route and the displayed revision. A returned row means this statement made the transition. Use the returned revision when inserting the immutable decision. If that insert fails, roll back the state change.
 
-## Walk through the race
+At PostgreSQL’s Read Committed level, an update can wait for another writer and then re-evaluate its condition against the updated row. The expected-state and revision predicates are therefore essential. More complex invariants across several rows may need additional locks, constraints or serializable transactions with whole-transaction retries. Choose and test the mechanism for the actual invariant. [PostgreSQL transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html)
 
-1. **Open revision 1.** The client stores the revision it displayed alongside the request ID. The reviewer sees the seven-day terms.
-2. **Change the duration.** The employee submits an edit while the request remains pending. Requests commits revision 2 with three-day terms.
-3. **Send the old decision.** The browser sends approval for revision 1. The entry adapter verifies the manager and the use case checks resource authority.
-4. **Attempt the write.** The database sees a different current revision. The conditional statement writes nothing and the transaction records no decision.
-5. **Show the conflict.** Return the documented 409 when the caller may still see the resource. The reviewer must reopen the case and decide on revision 2.
+A unique constraint on tenant, case and approved revision prevents a second decision for the same approved terms in this first design. It complements the conditional transition. It cannot repair a decision inserted outside the transaction or establish that the caller had review authority.
 
-## Acceptance cases for the implementation
+Zero affected rows has several meanings. The case can be absent, hidden, edited, cancelled or already approved. Re-evaluate permitted visibility before mapping the public result. An authorised reviewer can receive a 409 and an instruction to reopen. A hidden case receives the same documented outward response as a missing case. The response must avoid disclosing terms the caller cannot read.
 
-| Exercise | Observable result |
-| --- | --- |
-| Read revision 1, edit to revision 2, approve revision 1 | The response is 409. Revision 2 remains pending with no approval record. |
-| Reload and approve revision 2 | The manager can review the new terms. One decision records revision 2. |
-| Submit simultaneous approvals from independent connections | One transition commits. The losing attempt creates no second decision. |
-| Race cancellation and approval | The committed operation determines the allowed transition. This slice treats post-approval cancellation as a separate command and preserves the approval history. |
-| Approve as the requester or an agent acting for the manager | The request remains pending and there is no approval record. |
-| Request a decision for another tenant | The response follows the resource-hiding policy and contains no current revision or request details. |
+## Run the database experiment
 
-Use independent requests and database connections for race tests. Inspect persisted state and the decision count as well as the response. Returning 409 while still recording an approval is a failing test.
+Save the following complete program as `approval_race.py` and run `python approval_race.py` with Python 3 and sqlite3. It creates a temporary database and removes it when the process exits.
 
-## Try the underlying concept today
+The transaction helper commits or rolls back each unit of work and closes its connection, including exception paths. Closing the connection matters for removing temporary database files on Windows. The fixtures assume an already authorised reviewer. The experiment focuses on the persistence boundary. SQLite serialises writers through BEGIN IMMEDIATE. PostgreSQL has different locking and isolation behaviour, so the same acceptance cases must also run against the eventual PostgreSQL adapter.
 
-The current [onboarding eligibility lab](../../guide/01-onboarding-eligibility.md) demonstrates caller checks and advisory eligibility. The revision write, race tests and database shown in this draft await implementation. Published commands and observed responses will replace the proposed flow once those tests pass.
+```python
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Barrier
+import sqlite3
 
-When you next review a pricing change or permission request, identify the terms the reviewer saw. Could the application approve newer terms while the page still shows the old ones?
+@contextmanager
+def transaction(path):
+    db = sqlite3.connect(path, timeout=10)
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
 
-[Book contents](../CONTENTS.md) · [Previous · 9. Building the first complete feature with Sinew](../CONTENTS.md) · [Next · 11. Thinking in commands, queries and events](11-thinking-in-commands-queries-and-events.md)
+def initialise(path):
+    with transaction(path) as db:
+        db.executescript("""
+        CREATE TABLE cases (
+            tenant TEXT, id TEXT, revision INTEGER NOT NULL, state TEXT NOT NULL,
+            PRIMARY KEY (tenant, id)
+        );
+        CREATE TABLE decisions (
+            tenant TEXT, case_id TEXT, revision INTEGER, reviewer TEXT,
+            UNIQUE (tenant, case_id, revision)
+        );
+        INSERT INTO cases VALUES ('Inventory', 'R42', 1, 'pending-review');
+        """)
+
+def approve(path, expected, reviewer, fail=False, barrier=None):
+    with transaction(path) as db:
+        if barrier is not None:
+            barrier.wait(timeout=10)
+        db.execute("BEGIN IMMEDIATE")
+        changed = db.execute(
+            """UPDATE cases SET state='approved'
+               WHERE tenant=? AND id=? AND revision=? AND state='pending-review'""",
+            ("Inventory", "R42", expected),
+        ).rowcount
+        if changed == 0:
+            return "conflict"
+        db.execute(
+            "INSERT INTO decisions VALUES (?, ?, ?, ?)",
+            ("Inventory", "R42", expected, reviewer),
+        )
+        if fail:
+            raise RuntimeError("failure before commit")
+        return "approved"
+
+with TemporaryDirectory(prefix="servicemind-race-") as temp:
+    path = Path(temp) / "approval.db"
+    initialise(path)
+
+    # Both browser views can have seen revision 1 before this edit commits.
+    with transaction(path) as editor:
+        editor.execute(
+            "UPDATE cases SET revision=2 WHERE tenant=? AND id=?",
+            ("Inventory", "R42"),
+        )
+    assert approve(path, 1, "Priya") == "conflict"
+    with transaction(path) as check:
+        assert check.execute("SELECT count(*) FROM decisions").fetchone() == (0,)
+    print("stale review: no decision")
+
+    try:
+        approve(path, 2, "Priya", fail=True)
+    except RuntimeError:
+        pass
+    with transaction(path) as check:
+        assert check.execute("SELECT state FROM cases").fetchone() == ("pending-review",)
+        assert check.execute("SELECT count(*) FROM decisions").fetchone() == (0,)
+    print("rollback: pending case and no decision")
+
+    barrier = Barrier(2)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(approve, path, 2, "Priya", barrier=barrier)
+        second = pool.submit(approve, path, 2, "AnotherReviewer", barrier=barrier)
+        results = [first.result(timeout=20), second.result(timeout=20)]
+    assert sorted(results) == ["approved", "conflict"]
+    with transaction(path) as check:
+        assert check.execute("SELECT count(*) FROM decisions").fetchone() == (1,)
+        assert check.execute("SELECT state FROM cases").fetchone() == ("approved",)
+    print("competing approvals: one decision")
+```
+
+### Follow the experiment step by step
+
+1. **Read the fixture.** R42 begins at revision 1 in pending-review. There is no decision. The composite case key includes tenant.
+2. **Commit an edit first.** The editor changes the current revision to 2. Approving revision 1 changes no rows, so the program asserts zero decisions.
+3. **Interrupt a valid write.** Approval of revision 2 updates the case and inserts a decision, then raises an exception before the context manager commits. The connection rolls back both changes. Inspecting only the exception would miss a faulty partial commit, so the program checks both tables.
+4. **Release competing writers.** The barrier makes two independently connected workers attempt revision 2. One obtains the write transaction first. Its successor sees an already approved case and returns conflict.
+5. **Check the business result.** One approved result and one conflict are necessary. The final assertions also require exactly one decision and an approved case.
+6. **Repeat the run.** A new temporary database makes the fixture independent of previous results. The winning reviewer may differ. The invariant must hold in either order.
+
+Now deliberately remove `AND state='pending-review'` from the update and run again. Both writers can update revision 2. The second decision insert violates the unique constraint, causing the experiment to fail. The constraint caught a duplicate, but the application no longer produces the documented conflict result through its intended guard. Restore the predicate.
+
+Then consider removing the revision condition instead. The very first stale approval succeeds, and the first assertion fails. A test of only the final decision count could miss this incorrect acceptance. The fixture covers the meaning of the decision as well as its uniqueness.
+
+## Preserve the reviewer grant through commit
+
+A matching revision protects the case terms. Priya’s assignment is another mutable record. If revocation commits while approval is in progress, the team needs a policy for which action wins.
+
+The reference design requires a valid local assignment through commit. One implementation locks the relevant grant row inside the transaction before applying the case transition. Revocation updates the same row and therefore contends for that lock. Establish one lock order across approval and revocation paths and keep the transaction short.
+
+If revocation commits first, approval observes the inactive grant. If approval holds the lock first and commits, its decision precedes revocation in the recorded order. A later execution check can still refuse provisioning under the current policy.
+
+An external directory introduces a different consistency boundary. A database transaction cannot lock an arbitrary remote directory’s state. Define the freshness accepted for a local grant or use a protocol that supplies the stronger decision required. Performing a remote lookup immediately before saving still leaves a window between systems. The PostgreSQL integration milestone must test the chosen local authority arrangement with separate connections.
+
+## Distinguish a retry from a new decision
+
+A browser can lose the response after approval commits. Retrying the same HTTP operation should not require a second approval or create a second decision.
+
+The durable API will scope a retry receipt by tenant, caller and operation key, compare the request fingerprint and store the successful response with the decision. A repeat with the same key and input can recover the committed result after rechecking access. Reusing the key with different input is a conflict. Retention determines how long that recovery promise holds.
+
+The database experiment returns conflict on a repeat because it models only the state transition. The receipt is an additional production contract. Its presence does not make an old expected revision current or confer authority on a different caller.
+
+## Define cancellation and replacement
+
+```mermaid
+stateDiagram-v2
+    [*] --> AwaitingTerms
+    AwaitingTerms --> PendingReview: Accept complete terms
+    PendingReview --> PendingReview: New material revision
+    PendingReview --> Approved: Authorised current decision
+    PendingReview --> Cancelled: Cancel
+    Approved --> Cancelled: Cancel and preserve history
+    Approved --> Ready: Accept current provider outcome
+    Ready --> Cancelled: Withdraw availability and arrange release
+```
+
+*Figure 10.3. Cancellation does not erase the approval history. Provider and release operations have their own states. The diagram shows the case states relevant to this chapter.*
+
+When cancellation wins before approval, the pending-state predicate prevents the decision. When approval commits first, cancellation is a subsequent command. It preserves the decision and records the new cancellation state. If allocation is outstanding, the application must also communicate cancellation and reconcile any late success.
+
+Those consequences take us beyond a local row update. Part III records the outgoing work in the approval or cancellation transaction and traces its delivery. Until then, the correct local write establishes who approved which terms. It cannot establish that a database exists or that a provider has stopped.
+
+## Make the observed ordering explainable
+
+A race test should avoid depending on arbitrary sleeps. A delay of a few milliseconds may make one thread win on a laptop and fail to reproduce the same ordering on a busy CI agent. The barrier in the exercise coordinates the start of the competing attempts, while the database chooses the writer order.
+
+For a PostgreSQL integration test, use explicit synchronization points around the operations being investigated. One connection can hold the relevant transaction while another begins its conditional update. Release the first only after the test has established the intended competing state. Bound every wait so a broken lock order causes a diagnostic failure instead of hanging the suite.
+
+Inspect both results and state. A losing connection that receives a timeout may have avoided a duplicate by accident. The expected application contract is a handled conflict after the winner commits. A test should distinguish that behaviour from an unhandled unique violation, a deadlock or a connection failure.
+
+The reverse ordering matters too. If the approval commits before Maya’s edit, the edit operation must observe that the case is approved and follow the chosen cancellation-and-replacement policy. Merely testing stale approval after a successful edit leaves the opposite write path unprotected.
+
+### Model the edit guard explicitly
+
+An edit is itself a command with preconditions. It needs the expected input or case version, a current permitted state and the requester’s authority. Two browser tabs editing the same pending case can otherwise overwrite one another before a manager ever sees the request.
+
+Keep the counters meaningful. Input version tracks the source text. Review revision tracks accepted terms. A spelling edit can invalidate a pending analysis result without changing the meaning of already accepted terms, according to the application’s policy. An edit that changes the requested duration must produce new accepted terms before review. An ambiguous edit should withdraw the case from review.
+
+Write those cases as a table before deciding the schema. The final approval guard must observe a state and revision that reflect the edit policy. A function returning a Boolean called IsValid cannot explain which version of the text or terms it evaluated.
+
+## Retain enough history for a later explanation
+
+Priya may need to explain her decision after Maya has left the team. Preserve the reviewed resource, duration, revision and decision time, together with stable actor identity and the policy context the organisation requires. A display name can change and should remain presentation information.
+
+History also assists recovery. When a provider reports a seven-day allocation for a three-day approval, the operator needs the original accepted terms and the exact operation sent. Rewriting the historical decision to match the provider’s output would make the current screen appear consistent while concealing the defect.
+
+Retention and privacy introduce their own requirements. Keep only the evidence needed for the business and operating purpose, and control who may read it. A raw external credential may reveal substantially more than a minimal verified training receipt. The digital trust chapters examine that choice. The concurrency model must preserve the reference to the evidence used without making every record a copy of the original presentation.
+
+## Review the complete acceptance set
+
+The persistence adapter must pass stale-revision, competing-approval and rollback cases against PostgreSQL. The application also needs tests for self-approval, wrong tenant, revoked assignment, invalid catalogue terms and a caller that lacks permission to read the case. HTTP tests verify that denials expose no private current state.
+
+Finally, transfer the design to purchasing. A supplier reduces a quote after review begins. An organisation may allow approval to stand below an agreed ceiling. That requires a different invariant involving amount, currency and substitutions. ServiceMind’s exact-revision rule is a chosen policy. The architecture makes the terms, authority and commit boundary visible so the purchasing team can express its own policy.
+
+At the end of Part II, the application has a clear owner for its case, a cohesive operation for each intention and a way to preserve decisions under competing changes. The next part gives those decisions durable consequences outside their owning module.
+
+[Book contents](../CONTENTS.md) · [Previous chapter](09-building-the-first-complete-feature-with-sinew.md) · [Next chapter](11-thinking-in-commands-queries-and-events.md)

@@ -1,4 +1,4 @@
-"""Run the published eligibility contract and the executable lessons from chapters 7 and 14."""
+"""Run the published eligibility contract and the executable lessons from chapters 7, 10 and 14."""
 
 from argparse import ArgumentParser
 from pathlib import Path
@@ -43,6 +43,19 @@ def check_messaging():
     print("Message-only inbox key reproduced the missing subscriber effect.")
 
 
+def check_concurrency():
+    program = lesson("10-modelling-business-rules-approvals-and-concurrency.md", "python")
+    subprocess.run([sys.executable, "-I", "-"], input=program, text=True, check=True)
+    guard = "AND revision=? AND state='pending-review'"
+    if program.count(guard) != 1:
+        raise ValueError("Review the concurrency exercise and its revision mutation.")
+    broken = program.replace(guard, "AND ? IS NOT NULL AND state='pending-review'")
+    result = subprocess.run([sys.executable, "-I", "-"], input=broken, text=True, capture_output=True)
+    if result.returncode == 0 or not result.stderr.rstrip().endswith("AssertionError"):
+        raise AssertionError("The stale-review check did not catch the missing revision guard.")
+    print("Missing revision guard reproduced an invalid stale approval.")
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("jit", type=Path, help="Published eligibility executable using JIT")
@@ -55,6 +68,7 @@ def main():
     with TemporaryDirectory(prefix="servicemind-approval-") as temp:
         check_approval(Path(temp))
     check_messaging()
+    check_concurrency()
 
 
 if __name__ == "__main__":
