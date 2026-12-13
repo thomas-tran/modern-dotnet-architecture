@@ -58,6 +58,50 @@ The difference is visible on the wire. The first two requests carry the same tic
 
 When debugging, reproduce the same inputs before changing a rule. A response from the handler and a response from the dispatcher come from different responsibilities. If you change the duration to fix a caller denial, the handler will still never receive the query.
 
+## Follow one response back to its source
+
+Keep the browser open on the manager’s eight-day result. Assume another developer reports “The API returned success for a request it should have refused.” Before changing the code, reproduce the response and ask what operation actually succeeded. The reviewer was permitted to ask a question. The catalogue rule answered it and supplied an unfavourable verdict. Returning that verdict is precisely how this operation succeeds.
+
+Open the source files in execution order. The endpoint is a translation boundary. It reads a body, checks the lab input, establishes a caller and dispatches a typed query. The handler knows the ticket text. It can calculate an advisory result without knowing which HTTP response will carry it. The host converts the result back into an HTTP response. [Endpoint](../../src/ServiceMind.Eligibility/Program.cs) · [Query and handler](../../src/ServiceMind.Eligibility/Features/CheckEligibility.cs) · [Catalogue rule](../../src/ServiceMind.Eligibility/Core/RequestPolicy.cs)
+
+```mermaid
+flowchart TB
+    Endpoint[HTTP input] --> Shape{Usable actor and ticket?}
+    Shape -->|No| Invalid[400 invalid]
+    Shape -->|Yes| Access{Caller and reviewer checks pass?}
+    Access -->|No| Denied[403 denied]
+    Access -->|Yes| Rule[Evaluate catalogue line]
+    Rule --> Answer[200 with advisory decision]
+```
+
+*Figure 2.2. Input shape, route access and eligibility are successive checks. Reading the status and reason together identifies which check produced the response.*
+
+### Reproduce the browser result from PowerShell
+
+With the development server running, open a second terminal. Send the same JSON that the browser sends. This makes the contract visible independently of the form.
+
+```powershell
+$ticket = @{ actor = 'manager'; ticket = 'Development database for 8 days' }
+$response = Invoke-WebRequest -Method Post -Uri 'http://127.0.0.1:5080/lab/eligibility' -ContentType 'application/json' -Body ($ticket | ConvertTo-Json)
+$response.StatusCode
+$response.Content
+```
+
+Expect status 200 and a body whose status field is `outside-policy`. Change the digit to 7 and repeat both the assignment and the request. The result becomes `eligible`. Then spell out “seven”. The example parser expects digits and sends the text for manual review. This third input matters when evaluating a language model later. The human intent stayed the same while the fixture’s ability to recognise it changed. The seven-day limit did not change.
+
+A local model could improve recognition of that wording. It would add model files, a runner, an inference contract and a failure path. For an experiment about access checks, every one of those components is an unnecessary variable. The deterministic fixture lets two developers reproduce the agent denial with identical inputs on different machines. The inference chapter will use labelled paraphrases to ask a different question.
+
+### Diagnose surprises in the first run
+
+| Symptom | First observation | Interpretation |
+| --- | --- | --- |
+| Connection refused | Check the listening address printed by the host and whether the process is running. | The request has yet to reach any policy. |
+| All manager cases get manual review | Inspect the exact ticket sent over HTTP, including extra sentences. | The input fell outside the deliberately narrow catalogue fixture. |
+| An employee gets 403 for seven days | Repeat as the manager with exactly the same text. | A permitted duration still requires access to the review query. |
+| A ticket vanishes on refresh | Look for a request identifier in the response. | The current endpoint calculates an answer in memory. Durable submission is a later slice. |
+
+To finish the tour, explain the eight-day response to the developer who filed the report. A useful answer identifies the operation, the actor who invoked it and the rule that supplied the result. That explanation still holds if the result is later displayed in a CLI or served by the Native AOT executable.
+
 ## Exercise and expected evidence
 
 Open the browser network panel and compare the bodies from the two HTTP 403 responses. Then compare those denials with the manager's HTTP 200 and ineligible result. You should be able to point to the decision layer from the response alone.

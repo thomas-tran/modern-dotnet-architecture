@@ -177,4 +177,6 @@ When it finishes, return the candidate terms together with the version of the te
 
 The next time a feature feels too large, start with the promise the caller can observe. Maya can ask a question any number of times. Creating a case gives her a durable reference. Approving it binds someone else to a particular revision. That final change in responsibility introduces the policy boundary developed in Chapter 7.
 
+[Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Reproduce the exemplar exercises](../EXEMPLAR-REVIEW.md)
+
 [Previous chapter](04-modular-monolith.md) · [Book contents](../CONTENTS.md) · [Next chapter](06-tenant-safe-reads.md)

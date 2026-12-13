@@ -124,6 +124,29 @@ A tempting implementation is to save the decision, call the provider and report 
 
 Once the business rule says an accepted approval must cause eventual work, the proposal records that intent in the same transaction as the decision. A worker can then find it and try to deliver it. This is the role of a transactional outbox. The later chapters will explain how the receiver handles a repeated delivery and how the provider operation survives a lost reply. At this stage, the important part is what the application can truthfully display. **Approved · waiting for fulfilment** means a decision exists and an operation is still owed.
 
+## The promise on the screen
+
+At the end of Maya’s first morning, three people ask the service desk for a status. Maya wants to know whether she can connect. Priya wants to know whether she still owes a decision. The platform operator wants to know whether restarting a worker is safe. The same green tick cannot answer all three questions.
+
+Give each person an answer the system can substantiate. Maya sees the approved terms and whether the resource is ready. Priya sees which revision she approved and when. The operator sees the intended allocation and its latest known outcome. These views can use the same request identity. They can change at different times. A delay in the activity timeline should leave Priya able to inspect the original decision.
+
+Consider what happens if the provider allocates a database but the network drops its reply. The provider may know the database exists. ServiceMind can truthfully report only that it attempted the allocation and is checking the outcome. Displaying “failed” invites Maya to submit another request. Displaying “ready” invites her to use a resource the application cannot yet identify. In the reference design, the operator looks up the original operation before authorising another attempt. An honest intermediate state can prevent a second charge.
+
+| Statement on the screen | Evidence needed | Who can establish it? |
+| --- | --- | --- |
+| We received your request | A saved case with a retrievable identity | Requests |
+| These terms are ready for review | A complete, current revision | Requests, after validating the candidate |
+| Priya approved three days | A decision bound to the displayed revision | An authorised reviewer through Requests |
+| Your database is available | A reconciled provider result and current eligibility | Fulfilment supplies the result; Requests accepts it |
+
+The current local lab begins one step earlier. It answers an advisory question without saving a case. That makes the interface a good place to practise identifying the strongest statement supported by the evidence. Ask a manager to evaluate seven days. Which of the four statements in the table can that response establish? None yet. It establishes only that the caller could run the check and the catalogue fixture accepted the duration. Saving a case is the first feature that changes the answer.
+
+### A second employee tests the design
+
+Daniel is an external contractor joining the same team. He wants the same resource for the same three days. His employer holds the record of his security training. Giving the service desk his complete examination transcript would disclose information the reviewer has no use for. Later chapters let him present a selected training assertion from a trusted issuer. The practical question for this chapter is where that assertion belongs.
+
+Put it under evidence for eligibility. Daniel still submits his own request. Priya must still review its current terms. Fulfilment must still reconcile the provider’s outcome. If a verified training claim can move the case directly to Approved, adding an identity integration has silently changed the organisation’s approval policy. A test worth carrying through the book presents valid training evidence and then inspects the decision history. The evidence can be accepted while the count of manager decisions is still zero.
+
 ## Review the design
 
 Consider a new request. “Give my teammate access to the build system. Security said it was OK in the chat.”

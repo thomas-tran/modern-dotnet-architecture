@@ -1,5 +1,17 @@
 # ServiceMind roadmap
 
+## Completed editorial phases
+
+| Phase | Status | Deliverable and acceptance evidence |
+| --- | --- | --- |
+| 1 · Editorial foundation | Complete | The [proposal](PLAN.md) and [publication plan](book/PLAN.md) define the audience, eight-part edition map, chapter standard, reader outcomes and mapping from the 32 current chapters. |
+| 2 · Reference design | Complete | The [canonical design](book/REFERENCE-ARCHITECTURE.md) identifies the writer of each fact, state transitions, trust boundaries, local transactions, message destinations and six architecture decisions with alternatives. |
+| 3 · Exemplary chapters | Complete for technical-review handoff | The [review guide](book/EXEMPLAR-REVIEW.md) links the three full chapters, their seven diagrams and executable examples. The reproducibility check runs the printed C# and Python listings. |
+
+On 13 December 2026 the exemplar checks ran locally from a fresh source snapshot on Windows x64 with .NET SDK 10.0.116 and Python 3.14.5. Both newly published executables passed ten HTTP cases and the home page check with matching decision bodies. Seven approval cases passed. The SQLite exercise demonstrated rollback and consumer-scoped replay, and changing the inbox key reproduced the expected missing subscriber effect. The three reference figures, seven exemplar figures and the contractor evidence sequence rendered to SVG.
+
+The Part I foundations revision is available in the [contents](book/CONTENTS.md). The wider Phase 4 core manuscript remains in progress. Phases 5–8 are planned. Phase 5 covers the PostgreSQL and RabbitMQ application. Independent technical review and final publication are tracked in Phases 7 and 8.
+
 ## Editorial and implementation sequence
 
 | Phase | Manuscript deliverable | Evidence for completion |

@@ -193,4 +193,6 @@ An empty broker queue measures only what has reached that queue. During a broker
 A purchase order has been approved. Finance must reserve funds and two independent applications maintain a spend dashboard and an email digest. Sketch the owner, command, fact and subscriptions. Then take the dashboard offline during approval. If approval depends on an immediate reservation, waiting for Finance changes the business state machine. A purchasing decision may need to remain provisional until funding is confirmed. If approval commits before reservation, display the outstanding obligation and define what happens when Finance declines. The difference comes from the promise made to the buyer.
 Return to Maya at 09:12. The approval row answers who acted. The outbox answers what the application owes. The consumer inbox and job answer who has accepted responsibility. The provider reference answers what exists outside ServiceMind. Reading those records in order turns an apparent contradiction on two screens into a recoverable workflow.
 
+[Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Reproduce the exemplar exercises](../EXEMPLAR-REVIEW.md)
+
 [Previous chapter](09-commands-and-facts.md) · [Book contents](../CONTENTS.md) · [Next chapter](11-duplicate-deliveries.md)

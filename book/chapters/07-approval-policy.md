@@ -174,4 +174,6 @@ Which part requires fresh business analysis? A company might allow an earlier ap
 
 Before closing the feature, ask Priya what the confirmation should say. “You approved Maya’s three-day request” is supported by the committed record. “Maya’s database is ready” needs a different owner to report a different fact. Chapter 8 follows the revision history. Chapter 10 follows the work the application now owes.
 
+[Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Reproduce the exemplar exercises](../EXEMPLAR-REVIEW.md)
+
 [Previous chapter](06-tenant-safe-reads.md) · [Book contents](../CONTENTS.md) · [Next chapter](08-approval-revisions.md)

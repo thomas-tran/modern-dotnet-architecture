@@ -1,0 +1,61 @@
+"""Run the published eligibility contract and the executable lessons from chapters 7 and 10."""
+
+from argparse import ArgumentParser
+from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+from eligibility import run as check_eligibility
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CHAPTERS = ROOT / "book" / "chapters"
+
+
+def lesson(filename, language):
+    manuscript = (CHAPTERS / filename).read_text(encoding="utf-8")
+    blocks = re.findall(rf"^```{language}\n(.*?)^```$", manuscript, re.MULTILINE | re.DOTALL)
+    if len(blocks) != 1:
+        raise ValueError(f"Expected one {language} lesson in {filename}, found {len(blocks)}")
+    return blocks[0]
+
+
+def check_approval(directory):
+    source = directory / "ApprovalLesson.cs"
+    source.write_text(lesson("07-approval-policy.md", "csharp"), encoding="utf-8")
+    subprocess.run(["dotnet", "run", "--file", str(source)], cwd=ROOT, check=True)
+
+
+def check_messaging():
+    program = lesson("10-approve-during-broker-outage.md", "python")
+    subprocess.run([sys.executable, "-I", "-"], input=program, text=True, check=True)
+    # Repeat the chapter's deliberate mistake. Both subscribers now compete for one inbox row.
+    key = "PRIMARY KEY (consumer, message)"
+    if program.count(key) != 1:
+        raise ValueError("The inbox exercise changed. Review the message-only key experiment.")
+    broken = program.replace(key, "PRIMARY KEY (message)")
+    result = subprocess.run([sys.executable, "-I", "-"], input=broken, text=True, capture_output=True)
+    if (result.returncode == 0 or not result.stderr.rstrip().endswith("AssertionError")
+            or "timeline paused" not in result.stdout):
+        raise AssertionError(f"Expected the final effect-count assertion to fail. {result.stderr}")
+    print("Message-only inbox key reproduced the missing subscriber effect.")
+
+
+def main():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("jit", type=Path, help="Published eligibility executable using JIT")
+    parser.add_argument("aot", type=Path, help="Published Native AOT eligibility executable")
+    args = parser.parse_args()
+    if args.jit.resolve() == args.aot.resolve():
+        parser.error("Supply the two distinct published builds.")
+    if check_eligibility(args.jit) != check_eligibility(args.aot):
+        raise AssertionError("Eligibility decision bodies differ across builds")
+    with TemporaryDirectory(prefix="servicemind-approval-") as temp:
+        check_approval(Path(temp))
+    check_messaging()
+
+
+if __name__ == "__main__":
+    main()

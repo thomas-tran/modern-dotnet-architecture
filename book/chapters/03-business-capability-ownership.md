@@ -21,7 +21,9 @@ sequenceDiagram
     A->>B: Submit ticket R42
     B->>C: Request a suggestion
     C-->>B: Propose database for seven days
-    B->>B: Record terms and approval for revision 1
+    B->>B: Record terms for revision 1
+    participant M as Priya
+    M->>B: Approve the displayed revision as assigned reviewer
     B->>D: Request operation O7 for revision 1
     D-->>B: Report outcome for O7
 ```
@@ -43,6 +45,46 @@ sequenceDiagram
 ### An ownership decision in practice
 
 The catalogue changes its maximum duration from seven days to five. Analysis has already produced a seven-day proposal and saved its evidence. Keep that proposal as history and let Requests evaluate the revision against the new catalogue rule according to the agreed review policy. A catalogue change cannot silently rewrite the model's output. A model rerun cannot silently revise the request after review. The operator can compare the original ticket, the proposal, the applied catalogue version and the decision. Keeping these facts together in a view is useful. Giving every producer a shared write path to that view loses the distinction when something changes.
+
+## Turn architectural forces into observable scenarios
+
+At a design review someone asks for a system that is secure, scalable and easy to change. Everyone agrees. Nobody yet knows what the application should do at 09:12 when a manager approves a case while the broker is down. Turn each broad ambition into a situation a team can actually rehearse. Describe who acts, what has changed, what the application owes and which observation would settle a disagreement.
+
+| Force | Situation | Observable criterion for ServiceMind |
+| --- | --- | --- |
+| Changeability | The catalogue team changes the duration limit. | The acceptance rule has one owner. A historical decision still shows the terms its reviewer saw. |
+| Availability | The broker is unreachable while the Requests database is writable. | An authorised current approval can commit. The pending obligation remains discoverable after restart. |
+| Confidentiality | Two tenants use the same service code. | A caller in one tenant cannot retrieve the other tenant’s ticket by guessing its identifier. |
+| Operability | A provider times out after accepting O7. | An operator can find the case, operation and reconciliation state without reading private ticket text. |
+| Local developer experience | A contributor clones the repository on a laptop. | The first decision exercise runs without a cloud account or a model download. |
+
+These criteria compete. For example, a synchronous call from approval to a notification service gives Priya immediate feedback that an email was sent. It also makes the availability of that service part of the approval path. Decide whether sending email is a prerequisite for approval. In ServiceMind the manager’s decision is valid even if email is delayed. Recording the decision with its outgoing obligation and letting Notifications retry preserves that business meaning. If this were an emergency paging service, confirmation of delivery might itself be a required outcome. Copying the mechanism without asking the question would be a design error.
+
+### Draw the write boundary
+
+```mermaid
+flowchart LR
+    A[Analysis] -->|Candidate for input version| R[Requests]
+    R -->|Approved operation| F[Fulfilment]
+    F -->|Provider outcome| R
+    R -->|Approval fact| N[Notifications]
+    R -->|Approval fact| T[Timeline]
+```
+
+*Figure 3.2. Each arrow names information crossing an ownership boundary. Analysis may revise a suggestion. Requests owns the terms and decision. Fulfilment can report a real allocation even after the request is cancelled.*
+
+An ownership boundary becomes useful when two pieces of information disagree. Suppose Analysis still suggests seven days, Requests records a three-day approval and Fulfilment reports seven days from the provider. Overwriting one shared duration field would destroy the evidence needed to repair the allocation. Preserve the candidate, approved revision and provider result. Investigate the mapping between approved terms and the operation. The remedy may be to release an incorrect allocation and issue a new operation. Changing the wording of the model output would leave the external resource intact.
+
+### Practise the trade-off with a new feature
+
+The support team asks for a screen showing every approved case that still lacks a ready database. Start with a deliberately narrow question. Does the support operator need a live permission decision, a report of historical delays, or a queue of work they may retry? Each screen uses similar words and requires different guarantees.
+
+1. **Choose an action.** For a list used only to investigate delays, an eventually updated projection is reasonable. Show its last-update time.
+2. **Locate the facts.** Requests supplies approval identity and revision. Fulfilment supplies the operation state. The reporting view owns its copy.
+3. **Separate reading from acting.** If the operator requests a retry, send the command through the owning module. Recheck current authority and operation state. A stale report can remain helpful for investigation while being unsuitable as permission to provision.
+4. **Predict a failure.** Pause the projection consumer and complete an allocation. The support list may still show a delay. A repeat attempt must consult the current operation and avoid allocating again.
+
+This is a useful measure of coupling. A cosmetic change to the support list should be local to its read path. A change to the meaning of approved terms deserves a conversation with its consumers. The architecture gives the team a way to tell those changes apart before opening a pull request.
 
 ## Exercise and expected evidence
 

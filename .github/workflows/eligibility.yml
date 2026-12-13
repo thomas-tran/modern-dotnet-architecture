@@ -1,4 +1,4 @@
-name: Eligibility lab
+name: ServiceMind chapter exercises
 
 on:
   push:
@@ -23,5 +23,5 @@ jobs:
         run: dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=false -o artifacts/jit
       - name: Publish Native AOT build
         run: dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=true -o artifacts/aot
-      - name: Compare HTTP outcomes
-        run: python tests/eligibility.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/aot/ServiceMind.Eligibility.exe
+      - name: Verify the three exemplary chapters
+        run: python tests/exemplars.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/aot/ServiceMind.Eligibility.exe

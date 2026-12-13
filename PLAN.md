@@ -39,6 +39,8 @@ flowchart LR
 
 This is the target workflow. The roadmap records delivery separately. Requests owns the revision and approval. Analysis owns suggestions. Fulfilment owns provider operations. Notifications reacts to recorded facts. A cancelled request stays cancelled even if a provider succeeds late.
 
+The [reference architecture](book/REFERENCE-ARCHITECTURE.md) defines the domain model, lifecycle, trust boundaries, transactions and decision index for the edition.
+
 ## Architecture decisions
 
 1. Organise handlers, validation and messages by feature. Keep rules that multiple slices share in plain C#. A simple read can project directly from storage.

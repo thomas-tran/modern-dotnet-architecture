@@ -11,7 +11,7 @@ Follow a seven-day development database request through ServiceMind, the referen
 - Read the three exemplary chapters on [vertical slices](book/chapters/05-submit-request.md), [Clean Architecture and approval](book/chapters/07-approval-policy.md) and [reliable event-driven processing](book/chapters/10-approve-during-broker-outage.md).
 - [Run the onboarding eligibility lab](guide/01-onboarding-eligibility.md)
 - [Read the publication plan](book/PLAN.md) and [annotated contents](book/CONTENTS.md)
-- [Read the architecture plan](PLAN.md)
+- [Read the book proposal](PLAN.md) and the [ServiceMind reference architecture](book/REFERENCE-ARCHITECTURE.md)
 - [Follow the implementation and chapter roadmap](ROADMAP.md)
 
 The current implementation is a stateless local exercise with synthetic callers. It has no real authentication, approval state, AI inference or provisioning. Use synthetic tickets and a loopback address. Later chapters add durable workflows, local model evaluation, selective disclosure and an Azure deployment.

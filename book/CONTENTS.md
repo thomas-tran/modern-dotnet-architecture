@@ -4,9 +4,9 @@ The [publication plan](PLAN.md) describes how each chapter moves from draft to v
 
 [Read the introduction](INTRODUCTION.md) for the running example, prerequisites and reading paths.
 
-## Part I · From a request to a feature
+## Part I · Foundations of modern application architecture
 
-The opening part follows one development database request. Readers learn enough about the system to identify who owns each decision before adding infrastructure.
+Follow the request from a claim in a ticket to a greenfield deployment decision. Chapter 1 establishes what each user-visible status promises. Chapter 2 opens the running eligibility slice. Chapter 3 turns architectural forces into testable ownership decisions. Chapter 4 chooses the local deployment and walks through a reason to extract a worker. The closing procurement exercise asks readers to transfer the design to another domain.
 
 | Chapter | Explanation and figure | Exercise or evidence |
 | --- | --- | --- |
@@ -85,4 +85,4 @@ The final part compares runtime and workflow choices using distinct experiments.
 | 31. [Inject failure under load](chapters/31-failure-injection-under-load.md) | Explain recovery objectives and why averages hide backlogs. Draw the interruption and drain timeline. | Interrupt delivery, restore it and report time to drain and stranded operations. |
 | 32. [Turn results into a capacity decision](chapters/32-capacity-decision.md) | Explain throughput limits, uncertainty and what changes when model or cloud configuration changes. | Write a decision record citing data, assumptions and a review trigger. |
 
-All chapters are at **Draft**. Chapters 5, 7 and 10 are expanded editorial exemplars. The proposed eight-part edition is mapped in the publication plan. The Windows x64 eligibility executable checks already support chapters 2 and 26. End-to-end ServiceMind and cloud evidence are future milestones.
+All chapters are at **Draft**. Part I has a revised foundations manuscript. Chapters 5, 7 and 10 are expanded editorial exemplars. The [technical review guide](EXEMPLAR-REVIEW.md) gives commands and expected outcomes for those three chapters. The [reference architecture](REFERENCE-ARCHITECTURE.md) defines the shared design. The proposed eight-part edition is mapped in the publication plan. The Windows x64 eligibility executable checks already support chapters 2 and 26. End-to-end ServiceMind and cloud evidence are future milestones.

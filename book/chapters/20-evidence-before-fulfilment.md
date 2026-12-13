@@ -8,7 +8,7 @@ A contractor presents valid training evidence. Priya approves the case late in t
 
 Define evidence validity, eligibility and approval separately. Evidence answers whether an issuer attests to a fact within a defined window. Policy determines whether that fact still meets the requirements. Approval authorises terms under the chosen business policy. The fulfilment worker must decide which prerequisites must remain true at execution time.
 
-For ServiceMind's exercise, require current evidence at fulfilment. Bind the worker's check to the approved revision and operation. A blocked operation waits for authorised review or fresh evidence. Define separately whether a new presentation can resume an approved case or requires a new human decision. The first lab takes the conservative path and asks for renewed review.
+For ServiceMind's exercise, require current evidence at fulfilment. Bind the worker's check to the approved revision and operation. Expiry blocks the attempt. Close the blocked case before opening a linked replacement with fresh evidence, a new human decision and a new operation identity. The original approval remains available in its case history. [Reference architecture](../REFERENCE-ARCHITECTURE.md)
 
 ## Follow the request
 
@@ -24,7 +24,8 @@ sequenceDiagram
     B-->>D: Stage operation O7
     D->>B: Check approval and evidence validity now
     alt Evidence expired
-    D->>B: Record blocked operation
+    D->>D: Mark job blocked
+    D->>B: Report block for this case and operation
     B-->>A: Request renewed evidence and review
     else Evidence still valid
     D->>E: Execute O7
@@ -47,7 +48,7 @@ sequenceDiagram
 
 ### Review the race the second check cannot close
 
-At 09:59 the worker observes valid evidence and a current approval. It calls the provider. At 10:00 the evidence expires while the call is in flight. At 10:01 the provider reports success. The second check protects the instant it runs. For this lab, specify whether the policy applies at initiation, completion or both. Under the stricter policy do not surface a ready resource after expiry. Record the provider result and reconcile or clean up the specific operation. This is the same recovery shape as a late success after cancellation.
+At 09:59 the worker observes valid evidence and a current approval. It calls the provider. At 10:00 the evidence expires while the call is in flight. At 10:01 the provider reports success. The second check protects the instant it runs. Requests checks validity again before exposing availability. Evidence is expired when the trusted clock reaches its expiry instant. Here the outcome arrives too late. Fulfilment records the provider reference. Requests withholds availability and stages release for that exact allocation. This is the same recovery shape as a late success after cancellation.
 
 ## Exercise and expected evidence
 

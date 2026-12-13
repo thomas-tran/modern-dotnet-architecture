@@ -18,6 +18,17 @@ The book teaches developers to decide where a business rule belongs, which write
 | AI or identity practitioner | Read chapters 1, 7 and 8 for the authority model, then Parts IV and V. |
 | Platform engineer | Read chapters 10–12 for failure semantics, then Parts VI and VII. |
 
+## Reader outcomes and editorial conventions
+
+| Reader starting point | Decision the reader should be able to make | Where the manuscript tests it |
+| --- | --- | --- |
+| Developer comfortable with C#, HTTP and SQL | Place a shared catalogue rule and a feature-specific response in the correct owners. | Chapter 5 asks the reader to add repository access as a second resource. |
+| Architect reviewing a greenfield design | Draw source dependencies and protect a concurrent write under a changing reviewer assignment. | Chapter 7 asks the reader to transfer the approval guard to purchasing. |
+| Engineer adding a consumer | Select the transaction, queue and deduplication scope for an independent subscriber. | Chapter 10 makes one subscriber miss an event after a deliberate inbox-key change. |
+| AI or identity specialist | Identify which evidence can support a decision and which actor may commit it. | The reference walkthrough follows stale model output and contractor evidence that expires in flight. |
+
+Use *case* for the durable request, *revision* for reviewable terms, *decision* for the human approval and *operation* for an intended provider effect. Preserve these names and identities across figures, source excerpts and examples. Label proposed ServiceMind behaviour where it first appears. Give a runnable example its prerequisites, command, predicted observation and a way to explain a different result. Captions identify the question the figure answers and the direction of its arrows. Use Australian English in prose and retain exact spellings in code identifiers and quoted responses.
+
 ## Book structure
 
 - **Front matter.** Title page, edition, scope and disclaimers, audience and prerequisites, how to read the diagrams, and how to use the companion repository.
@@ -80,9 +91,9 @@ Report whether a result came from a unit test, a live executable, a local contai
 
 Publish the manuscript source alongside the reference application. Prepare a linked web edition and a print-ready PDF from one manuscript after editorial review. Use synthetic tickets and credentials, label preview components explicitly, and distinguish an educational cloud sandbox from a validated production design. Azure is the first cloud track. AWS and Google Cloud remain future exercises. Confirm manuscript licensing and attribution before distribution. The code repository carries its existing [Apache 2.0 licence](../LICENSE). Product names and references do not imply vendor endorsement.
 
-## Manuscript status and next editorial handoff
+## Manuscript status and technical review
 
-All 32 working chapters have drafts. Chapters 5, 7 and 10 are the first substantial editorial revisions. Read them in order for a worked sequence covering feature ownership, the approval rule and its asynchronous consequences. The local eligibility executable supports the first experiment. The SQL exercises model selected transaction boundaries. The full ServiceMind storage and broker integration is a subsequent milestone.
+All 32 working chapters have drafts. Chapters 5, 7 and 10 are the first substantial editorial revisions. Read them in order for a worked sequence covering feature ownership, the approval rule and its asynchronous consequences. The local eligibility executable supports the first experiment. Chapter 7 runs a standalone C# policy table. Chapter 10 uses SQLite to model rollback and consumer-scoped deduplication. The full ServiceMind storage and broker integration is a subsequent milestone. Read the [reference design](REFERENCE-ARCHITECTURE.md) alongside the [exemplar review guide](EXEMPLAR-REVIEW.md).
 
 1. [Understanding vertical slice architecture](chapters/05-submit-request.md)
 2. [Combining vertical slices with Clean Architecture](chapters/07-approval-policy.md)
