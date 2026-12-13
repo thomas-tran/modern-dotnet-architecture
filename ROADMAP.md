@@ -32,4 +32,4 @@
 - Simulate 10, 100, 1,000 and 10,000 starters with five tasks each. Stop the broker for 60 seconds. Track pending age, completed cases, duplicate effects and time to drain.
 - Evaluate live inference separately. Record exact model, hardware, OS, runtime, package lock, code revision, test data and raw results. A binary that starts successfully is evidence of compatibility only.
 
-Azure is the first cloud target. Consider AWS and Google Cloud after validating a second provider against the same contracts. All milestones are proposed until backed by runnable examples and verification.
+Azure is the first cloud target. Consider AWS and Google Cloud after validating a second provider against the same contracts. Milestone 0.1a has passed its Windows x64 compatibility check. The lab chapter records the result. Performance experiments and later milestones remain planned.

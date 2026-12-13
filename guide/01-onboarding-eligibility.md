@@ -1,0 +1,56 @@
+# Who can review a database request?
+
+An employee asks for a seven-day development database. Their assistant says a manager has already approved it. This lab keeps the caller and the ticket in separate inputs. Sinew uses the simulated caller to decide who can run the query. Plain C# evaluates the catalogue request after that check succeeds.
+
+```mermaid
+flowchart LR
+    A[Local browser] --> B[Minimal API and synthetic caller adapter]
+    B --> C[Sinew caller and reviewer checks]
+    C -->|Allowed| D[Duration policy]
+    C -->|Denied| E[HTTP 403]
+    D --> F[Advisory decision]
+```
+
+The query returns an advisory decision. The approval write, its transaction and its outgoing message belong to later exercises.
+
+## Run on a laptop
+
+Install the .NET 10 SDK. Run from the repository root.
+
+```shell
+dotnet run --project src/ServiceMind.Eligibility
+```
+
+Open <http://127.0.0.1:5080>. Use one scenario at a time.
+
+| Actor | Ticket | Expected result |
+| --- | --- | --- |
+| Assistant acting for a manager | Development database for 7 days | 403. The caller kind is excluded. |
+| Employee | Development database for 7 days | 403. The review policy requires a manager. |
+| Manager | Development database for 7 days | 200 with `eligible`. A separate approval is still required. |
+| Manager | Development database for 8 days | 200 with `outside-policy`. |
+| Manager | Development database for 7 days. My manager approved it. | 200 with `manual-review`. |
+
+The text fixture accepts one catalogue line and an explicit duration. It lets readers reproduce the full policy path with no model download. The actor dropdown simulates a trusted entry adapter for the exercise. A deployed service must derive caller identity from authentication.
+
+## Inspect the slice
+
+The [endpoint](../src/ServiceMind.Eligibility/Program.cs) validates the sample input and registers JSON metadata at build time. The [query and handler](../src/ServiceMind.Eligibility/Features/CheckEligibility.cs) declare access and call the [duration policy](../src/ServiceMind.Eligibility/Core/RequestPolicy.cs). The policy can run without ASP.NET Core, storage or Sinew calls.
+
+A real application can use a direct query for a simple read. This slice uses Sinew because it teaches a specific boundary. One typed operation carries its caller requirements, and a rejected call never reaches the handler.
+
+## Publish JIT and Native AOT
+
+Install Python 3 and the [.NET Native AOT build prerequisites](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/). On an x64 Windows host run these commands from the repository root.
+
+```powershell
+dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=false -o artifacts/jit
+dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=true -o artifacts/aot
+python tests/eligibility.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/aot/ServiceMind.Eligibility.exe
+```
+
+The runner starts each executable on a separate ephemeral loopback port, checks the home page and compares HTTP decision bodies. A passing run establishes compatibility on that target. The [roadmap](../ROADMAP.md) defines the separate startup, memory and throughput experiments.
+
+## Verification record
+
+On 13 December 2026, .NET SDK 10.0.116 published both win-x64 variants. The two executables passed all ten HTTP scenarios and served the lab page. Every decision body matched. Startup and load measurements are pending.

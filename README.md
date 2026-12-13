@@ -1,0 +1,15 @@
+# Architecting Modern .NET Applications
+
+**Vertical Slices, Event-Driven Architecture and AI Agents**
+
+Follow a seven-day development database request through ServiceMind, the reference application for this guide. The first lab lets you run one ticket as an employee, a manager and an assistant acting for the manager. Compare which callers Sinew permits to review the request and what the duration policy decides.
+
+## Start here
+
+- [Run the onboarding eligibility lab](guide/01-onboarding-eligibility.md)
+- [Read the architecture and editorial plan](PLAN.md)
+- [Follow the implementation and chapter roadmap](ROADMAP.md)
+
+The current implementation is a stateless local exercise with synthetic callers. It has no real authentication, approval state, AI inference or provisioning. Use synthetic tickets and a loopback address. Later chapters add durable workflows, local model evaluation, selective disclosure and an Azure deployment.
+
+Licensed under [Apache 2.0](LICENSE). ServiceMind is an independent educational reference. Qualify the design for your own workload before production use.
