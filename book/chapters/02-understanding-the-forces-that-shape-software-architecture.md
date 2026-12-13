@@ -1,101 +1,119 @@
 # Chapter 2. Understanding the forces that shape software architecture
 
-**Manuscript draft · Proposed design and exercise**
+Alex sketches a quick implementation of Maya’s request. A web endpoint checks the duration, saves approval, calls the resource provider and sends an email. The sequence is easy to read. In a demonstration with every dependency available, it works.
 
-The assistant suggests seven days. A manager later accepts three. A provider reports that a seven-day database exists. Which team can correct the decision? If each component can update the same status column, the last writer can make the other two records look consistent while hiding the actual disagreement.
+Sarah, the security architect, asks whether the endpoint checks which team the reviewer manages. Oliver, the operations engineer, asks how he will recover a request after the provider times out. Priya asks whether a failure to send email means she must approve again. The implementation needs answers to all three.
 
-## Turn architectural forces into observable scenarios
+These questions are architectural forces. They describe pressures on the design arising from business rules, user expectations, operating conditions and the team’s ability to maintain the application. This chapter explains the principal forces in ServiceMind and shows how to turn broad goals into scenarios that a developer can evaluate.
 
-At a design review someone asks for a system that is secure, scalable and easy to change. Everyone agrees. Nobody yet knows what the application should do at 09:12 when a manager approves a case while the broker is down. Turn each broad ambition into a situation a team can actually rehearse. Describe who acts, what has changed, what the application owes and which observation would settle a disagreement.
+## Functional behaviour and quality attributes
 
-| Force | Situation | Observable criterion for ServiceMind |
+A functional requirement describes work the application performs. “A manager can approve a request” is a functional requirement. A quality attribute describes a property of that behaviour. The approval may need to preserve tenant isolation, remain available during a notification outage, or be understandable enough for an operator to diagnose a delay.
+
+The same feature can satisfy its functional requirement in a demonstration and fail a quality requirement in ordinary use. If the approval endpoint can reach every case by identifier, it may approve successfully while exposing another tenant’s records. If email runs inside the HTTP request, it may work until the mail provider becomes slow.
+
+Describe quality in the context of an operation. “Secure” offers little guidance until the team specifies who must be denied and what information the response may expose. “Reliable” needs a definition of which work must survive which interruption.
+
+| Attribute | Question for ServiceMind | Observation that supports an answer |
 | --- | --- | --- |
-| Changeability | The catalogue team changes the duration limit. | The acceptance rule has one owner. A historical decision still shows the terms its reviewer saw. |
-| Availability | The broker is unreachable while the Requests database is writable. | An authorised current approval can commit. The pending obligation remains discoverable after restart. |
-| Confidentiality | Two tenants use the same service code. | A caller in one tenant cannot retrieve the other tenant’s ticket by guessing its identifier. |
-| Operability | A provider times out after accepting O7. | An operator can find the case, operation and reconciliation state without reading private ticket text. |
-| Local developer experience | A contributor clones the repository on a laptop. | The first decision exercise runs without a cloud account or a model download. |
+| Maintainability | How widely does a catalogue-rule change spread? | The team can identify the rule’s owner and the affected tests. |
+| Reliability | Can accepted work disappear after restart? | Approval and the pending allocation remain recoverable. |
+| Availability | Can a reviewer act while notifications are unavailable? | Approval can commit and notification remains pending. |
+| Security | Can a manager read a case in another tenant? | The lookup and response preserve that boundary. |
+| Performance | How long does an operation take under a stated load? | Measured latency and error rate for the specified workload |
+| Operability | Can support locate a delayed allocation? | The case leads to its operation and latest known outcome. |
 
-These criteria compete. For example, a synchronous call from approval to a notification service gives Priya immediate feedback that an email was sent. It also makes the availability of that service part of the approval path. Decide whether sending email is a prerequisite for approval. In ServiceMind the manager’s decision is valid even if email is delayed. Recording the decision with its outgoing obligation and letting Notifications retry preserves that business meaning. If this were an emergency paging service, confirmation of delivery might itself be a required outcome. Copying the mechanism without asking the question would be a design error.
+Each observation has a scope. A local restart experiment says something about that recovery path. It does not establish behaviour for every possible infrastructure failure. The book will report results at the level the exercises can demonstrate.
 
-## Decide which capability owns each fact
+## Maintainability begins with reasons to change
 
-A capability is business work with a vocabulary and an owner. Requests owns the requested service, its revisions and the approval decision. Analysis owns suggestions and their evidence. Fulfilment owns provider operations and results. Notifications owns delivery attempts. A provider reply can be evidence of an external effect even while Requests records that the case is cancelled.
+Suppose ServiceMind changes the maximum development database duration from seven days to five. A developer should be able to find the authoritative rule, update it and identify which behaviours require rechecking. If three endpoints each contain their own limit, the change can leave inconsistent answers.
 
-A module boundary expresses those ownership rules in code. Start with explicit write paths and schemas or tables whose owners are clear. Sharing a server is compatible with keeping write ownership separate. The test is whether one module can change another module's record through a shortcut.
+Now suppose the review page needs an extra display column. Reusing the same object for intake, approval and display can cause that small UI change to affect several contracts. Sharing has reduced duplicate declarations while increasing coordination.
 
-## Follow the request
+**Cohesion** describes how closely the responsibilities within a component belong together. A feature with its input, validation and result is cohesive when those pieces change for the same business reason. **Coupling** describes dependencies between components. A shared mutable request object can couple several features because each must accommodate changes needed by the others.
+
+The design goal is to make expected changes understandable. ServiceMind shares catalogue policy where several operations must agree on it. A review projection can own the fields its screen needs. A model suggestion has its own version and history because it can change without altering an accepted approval.
+
+These decisions require judgement. A new interface for every method can make navigation harder without protecting a meaningful boundary. Equally, placing every operation in one service can hide dependencies until a small change breaks unrelated work. Vertical slices and dependency boundaries give us tools for managing those situations in Part II.
+
+## Reliability changes the meaning of success
+
+Consider the approval endpoint again. The database accepts the decision, then email fails. If the endpoint returns a generic server error, Priya may click Approve again. What should a repeat do? The answer depends on what already committed.
+
+ServiceMind treats the recorded decision as durable. Email delivery can catch up independently. The status presented to Priya should therefore distinguish accepted approval from delayed notification.
 
 ```mermaid
 sequenceDiagram
-    participant A as Employee
-    participant B as Requests
-    participant C as Analysis
-    participant D as Fulfilment
-    A->>B: Submit ticket R42
-    B->>C: Request a suggestion
-    C-->>B: Propose database for seven days
-    B->>B: Record terms for revision 1
-    participant M as Priya
-    M->>B: Approve the displayed revision as assigned reviewer
-    B->>D: Request operation O7 for revision 1
-    D-->>B: Report outcome for O7
+    participant P as Priya
+    participant A as Approval operation
+    participant D as Durable store
+    participant N as Notification worker
+    P->>A: Approve current terms
+    A->>D: Record decision and notification obligation
+    D-->>A: Commit confirmed
+    A-->>P: Approval recorded
+    N->>D: Discover pending notification
+    N->>N: Delivery fails
+    Note over D,N: Decision remains recorded and notification remains pending
+    N->>N: Retry when the dependency recovers
 ```
 
-*Figure 2.1. Requests owns business intent and authority. Analysis proposes terms. Fulfilment owns what the provider did.*
+*Figure 2.1. The design records accepted work before acknowledging it. Notification recovery happens after the reviewer has received confirmation. The later messaging chapters implement this durable handoff.*
 
-## Walk through the steps
+This arrangement introduces more state and operational responsibility than a direct email call. Someone must monitor pending work and investigate persistent failures. The trade-off is worthwhile here because a notification outage should not require a manager to repeat a business decision.
 
-1. **Assign the ticket.** Requests creates R42 and records the original text. Analysis may receive the text or a permitted projection for its work, with no write path to approval.
+A different application can reasonably choose another policy. If an emergency workflow promises confirmed delivery to an on-call responder, delivery is part of the outcome the caller requires. An architecture review must establish the promise before choosing the handoff.
 
-2. **Separate suggested and accepted terms.** Analysis records its candidate and evidence. Requests validates it against the catalogue and decides whether to open a revision. A fresh suggestion cannot silently replace a reviewed revision.
+## Availability has a boundary
 
-3. **Assign the decision.** Requests accepts a human decision only for the currently reviewable revision. Record who acted and which version they accepted in the request history.
+A system can remain available for one operation while another waits. During a resource-provider outage, Maya can still read her case, and Priya can still record approval if the application can preserve the work owed. Provisioning remains delayed.
 
-4. **Assign the effect.** Fulfilment maps O7 to an external provider reference and reports its outcome. Requests decides whether an active request may now display availability. Preserve the operation history if the request has since been cancelled.
+This is more informative than declaring the entire service healthy or unhealthy. Oliver needs to observe the approval path, pending allocations and provider outcomes separately. A successful HTTP health probe gives limited information about work that has waited for an hour.
 
-5. **Assign secondary reactions.** Send a notification from a recorded state change. If delivery fails, investigate the notification attempt. Keep the request's decision intact.
+Data-store availability is a different constraint. If Requests cannot establish that its decision committed, it cannot confidently confirm approval. Telling Priya that an uncertain decision succeeded would make the interface easier to use briefly and harder to reconcile later.
 
-### An ownership decision in practice
+Use the business operation as the unit of discussion. Identify the dependencies it needs to complete now and those it can wait for. Then ensure that waiting work has an owner and a durable representation.
 
-The catalogue changes its maximum duration from seven days to five. Analysis has already produced a seven-day proposal and saved its evidence. Keep that proposal as history and let Requests evaluate the revision against the new catalogue rule according to the agreed review policy. A catalogue change cannot silently rewrite the model's output. A model rerun cannot silently revise the request after review. The operator can compare the original ticket, the proposal, the applied catalogue version and the decision. Keeping these facts together in a view is useful. Giving every producer a shared write path to that view loses the distinction when something changes.
+## Security depends on relationships
 
-### Draw the write boundary
+Authentication establishes a caller’s identity. Authorisation determines what that caller may do in a given context. A manager role can be a useful input, but approval also depends on which resource and requester are involved.
 
-```mermaid
-flowchart LR
-    A[Analysis] -->|Candidate for input version| R[Requests]
-    R -->|Approved operation| F[Fulfilment]
-    F -->|Provider outcome| R
-    R -->|Approval fact| N[Notifications]
-    R -->|Approval fact| T[Timeline]
-```
+Sarah’s question about team membership changes the lookup. ServiceMind needs the caller’s verified tenant and a trusted assignment to the relevant team. It also prevents a reviewer from approving their own request. Those facts come from the application and identity boundary.
 
-*Figure 2.2. Each arrow names information crossing an ownership boundary. Analysis may revise a suggestion. Requests owns the terms and decision. Fulfilment can report a real allocation even after the request is cancelled.*
+The assistant adds a delegation relationship. Acting for Priya does not erase the assistant’s identity. The application needs to decide which operations an assistant may invoke and which require a human decision. Restricting the buttons shown in a tool interface can help users understand the intended flow. The server still checks each attempted operation.
 
-An ownership boundary becomes useful when two pieces of information disagree. Suppose Analysis still suggests seven days, Requests records a three-day approval and Fulfilment reports seven days from the provider. Overwriting one shared duration field would destroy the evidence needed to repair the allocation. Preserve the candidate, approved revision and provider result. Investigate the mapping between approved terms and the operation. The remedy may be to release an incorrect allocation and issue a new operation. Changing the wording of the model output would leave the external resource intact.
+Security also shapes the data returned. A caller who cannot read a case should not learn its current revision from a conflict response. The team must choose the public response and verify its contents as well as its status code.
 
-### Practise the trade-off with a new feature
+## Performance and complexity require a stated workload
 
-The support team asks for a screen showing every approved case that still lacks a ready database. Start with a deliberately narrow question. Does the support operator need a live permission decision, a report of historical delays, or a queue of work they may retry? Each screen uses similar words and requires different guarantees.
+“Fast onboarding” combines several different waits. An eligibility calculation may finish quickly, a manager may review tomorrow, and a resource provider may take minutes. Timing the initial HTTP response alone cannot establish how long onboarding takes.
 
-1. **Choose an action.** For a list used only to investigate delays, an eventually updated projection is reasonable. Show its last-update time.
-2. **Locate the facts.** Requests supplies approval identity and revision. Fulfilment supplies the operation state. The reporting view owns its copy.
-3. **Separate reading from acting.** If the operator requests a retry, send the command through the owning module. Recheck current authority and operation state. A stale report can remain helpful for investigation while being unsuitable as permission to provision.
-4. **Predict a failure.** Pause the projection consumer and complete an allocation. The support list may still show a delay. A repeat attempt must consult the current operation and avoid allocating again.
+Define a measurement interval before optimising. For the local eligibility exercise, measure a request from HTTP input to its response. For fulfilment, measure approval commit to visible readiness. Human review time is a separate part of the user journey. A system can improve worker throughput while users still wait for approval.
 
-This is a useful measure of coupling. A cosmetic change to the support list should be local to its read path. A change to the meaning of approved terms deserves a conversation with its consumers. The architecture gives the team a way to tell those changes apart before opening a pull request.
+The measurements can justify different choices. A model consuming most of a worker’s memory may deserve its own host. A few extra microseconds of dispatch may be irrelevant to a provider operation taking seconds. The runtime experiments later in the book isolate those costs so a reader can attribute them correctly.
 
-## Exercise and expected evidence
+Every mechanism also adds complexity. A message broker creates delivery, retry and monitoring responsibilities. A local model creates versioning and evaluation work. The design should connect each cost to a requirement the team has chosen to satisfy.
 
-Draw a table with columns for fact, owner and who may observe it. Include “requested seven days”, “model suggested three days”, “manager approved revision 2” and “provider returned a resource reference”. Then try to move the provider reference into the approval record as its sole copy. Explain where you would locate it after cancellation and what would become hard to repair.
+## Walk through an architectural review
 
-## Trade-offs and limits
+Use the following review for the proposed approval path.
 
-A module is useful when ownership changes with the behaviour. A single feature can call plain local code in the first release. Introduce an explicit provider boundary because external effects and uncertain replies need different tests and recovery. Additional modules should pay for themselves in rules, independent change or operational ownership.
+1. **Name the operation.** Priya accepts the complete terms currently displayed for Maya’s case. Identify the recorded decision as the immediate outcome.
+2. **Name one disturbance.** Stop notification delivery while keeping the decision store available.
+3. **Choose the expected behaviour.** Priya receives confirmation of approval. Maya can see that allocation is pending. Notification remains recoverable.
+4. **Identify the necessary structure.** The decision and notification obligation must survive together. A worker needs to discover and retry the obligation.
+5. **Define the evidence.** Inspect the saved decision, pending work and eventual delivery. Repeating approval must leave one intended decision.
+6. **Record the cost.** The team accepts a worker and backlog monitoring. Agree who investigates work that remains pending.
 
-## Carry the decision forward
+Repeat the review with a cross-tenant read. This time the expected outcome is a denial with no disclosed case details. The design needs a trusted caller context and a scoped lookup. A worker or retry policy contributes little to that particular requirement.
 
-In Chapter 3, run the same ticket through ServiceMind as three callers. Observe which parts of the authority model you can test before adding persistence or a broker.
+## Exercise the trade-off
 
-[Book contents](../CONTENTS.md) · [Previous · 1. The architecture behind a simple request](01-the-architecture-behind-a-simple-request.md) · [Next · 3. Introducing ServiceMind, our reference application](03-introducing-servicemind-our-reference-application.md)
+A support dashboard lists approved requests awaiting resources. The dashboard receives updates asynchronously. An allocation completes while its update consumer is paused.
+
+Should the dashboard temporarily show an old status? For an investigation screen, that may be acceptable if the delay is visible. Should clicking Retry from that screen create another resource? That action must consult current authoritative state and the original operation before proceeding.
+
+Explain this distinction in a review note. Name the tolerated delay, the operation whose correctness must hold, and the evidence a test would collect. This gives a concrete foundation for the local application tour in Chapter 3.
+
+[Book contents](../CONTENTS.md) · [Previous chapter](01-the-architecture-behind-a-simple-request.md) · [Next chapter](03-introducing-servicemind-our-reference-application.md)

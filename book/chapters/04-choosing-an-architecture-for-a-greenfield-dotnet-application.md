@@ -1,115 +1,142 @@
 # Chapter 4. Choosing an architecture for a greenfield .NET application
 
-**Manuscript draft · Proposed design and exercise**
+The eligibility lab gives the ServiceMind team a working starting point. An endpoint accepts a ticket, Sinew checks access and dispatches the query, and a policy returns an answer. The next requirements add persistence, manager decisions and resource allocation.
 
-The first ServiceMind team has one developer who can change the request screen and the provider simulator on the same day. An early split into several services would require the team to coordinate deployment, credentials and outages immediately. What can it learn first from one host?
+Before extending the code, Alex and Sarah need to decide how the application should be organised. Alex expects one team to develop the first release. Sarah wants approval rules to remain visible and provider privileges to be controlled. Oliver wants to recover accepted work after a restart. The architecture needs to support these requirements while remaining manageable for the team building it.
 
-## Compare three starting points
+A **greenfield application** begins without an existing production implementation to preserve. That freedom makes it possible to choose a coherent starting structure. It also means that assumptions about future load, team ownership and deployment needs have little measured evidence behind them. A good initial decision states those assumptions and provides conditions for revisiting them.
 
-| Starting design | What the first team gains | Cost or limit that matters here |
+## Separate three kinds of structure
+
+An architecture discussion can become confused when people use the word service to mean a C# class, a business capability and a separately deployed application. Draw those distinctions before comparing options.
+
+A **module** groups a capability with its rules and owned data. Requests owns submitted cases and their decisions. Fulfilment owns provider operations. A **feature** implements an operation within a capability, such as submitting a case or approving its current revision. A **deployment unit** is the application or worker the team releases and runs.
+
+These structures are related, but their boundaries can differ. Several modules can execute in one process. A module can contain several feature slices. A background worker can later move to its own process while using the same message contracts and retaining its existing responsibility.
+
+The distinction between logical code organisation and physical deployment is also central to Microsoft’s discussion of application architectures. Understanding it makes project diagrams and deployment diagrams easier to interpret. [Common web application architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
+
+## Consider code organisation and deployment independently
+
+There are several credible starting choices. A layered application groups code by technical responsibility, such as presentation, business logic and persistence. A feature-oriented application groups the code needed for an operation. Either organisation can run in one deployable. A distributed application introduces separately running components and network boundaries.
+
+| Choice | Why a team might select it | What ServiceMind must examine |
 | --- | --- | --- |
-| One application organised by technical layer | Familiar navigation for a team maintaining several simple screens | A change to approval may cross shared services and DTOs used by unrelated features. |
-| One deployable organised by capability and slice | One debugger and release, with explicit owners for rules and writes | Module boundaries require deliberate review because all the code can run in one process. |
-| Independently deployed services from the outset | Separate credentials, scaling and release schedules | A two-person team must immediately manage contract compatibility, network outages and several deployments. |
+| Layered application | Shared conventions make responsibilities familiar across a uniform set of screens. | A feature change may involve several shared types and services. The team must trace the scope of those dependencies. |
+| Modular application with vertical slices | Capabilities retain ownership while features keep their contracts and behaviour together. | Shared rules need deliberate homes, and developers must respect module boundaries. |
+| Independently deployed services | Teams or workloads require separate releases, credentials or scaling. | The team must operate network communication, contract compatibility and several deployment lifecycles. |
 
-Choose the middle design for this edition. A tenant-scoped read can project directly from its module’s storage. An approval rule can be tested in plain C#. A provider effect deserves a durable operation and recovery path. These choices concern different features within the same deployable. Counting projects or insisting that every endpoint use an identical sequence of classes would obscure the decisions the reader needs to learn.
+ServiceMind starts with a modular application deployed as one unit. We call this a **modular monolith**. Inside each module, related operations are grouped as vertical slices. Stable rules that several operations need remain in the owning module’s domain code.
 
-## Place the business boundaries inside one deployable
+This choice addresses the known conditions. One team can develop and release the first workflow together. Immediate calls inside a process are easy to debug. A single relational database can support short local transactions. The team can still identify which module owns a decision and which owns an external effect.
 
-A deployable is the unit you release and operate. A module is the unit that owns a capability. A slice describes one operation end to end. Start with a modular monolith so the process and deployment remain simple while the business boundaries remain visible. In the eligibility lab, a direct read of catalogue facts is practical. In a persistence-heavy write slice, a stable business decision might deserve an inward-facing port.
+The choice creates obligations too. Because all code runs together, a developer could bypass a module’s intended interface and update its tables directly. The design needs explicit ownership, controlled references and review of changes across those boundaries. A module’s name in a folder provides a useful signpost. Enforcement comes from the source structure, access restrictions and tests that protect its public behaviour.
 
-An inbound HTTP call and an outbound provider call have different failure guarantees even when the code doing both starts in the same process. Define the necessary durability by consequence. An approved provider operation must survive a restart. A calculation repeated from fixed input generally needs no outgoing record.
-
-## Follow the request
-
-```mermaid
-sequenceDiagram
-    participant A as Browser
-    participant B as Host
-    participant C as Requests module
-    participant D as Catalogue port
-    participant E as Worker
-    A->>B: Request review
-    B->>C: Dispatch typed operation
-    C->>D: Look up approved service code
-    D-->>C: Catalogue limits
-    C-->>B: Proposal and policy result
-    B-->>A: Review screen
-    opt Later, after approval commits
-    E->>C: Read durable work through its published boundary
-    end
-```
-
-*Figure 4.1. The host composes local features. Work with a durable consequence can later move behind a recorded message contract.*
-
-## Walk through the steps
-
-1. **Locate the composition root.** The host reads configuration and wires endpoints, policies and adapters. Keep decisions such as the duration limit within the capability that uses them.
-
-2. **Use local collaboration for immediate answers.** If Requests can obtain a catalogue rule through its published interface in the same process, keep it there. Tests can exercise the interface without faking remote timeouts.
-
-3. **Decide which work must outlive the host.** A provider call after approval needs durable intent and an identifiable operation. Even when a background worker shares the host, its work must be discoverable after a restart.
-
-4. **Protect dependencies.** Make module internals private where practical. A query may directly project its own data. A shared approval rule can live in plain C# and stay independent of ASP.NET Core or persistence.
-
-5. **Outline the extraction.** Separate fulfilment only after an observed need such as distinct provider credentials or independent scaling. Give its worker a contract, data ownership, identity, telemetry and a rollback path. Run the same business tests across the new boundary.
-
-### Follow a small feature across both layouts
-
-In the local process, the review endpoint invokes Requests through Sinew. The operator starts the same application to see both HTTP and worker traces. After a split, the review endpoint still sends the same in-process request. The relay delivers a versioned command to a worker with its own identity. A developer can verify that the split preserves the important property by pausing the worker immediately after approval. The request remains approved and the command stays discoverable. The deployment moved execution. The decision and its transaction still belong to Requests.
-
-## Exercise and expected evidence
-
-Sketch the current app as one box containing modules. Draw a second version with fulfilment as a worker. On both, mark the process that can approve, the owner of the operation and where a pending operation persists. If the diagram changes all three merely because the deployment changed, revisit the boundary.
-
-## Trade-offs and limits
-
-A monolith still needs schemas, module APIs and tests that catch coupling. A separate worker increases isolation and introduces remote failure and deployment coordination. Choose a change that resolves a specific constraint and name the new overhead in the decision record.
-
-## Make a greenfield deployment decision
-
-Imagine you have a two-person team, one provider simulator and no production traffic measurements. You can release all features together. The first operational requirement is clear: an accepted decision must survive a restart. A separate network service could satisfy that requirement, but process separation alone gives no durability. A worker can lose an in-memory job just as easily in a second container as it can in the web process.
-
-Start by drawing two views. The first shows which module may write each record. The second shows which components start, fail and need credentials together. In the local target, Requests and Fulfilment can run in one application while retaining separate write ownership. PostgreSQL holds their durable state. RabbitMQ carries messages across the logical boundary. Later a web host and a worker host can consume the same contracts while using different identities. The eligibility lab currently needs only the web process.
+## Put the first workflow inside modules
 
 ```mermaid
 flowchart TB
-    subgraph Local[Proposed local deployment]
-        H[Web host with hosted workers]
-        P[(PostgreSQL)]
-        B[RabbitMQ]
-        S[Provider simulator]
-        H -->|Decisions and durable jobs| P
-        H <-->|Relay and consumers| B
-        H -->|Operation key| S
+    subgraph App[ServiceMind application]
+        E[HTTP entry points] --> R[Requests features]
+        R --> P[Request and approval rules]
+        A[Analysis] -->|Candidate terms| R
+        R -->|Recorded allocation instruction| F[Fulfilment]
+        R -->|Approval fact| N[Notifications]
+        R -->|Approval fact| T[Timeline]
     end
-    subgraph Split[Proposed deployment after extraction]
-        W[Web host] -->|Decision and outbox| D[(PostgreSQL)]
-        R[Relay and workers] -->|Poll and persist effects| D
-        R <-->|Commands and facts| Q[Broker]
-        R -->|Scoped provider access| F[Provider]
-    end
+    F -->|Operation and result| Provider[Resource provider]
 ```
 
-*Figure 4.2. The local and split layouts put the same business contracts in different processes. In the split layout the web process can accept a decision while the worker is stopped. The relay must be able to wake from pending database work.*
+*Figure 4.1. The module view describes responsibilities and their collaboration. The enclosing application is one deployment unit. The recorded instruction and approval fact anticipate the durable workflow developed in Part III.*
 
-### Walk an extraction decision through a failure
+Requests decides whether a reviewer can approve a case and which terms the decision covers. Analysis can improve its interpretation of the ticket without changing that decision. Fulfilment can learn how to call another provider without acquiring the right to approve. Notifications can change an email template without changing the resource policy.
 
-1. **Write down the reason.** Suppose policy now requires that the browser-facing host cannot allocate a resource. Separate process identities can enforce a privilege boundary even if traffic volume is small.
-2. **Trace the existing transaction.** Requests must still commit the decision and outgoing records together. Moving the provider worker does not give it ownership of approval.
-3. **Move one responsibility.** Deploy the worker with permission to receive its command, write its operation state and call the simulator. Remove provider privileges from the web identity.
-4. **Stop the worker.** Approve a case. The request screen should report pending fulfilment and the obligation must remain visible. Restart the worker and reconcile the logical operation. Record observations at each boundary.
-5. **Test the reason for extraction.** Attempt the provider operation using the web identity. A successful allocation would defeat the purpose of the change even if every happy-path test passed.
-6. **Decide whether to keep the split.** Review recovery, privileges, operating effort and the ability to roll back to a compatible worker. A second deployment has an owner and a support cost.
+These boundaries also clarify disagreements. Suppose Analysis proposes seven days, Priya approves three and the provider allocates seven. Keep all three records. The discrepancy belongs in the mapping between accepted terms and the provider operation. Overwriting a shared duration would remove the history needed to explain and repair it.
 
-### Foundations checkpoint
+A vertically organised feature gives a developer a place to make one application change. A shared approval rule gives several features one place to obtain the same business decision. These two forms of organisation support different needs. Part II develops their relationship in source code and shows when a direct query is sufficient.
 
-A purchasing team wants to reuse the design for a supplier quote. Begin with one case, a version of the quoted terms and a person authorised to accept it. Treat funds reservation as a separate operation whose owner can report success or refusal. Ask whether the purchaser’s decision remains valid if reservation fails. In one organisation the status might be “approved, awaiting funds”. In another, approval is provisional until a reservation exists. That policy determines the state machine.
+## Preserve work before introducing another host
 
-By the end of Part I, a reader should be able to draw those two versions, choose where each write happens and name the observation that distinguishes them. Part II returns to Maya’s simpler request and follows one operation through its endpoint, Sinew dispatch, rule and response.
+Saving an approval and calling a provider are separate steps. The first changes ServiceMind’s database. The second changes an external system. Running both in one process does not make them atomic.
 
-## Carry the decision forward
+For the target workflow, record the accepted decision and its outgoing instruction together. A worker can then discover the instruction after restart. The messaging chapters implement this record with a transactional outbox and carry it through a broker. This introduces infrastructure for a specific reason: approved work must remain discoverable across failure.
 
-Part II turns the provisional eligibility demo into a saved request.
+```mermaid
+sequenceDiagram
+    participant P as Priya
+    participant R as Requests
+    participant D as Durable store
+    participant W as Fulfilment worker
+    participant V as Provider
+    P->>R: Approve the current revision
+    R->>D: Commit decision and pending instruction
+    D-->>R: Confirm commit
+    R-->>P: Approval recorded
+    Note over D,W: Worker can be stopped during the commit
+    W->>D: Discover pending work through messaging infrastructure
+    W->>V: Execute the original operation
+    V-->>W: Return an outcome
+    W-->>R: Report outcome through durable messaging
+```
 
-[Book contents](../CONTENTS.md) · [Previous · 3. Introducing ServiceMind, our reference application](03-introducing-servicemind-our-reference-application.md) · [Next · 5. Rethinking traditional layered architecture](../CONTENTS.md)
+*Figure 4.2. The proposed workflow can retain an approval while a worker is unavailable. The sequence abbreviates relay and broker interactions so the write boundary remains visible. Chapter 14 expands the delivery path.*
+
+A worker is a runtime responsibility, and it can initially run alongside the web host. Its unfinished work still belongs in durable storage. If the application stops, the next instance must be able to find that work. Later, extracting the worker changes where it executes. It should preserve the decision that created the work and the identity of the intended operation.
+
+## Choose the local development topology
+
+The opening lab starts one web process. The durable local milestone adds PostgreSQL, RabbitMQ and a provider simulator. A deterministic analysis fixture remains available so that a messaging exercise has reproducible input. Local inference becomes an optional dependency when the book evaluates language interpretation.
+
+```mermaid
+flowchart LR
+    Browser[Browser] --> Host[ServiceMind host]
+    Host --> DB[(PostgreSQL)]
+    Host <-->|Relay and consumer deliveries| Broker[RabbitMQ]
+    Host --> Simulator[Provider simulator]
+    Host -. optional inference .-> Model[Local model runner]
+```
+
+*Figure 4.3. The proposed local topology names runnable dependencies. It builds on the current single-process eligibility lab. The optional model runner supports later AI experiments.*
+
+A simulator is valuable because the developer can choose when the provider succeeds, fails or loses a reply. It makes a cancellation race repeatable without allocating real resources. The cloud chapters will preserve the same logical workflow while changing identities, networks and managed messaging.
+
+Keeping those cloud differences at the application boundary helps local contributors. A duration rule should not need an Azure subscription to run its tests. A real Service Bus recovery exercise, however, must be verified on the configured transport. Shared contracts provide continuity across environments, while deployment-specific experiments establish the behaviour of each environment.
+
+## Record the choice and its review triggers
+
+An architecture decision record captures why a choice was appropriate at a particular time. It should give a future developer enough context to reconsider it.
+
+| Field | ServiceMind’s initial decision |
+| --- | --- |
+| Context | One team owns the first release. Workflow correctness and local development matter before independent service releases. |
+| Decision | Begin with a modular monolith organised around feature slices. Keep provider work durable. |
+| Consequences | One release is straightforward to run and debug. Module ownership requires deliberate enforcement. |
+| Alternatives considered | A conventionally layered application and separately deployed services |
+| Revisit when | A required privilege boundary, independent release owner or measured workload makes a separate host worthwhile |
+
+Consider the privilege trigger. Sarah requires that the browser-facing process cannot allocate resources. A separate worker identity can enforce that boundary. Alex can move Fulfilment into a host with access to its queue, state and provider. Requests continues to own approval.
+
+That extraction introduces new tasks. Configuration must give the correct permissions to each host. Deployments must preserve compatible contracts. Oliver needs to observe both processes. The team must establish that the worker resumes existing operations after an upgrade. These costs belong in the decision alongside the security benefit.
+
+## Walk through the proposed extraction
+
+1. **State the reason.** Record the requirement that only the worker may call the provider. Identify which credential or role enforces it.
+2. **Locate the durable handoff.** Trace approval through its decision and outgoing instruction. Those writes remain in the Requests transaction.
+3. **Move execution.** Start the worker separately with its own identity. Keep the operation identity unchanged across delivery attempts.
+4. **Test the unavailable worker.** Stop it, approve a case and inspect the pending obligation. Restart it and follow the operation to completion.
+5. **Test the privilege boundary.** Attempt provider access using the web identity. Confirm the required denial independently of the successful worker operation.
+6. **Review operations.** Check telemetry, contract compatibility and rollback procedures before accepting the additional host.
+
+These are acceptance steps for the later implementation. In Part I they demonstrate how an architectural decision becomes reviewable. A diagram of two processes alone cannot establish the privilege or recovery properties.
+
+## Apply the decision to another domain
+
+A purchasing team wants to approve supplier quotes. Identify the quote and its reviewed revision, the person allowed to approve it, and the operation that reserves funds. Then decide what a successful approval promises to the buyer.
+
+If reservation happens later, the interface needs a truthful state for an approved quote awaiting funds. If the business requires confirmed funds before treating a quote as approved, the state machine must reflect that requirement. The structure can still group purchasing features within one module and protect the decision with a revision check.
+
+Write a short decision record for the purchasing application. Include one reason to retain a single deployment and one concrete reason to extract a worker. The reasoning should follow from authority, transaction boundaries and operating requirements.
+
+Part II now examines the code organisation behind this choice. Chapter 5 begins with a traditional layered design and traces the cost of changing one feature. That comparison prepares the ground for vertical slices, shared business rules and a complete Sinew operation.
+
+[Book contents](../CONTENTS.md) · [Previous chapter](03-introducing-servicemind-our-reference-application.md) · [Next part](../CONTENTS.md)

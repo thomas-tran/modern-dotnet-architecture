@@ -1,12 +1,10 @@
 # Chapter 3. Introducing ServiceMind, our reference application
 
-**Manuscript draft · Existing Windows x64 lab**
-
 ServiceMind is the reference application for a service desk where employees request development resources. Maya supplies the ticket, Priya reviews the terms and the onboarding assistant can propose an interpretation. The platform team fulfils approved work. Each participant can answer a different question about the same case.
 
 The first runnable version fits in one .NET process. A browser form puts you in each caller's position, an ASP.NET Core endpoint accepts the ticket, Sinew dispatches a typed query and a plain C# rule evaluates a catalogue line. The caller selector supplies synthetic identities for the exercise. You can follow a real request through all four steps with the repository and the .NET 10 SDK.
 
-## Where the application grows from here
+## Start with an advisory decision
 
 | Stage | What the reader investigates |
 | --- | --- |
@@ -17,9 +15,7 @@ The first runnable version fits in one .NET process. A browser form puts you in 
 
 Start with the local eligibility lab. The other rows describe the design the book develops. If the current page reports that a seven-day database is eligible, you can inspect the code that produced the answer. Saving an approved case and allocating a database belong to later milestones.
 
-Maya's ticket is still on the screen. Before adding a database or a model, find out which part of the application decides whether the assistant can run the eligibility query. This lab gives you the same request and three caller identities. The two denials happen at different points in the pipeline.
-
-## The design
+## Understand the running application
 
 An entry adapter translates input from outside the application. In this lab the Minimal API accepts a synthetic actor and ticket. It checks the payload, sets one caller in the request scope and sends a typed query. The actor selector represents a trusted adapter in the exercise. A deployed adapter would supply caller identity from authentication.
 
@@ -32,6 +28,7 @@ sequenceDiagram
     participant A as Browser
     participant B as Minimal API
     participant C as Sinew dispatcher
+    participant H as EligibilityHandler
     participant D as Duration policy
     A->>B: POST actor and ticket
     B->>C: Set caller and dispatch CheckEligibility
@@ -40,8 +37,10 @@ sequenceDiagram
     else Employee caller
     C-->>B: Denied by reviewer policy
     else Manager caller
-    C->>D: Evaluate catalogue line
-    D-->>C: Advisory eligibility result
+    C->>H: Invoke authorised query
+    H->>D: Evaluate catalogue line
+    D-->>H: Advisory eligibility result
+    H-->>C: Decision
     C-->>B: Successful query result
     end
     B-->>A: HTTP status and decision
@@ -49,7 +48,9 @@ sequenceDiagram
 
 *Figure 3.1. The agent is denied by caller kind, the employee by policy, and the manager reaches the same duration rule.*
 
-## Walk through the steps
+## Run the first experiment
+
+Install the .NET 10 SDK and open a terminal in the repository root. The first run restores the published Sinew package and needs access to the configured package source. The browser exercise uses loopback HTTP and synthetic tickets. The documented published-executable checks use Windows x64. The separate Native AOT exercise requires its compiler prerequisites. [Lab setup and verification](../../guide/01-onboarding-eligibility.md)
 
 1. **Start the lab.** From the repository root with the .NET 10 SDK, run `dotnet run --project src/ServiceMind.Eligibility`. Open <http://127.0.0.1:5080>. You should see the actor selector and a prefilled seven-day request.
 
@@ -59,7 +60,7 @@ sequenceDiagram
 
 4. **Try the manager.** Submit the same text as the manager. Expect HTTP 200 and `eligible`. Change seven days to eight and expect `outside-policy`. The query succeeded in both cases. Its business answer changed.
 
-5. **Try text outside the fixture.** Append a claim of approval to the original ticket. Expect `manual-review`. The lab uses a narrow text pattern and records no approval. Stop it with Ctrl+C when finished.
+5. **Try text outside the fixture.** Append a claim of approval to the original ticket. Expect `manual-review`. The lab uses a narrow text pattern and records no approval. Keep the server running for the PowerShell request below.
 
 ### Read the response like a developer
 
@@ -113,7 +114,7 @@ A local model could improve recognition of that wording. It would add model file
 | Connection refused | Check the listening address printed by the host and whether the process is running. | The request has yet to reach any policy. |
 | All manager cases get manual review | Inspect the exact ticket sent over HTTP, including extra sentences. | The input fell outside the deliberately narrow catalogue fixture. |
 | An employee gets 403 for seven days | Repeat as the manager with exactly the same text. | A permitted duration still requires access to the review query. |
-| A ticket vanishes on refresh | Look for a request identifier in the response. | The current endpoint calculates an answer in memory. Durable submission is a later slice. |
+| Refresh clears the previous result | Repeat the same input and compare the returned body. | The current endpoint computes an advisory answer. Durable submission is a later slice. |
 
 To finish the tour, explain the eight-day response to the developer who filed the report. A useful answer identifies the operation, the actor who invoked it and the rule that supplied the result. That explanation still holds if the result is later displayed in a CLI or served by the Native AOT executable.
 
@@ -123,9 +124,7 @@ Open the browser network panel and compare the bodies from the two HTTP 403 resp
 
 The [lab verification record](../../guide/01-onboarding-eligibility.md) describes the ten HTTP checks for the published Windows x64 builds. They exercise the running executables and compare their decision bodies.
 
-## Trade-offs and limits
-
-The deliberate limitation is the synthetic identity adapter. Keep the app on loopback and use sample tickets. The fixture teaches how the policy behaves on known input. Measuring how well a model understands new wording is a separate experiment in Part IV.
+When you have finished, stop the server with Ctrl+C. The exercise creates no durable case. To repeat it, start the process and submit the same actor and ticket.
 
 ## Carry the decision forward
 
