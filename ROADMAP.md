@@ -15,6 +15,8 @@
 
 ## Book outline
 
+Refer to the [annotated contents](book/CONTENTS.md) for the teaching goals, figures and exercises. The [chapter 8 draft](book/chapters/08-approval-revisions.md) defines the next request-lifecycle acceptance criteria.
+
 | Part | Chapters |
 | --- | --- |
 | I · Foundations | 01 The claimed approval · 02 Local startup · 03 Business boundaries · 04 Modular monolith |

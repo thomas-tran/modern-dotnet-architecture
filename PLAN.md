@@ -39,6 +39,8 @@ This is the target workflow. The roadmap records delivery separately. Requests o
 
 ## Editorial contract
 
+Draft each chapter and its acceptance scenario before building the companion feature. The [publication plan](book/PLAN.md) defines the workflow, manuscript states and publication requirements. The [annotated contents](book/CONTENTS.md) explain what each chapter teaches.
+
 Each chapter starts with a decision, diagram and smallest failure. Explain alternatives, dependency direction and who owns each write. Include runnable code, a failure exercise, expected outcomes, operating limits, a versioned source reference and next steps. Distinguish proposals from measured results. Use numbered, labelled diagrams with text explanations. Publish a tagged reference implementation before adapting each chapter for DEV, Medium and LinkedIn.
 
 Use synthetic information and development-only identities. No production certification, vendor endorsement or performance guarantee is implied. Assess security, privacy, accessibility, licence terms and operational costs before distribution or deployment. The repository licence is [Apache 2.0](LICENSE).

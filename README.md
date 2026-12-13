@@ -7,7 +7,8 @@ Follow a seven-day development database request through ServiceMind, the referen
 ## Start here
 
 - [Run the onboarding eligibility lab](guide/01-onboarding-eligibility.md)
-- [Read the architecture and editorial plan](PLAN.md)
+- [Read the publication plan](book/PLAN.md) and [annotated contents](book/CONTENTS.md)
+- [Read the architecture plan](PLAN.md)
 - [Follow the implementation and chapter roadmap](ROADMAP.md)
 
 The current implementation is a stateless local exercise with synthetic callers. It has no real authentication, approval state, AI inference or provisioning. Use synthetic tickets and a loopback address. Later chapters add durable workflows, local model evaluation, selective disclosure and an Azure deployment.
