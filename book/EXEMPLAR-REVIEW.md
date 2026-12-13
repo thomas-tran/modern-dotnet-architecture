@@ -37,3 +37,7 @@ The [reference architecture](REFERENCE-ARCHITECTURE.md) supplies the cross-chapt
 ## Extend the review through Part II
 
 The [Part II contents](CONTENTS.md) now link Chapters 5–10. Chapter 9 supplies the generated-source build walkthrough. Chapter 10 includes an additional runnable lesson using two SQLite connections and competing workers. The existing tests/exemplars.py command extracts it directly from the manuscript, verifies stale-revision rejection, atomic rollback and one committed decision, then removes the revision guard and expects the stale-review assertion to fail. This relational experiment is the starting acceptance model for the later PostgreSQL adapter.
+
+## Executable lessons in the remaining parts
+
+The tests/exemplars.py command also reads and runs the Python listings from Chapters 12, 20, 22, 25 and 35. They verify additive contract reading, output-shape checks with a deliberate semantic limitation, task accounting, disclosure digest integrity and illustrative backlog arithmetic. These focused lessons do not contact a model, wallet, provider or cloud service. Chapter 28's Compose listing has configuration validation evidence; its infrastructure and the durable ServiceMind hosts still need the integration runs identified in the roadmap.

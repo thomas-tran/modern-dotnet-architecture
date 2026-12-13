@@ -104,3 +104,7 @@ The existing application and lessons have local evidence for the advisory HTTP q
 Final readership and programming depth, edition package versions, model selection and hardware, cloud resource sizing, performance targets, manuscript rights and release schedule remain unresolved. The author should record recommendations and their reasons when these choices become relevant. No fabricated schedule, benchmark figure or implied user preference fills those gaps.
 
 The proposed web, PDF and EPUB editions require separate checks for navigation, accessible descriptions, figure size and code wrapping. Publication examples and disclaimers must describe their actual tested scope. [Delivery status and next work](../ROADMAP.md)
+
+## Current manuscript coverage
+
+All forty chapters in the proposal now have draft text. The contents link the complete reading sequence. The new parts define their terminology, distinguish target integrations from executable lessons and use the same employee and contractor journeys. Further editorial depth, independent review, full companion implementation and final publication remain in the roadmap. The present manuscript is below the proposed total word range, so final editing must assess missing depth chapter by chapter rather than treat coverage or word count alone as completion.

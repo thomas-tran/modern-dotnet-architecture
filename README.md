@@ -4,6 +4,8 @@
 
 Follow a seven-day development database request through ServiceMind, the reference application for this guide. The first lab lets you run one ticket as an employee, a manager and an assistant acting for the manager. Compare which callers Sinew permits to review the request and what the duration policy decides.
 
+The manuscript now has a draft for every chapter in the eight-part proposal. The chapters distinguish executable lessons from the target application and integrations that still require implementation and verification.
+
 ## Start here
 
 [Read the publication proposal](book/PROPOSAL.md) · [Browse the 40-chapter edition](book/CONTENTS.md)

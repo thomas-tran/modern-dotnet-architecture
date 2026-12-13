@@ -1,60 +1,103 @@
 # Chapter 34. Source generation, Sinew and Native AOT
 
-**Manuscript draft · Existing Windows x64 lab**
+**Compilation** translates source into executable forms. **Just-in-time compilation**, or JIT, generates native machine code during execution. **Ahead-of-time compilation**, or AOT, does that work before execution. **Native AOT** publishes a self-contained native application for a specific target.
 
-The team wants a small process that can serve eligibility checks after a fresh start. Before comparing its performance, confirm that the exact same operations still work when the app is compiled ahead of time.
+A **source generator** produces additional C# during the build. **Trimming** removes code the build determines is unnecessary. Dynamic discovery and serialization paths therefore need special attention. This chapter qualifies the small eligibility host already in the repository. It does not extend that compatibility result to the planned broker, model or credential stack.
 
-## The design
+## Identify the generated responsibilities
 
-Native AOT compiles the program to native code during publishing. Trimming and restrictions on dynamic code make generated metadata particularly important. ServiceMind's small ASP.NET Core host uses generated Sinew module registration and a JSON serializer context for its request and response types. In one explicit response branch the endpoint passes the generated decision metadata to the JSON result API. This gives the compiler a known type graph. See the [.NET Native AOT overview](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/).
+The application uses Sinew's generated module registration to connect CheckEligibility to its handler. It uses a generated regular expression for the fixture and a System.Text.Json context for Scenario and Decision.
 
-Keep the AOT experiment scoped to the eligibility host already present in the repository. Adding a broker transport or identity provider changes the dependency set and requires a fresh compatibility check. A successful compile alone is insufficient because failing paths can still matter.
+Those mechanisms solve different problems. Dispatch registration identifies the route. Regex generation implements matching. JSON metadata describes the types crossing the HTTP boundary. A successful native build needs the exercised paths to remain available through all three.
 
-## Follow the request
+```mermaid
+flowchart LR
+    Source[Eligibility source] --> Gen[Generators and compiler]
+    Gen --> JIT[Self-contained JIT output]
+    Gen --> AOT[Native AOT output]
+    JIT --> HTTP[Identical HTTP scenarios]
+    AOT --> HTTP
+    HTTP --> Compare[Compare statuses and bodies]
+```
+
+*Figure 34.1. The same source produces two artifacts. The contract runner checks their public behaviour, including denial and invalid-input paths.*
+
+Native AOT has platform-specific prerequisites and restrictions. Use Microsoft's current instructions for the chosen target rather than assuming that installing the managed SDK supplies the native compiler. [Native AOT deployment](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
+
+## Read the serializer boundary
+
+The host registers LabJson.Default and explicitly supplies Decision metadata in the denied-response branch. Inspect that branch as well as Results.Ok. A manager-only benchmark could miss a native serialization failure in HTTP 403.
+
+The input binder, returned result and browser page all belong to the exercised feature. Startup alone establishes less than the full contract test.
+
+When adding a new payload type, update the relevant metadata and verify its actual response path. Suppressing a trimming warning without understanding the missing path creates a fragile compatibility claim.
+
+## Publish and run the existing lab
+
+Use Windows x64, the .NET 10 SDK, Python 3 and the Native AOT compiler prerequisites documented in the lab guide. Run from the repository root.
+
+```powershell
+dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=false -o artifacts/jit
+dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=true -o artifacts/aot
+python tests/eligibility.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/aot/ServiceMind.Eligibility.exe
+```
+
+The existing verification record reports parity on the tested Windows target. The runner starts each output on an ephemeral loopback port, checks the home page and exercises ten HTTP cases. [Lab and verification record](../../guide/01-onboarding-eligibility.md)
+
+## Walk through the evidence
 
 ```mermaid
 sequenceDiagram
-    participant A as Developer
-    participant B as Publish pipeline
-    participant C as JIT executable
-    participant D as AOT executable
-    participant E as Contract runner
-    A->>B: Publish same source in Release
-    B-->>C: Self-contained JIT build
-    B-->>D: Native image
-    E->>C: Exercise HTTP contract
-    E->>D: Exercise identical HTTP contract
-    E->>E: Compare bodies and statuses
+    participant D as Developer
+    participant P as Publish pipeline
+    participant R as Contract runner
+    participant J as JIT app
+    participant A as AOT app
+    D->>P: Publish same revision for win-x64
+    P-->>J: Self-contained managed application
+    P-->>A: Native application
+    R->>J: Run supported HTTP cases
+    R->>A: Run identical HTTP cases
+    R->>R: Compare statuses and decision bodies
 ```
 
-*Figure 34.1. The two publish outputs receive the same contract tests. Response parity is the acceptance criterion.*
+*Figure 34.2. Parity is measured at the application's entry point. Both artifacts must satisfy the same checks.*
 
-## Walk through the steps
+1. **Fix the source revision.** Record SDK, package and target.
+2. **Publish both forms.** Treat warnings as findings to investigate.
+3. **Run the public contract.** Include agent denial, employee denial, favourable and unfavourable durations, ambiguous text and invalid input.
+4. **Compare bodies.** Matching HTTP status alone would miss a changed business reason.
+5. **Inspect generated code.** Use Chapter 9's emitted-source walkthrough to connect declarations to registrations and serializers.
+6. **Record scope.** Name the target and paths exercised. A new dependency or platform requires new evidence.
 
-1. **Install prerequisites.** Use the .NET 10 SDK, Python 3 and the [Native AOT compiler prerequisites](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/). The verified target is Windows x64.
+## Decide which host benefits
 
-2. **Publish the regular build.** Run `dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=false -o artifacts/jit`.
+A small eligibility API can be a useful AOT boundary because it has a known type graph and narrow responsibility. The full workflow includes provider SDKs, brokers and identity integrations with additional compatibility requirements.
 
-3. **Publish the native build.** Run `dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=true -o artifacts/aot`. Investigate trimming or dynamic-code warnings. Avoid blanket suppressions for unexplained warnings.
+The modular design allows separate runtime qualification without changing who owns business policy. A JIT worker and an AOT query host can collaborate through the same application contracts if the composition and deployment are deliberately designed.
 
-4. **Run both binaries.** Run `python tests/eligibility.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/aot/ServiceMind.Eligibility.exe`. The runner opens each on an ephemeral loopback port, probes the home page and sends its HTTP cases.
+Whether that split is worthwhile depends on measured startup, memory, throughput, build effort and operating costs. Native compilation can change those dimensions differently. Do not infer a cloud cold-start result solely from a laptop executable starting successfully.
 
-5. **Inspect the generated path.** Read the registrations and JSON type declarations in [Program.cs](../../src/ServiceMind.Eligibility/Program.cs). Explain why the application can identify its command and response types without reflection-based discovery.
+## Inspect a known error path
 
-### Inspect an error path as well as the success path
+The explicit 403 branch in Program.cs supplies the generated Decision metadata to the JSON result. That makes it a useful example of a path a success-only test would miss.
 
-The lab uses a generated serializer context for the synthetic scenario and decision types. The HTTP 403 path supplies its generated decision metadata when it constructs the response. Test that branch explicitly. A benchmark that sends only authorised manager requests would miss failures in how an error payload is written. The contract test also checks invalid input and the browser home page so the published executable proves more than its ability to start.
+Follow the request as an agent. The caller-kind check denies it, the endpoint maps the dispatch problem and the serializer writes the body. The Native AOT executable must exercise that exact branch to support its denial-parity claim.
 
-## Exercise and expected evidence
+Now follow invalid input. Binding and endpoint validation have different responsibilities. Tests should describe which malformed cases belong to the public contract and which framework-generated responses remain outside the sample's current custom mapping.
 
-Both Windows x64 variants passed the ten HTTP checks and returned matching decision bodies using SDK 10.0.116. The [verification record](../../guide/01-onboarding-eligibility.md#verification-record) lists the environment. Try the duplicated build on another supported target and record the prerequisites and results separately.
+## Qualify a new dependency independently
 
-## Trade-offs and limits
+A source-generated dispatcher does not automatically make every library in the process AOT-compatible. Provider SDKs may use dynamic code or reflection patterns that require additional metadata or lack support on the target.
 
-Publication tests compatibility for the executable and paths that were exercised. The complete planned ServiceMind stack includes dependencies outside this test. The qualification of those dependencies and the runtime performance comparison remain separate work.
+Add dependencies through a small experiment, investigate warnings and run their normal entry paths. Record the exact package and platform. If the dependency belongs in a JIT worker, the module boundary can preserve the business contract while selecting a different runtime host.
 
-## Carry the decision forward
+This is a design option to measure, not a promise that every application should split hosts for AOT. The operational cost must be justified by the workload and compatibility evidence.
 
-Chapter 35 uses separate process and load measurements to determine whether this compatible AOT build is worth operating.
+## Exercise and worked reasoning
 
-[Book contents](../CONTENTS.md) · [Previous · 33. Understanding the cost of application architecture](33-understanding-the-cost-of-application-architecture.md) · [Next · 35. Measuring application and workflow performance](35-measuring-application-and-workflow-performance.md)
+Add a new synthetic denial reason through the normal policy path and verify both builds return it consistently. Then add a new result shape in an isolated experiment and identify the metadata that makes its serialization available.
+
+A successful compile with an untested result type is incomplete evidence. The next chapter specifies how to compare runtime behaviour after correctness parity has been established.
+
+[Book contents](../CONTENTS.md) · [Previous chapter](33-understanding-the-cost-of-application-architecture.md) · [Next chapter](35-measuring-application-and-workflow-performance.md)

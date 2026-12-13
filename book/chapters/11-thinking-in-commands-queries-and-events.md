@@ -1,68 +1,136 @@
 # Chapter 11. Thinking in commands, queries and events
 
-**Manuscript draft · Proposed design and exercise**
+A **query** asks for information, a **command** asks an owner to perform work, and an **event** states that something happened. These meanings describe the relationship between participants. They remain useful whether the interaction is a method call or a message delivered through a broker.
 
-Priya has approved R42. Notifications should inform Maya, and Fulfilment should obtain a sandbox database. A message named `ProcessRequest` gives both consumers the same vague instruction. If the provider starts work from two paths, Maya may get two resources.
+**Event-driven architecture** lets producers publish facts and consumers react independently. A producer owns the fact. A consumer owns its reaction. ServiceMind combines that collaboration with directed commands because an approved request also creates a specific allocation obligation.
 
-## The design
+This chapter establishes the vocabulary for Part III. Its diagrams describe the target durable workflow. You can work through the classification and responsibility exercises without running a broker. The concrete dispatch and outbox mechanisms appear in Chapters 13 and 14.
 
-A command expresses an intention and has an accountable recipient. `FulfilRequest` asks Fulfilment to execute one approved operation. A fact such as `RequestApproved` describes a durable decision. Several consumers may observe it and make independent choices, such as displaying an audit entry or sending a notification.
+## Recognise an intention in the message
 
-An in-process domain event can help code inside Requests express something that happened. An integration event crosses a module boundary and deserves an explicit contract. Expose the fields consumers need. Keep private notes and raw ticket text in the owning module.
+Priya approves Maya's three-day request. Several consequences follow. Fulfilment must obtain a database, Notifications should inform Maya, and Timeline should show the approval. A single message called ProcessRequest leaves each recipient to guess whether it is responsible for allocation.
 
-## Follow the request
+Name the messages by their meaning. FulfilRequest is addressed to the owner of resource work. RequestApproved describes the established decision and can interest several subscribers. GetRequestStatus asks for a permitted view and leaves the business state intact.
+
+| Message | Meaning | Responsible participant |
+| --- | --- | --- |
+| GetRequestStatus | Return information the caller may see. | Requests owns the answer. |
+| ApproveRequest | Attempt a decision about expected terms. | Requests may accept or reject it. |
+| FulfilRequest | Perform the allocation associated with O7. | Fulfilment owns progress and reconciliation. |
+| RequestApproved | D4 accepted revision 2. | Requests owns the fact; each subscriber owns its response. |
+| ResourceProvisioned | The provider returned a resource for O7. | Fulfilment establishes the outcome; Requests reconciles readiness. |
+
+An imperative name is a useful convention for commands, and a past-tense name is useful for events. Names alone cannot guarantee correct semantics. A message called Approved that a consumer interprets as permission to approve something else still needs a clearer contract.
+
+## Distinguish authority from notification
+
+A command recipient can reject work for a documented reason. Priya's approval command may lose a revision race. FulfilRequest may arrive after cancellation. The message expresses intention, while the owner checks whether that intention can still be executed.
+
+An event describes a fact already established by its producer. A notification consumer's outage does not make D4 cease to exist. It delays one reaction. This distinction is what allows Requests to return an honest approval confirmation while a subscriber catches up.
+
+Avoid giving both the command and the event the same external effect. If Fulfilment creates a database when it receives RequestApproved and also when it receives FulfilRequest, one decision can initiate two allocations. Choose the initiating path and test it. In this reference design, the directed command initiates O7; the approval fact supports independent observers.
+
+## Read the collaboration
+
+A topology view shows logical delivery paths. An arrow labelled with a message identifies what a recipient receives. A queue shared by several worker instances distributes work among them. Separate subscriptions deliver independent copies to different owners.
+
+```mermaid
+flowchart LR
+    R[Requests] -->|FulfilRequest| FQ[Fulfilment queue]
+    R -->|RequestApproved| X[Approval event destination]
+    FQ --> F[Fulfilment]
+    X --> NQ[Notifications queue]
+    X --> TQ[Timeline queue]
+    NQ --> N[Notification workers]
+    TQ --> T[Timeline workers]
+```
+
+*Figure 11.1. One directed obligation and two independent reactions follow the decision. Multiple notification workers share notification work; Timeline receives its own copy.*
+
+Adding a subscriber also adds operational responsibilities. It needs a queue or subscription, a compatible contract, access to its required data and a recovery path. A subscriber introduced after publication needs history or backfill if it must show earlier decisions. Chapter 16 follows the consistency consequences. [Event-driven architecture](https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/event-driven)
+
+## Follow the same decision through different message kinds
 
 ```mermaid
 sequenceDiagram
-    participant A as Requests
-    participant B as Outbox relay
-    participant C as Fulfilment
-    participant D as Notifications
-    A->>A: Commit approval and outgoing records
-    B->>A: Claim committed records
-    B->>C: FulfilRequest for O7
-    B->>D: RequestApproved for revision 1
-    C-->>A: Report result for O7
+    participant P as Priya
+    participant R as Requests
+    participant F as Fulfilment
+    participant N as Notifications
+    participant T as Timeline
+    P->>R: Approve revision 2
+    R->>R: Commit decision and outgoing records
+    R-->>P: Approval accepted
+    R-->>F: FulfilRequest O7
+    R-->>N: RequestApproved D4
+    R-->>T: RequestApproved D4
+    F-->>R: ResourceProvisioned O7
 ```
 
-*Figure 11.1. Only the directed command begins provisioning. The approval fact can support separate reactions.*
+*Figure 11.2. Dashed messages represent deferred delivery in this design. The event and command may arrive in different orders. The sequence shows responsibilities rather than a global ordering guarantee.*
 
-## Walk through the steps
+1. **Inspect the incoming command.** Requests receives the expected revision and trusted caller. It checks authority and current state.
+2. **Commit the local outcome.** D4 and the outgoing records become durable together. A failed transaction establishes no approval fact.
+3. **Acknowledge the decision.** Priya sees accepted approval. That response has no claim that a provider already succeeded.
+4. **Deliver the obligation.** Fulfilment receives O7 and records a job under its own transaction.
+5. **Deliver the fact independently.** Notifications and Timeline update their own records. Either can lag while the other progresses.
+6. **Reconcile the result.** Requests accepts the provisioning outcome only when the case still permits availability.
 
-1. **Name the intention.** Use the imperative for the work, and name the completed decision in the past tense. Ask who would investigate a failed command.
+The last check prevents an authentic late outcome from reviving cancelled work. A fact can be historically true and still fail to justify a current transition.
 
-2. **Choose a transport shape.** Route the command to one logical recipient. Publish the fact on a channel with an independent subscription for each reacting module.
+## Separate local events from integration events
 
-3. **Write a small contract.** Include business IDs, revision and operation ID where required. Define versioning and optional fields. Add an envelope message ID and correlation information through the messaging boundary.
+A local domain event can express a change within one module. Its handlers might update related in-memory state before the owning transaction completes. Its lifetime and transaction policy belong to the module.
 
-4. **Stage from committed intent.** Persist outgoing records when the decision commits. Prevent other components from reading a tentative domain event and acting before the transaction finishes.
+An integration event crosses an ownership boundary. Its consumer may run later, deploy separately or use a different schema. That contract needs a stable wire identity, version and chosen fields. Publishing a mutable entity lets internal changes leak into every consumer.
 
-5. **Test the reactions.** Supply the same approval fact to two independent consumer fixtures. Verify only the command consumer initiates provider work.
+Sinew 1.0.0-rc.2 distinguishes in-process IEvent publication from IIntegrationEvent publication configured through messaging. Local command SendAsync invokes a local handler. It does not send a remote command to a broker. The outbox and explicit message staging provide the durable handoff. Verify which API matches the promise before writing a handler. [Pinned sending and publishing guide](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/messaging/sending-and-publishing.md)
 
-### Read a contract from the consumer's point of view
+## Choose facts with useful information
 
-```text
-FulfilRequest
-  request R42, approved revision 1, operation O7
-  target owner: Fulfilment
+RequestApproved should identify the case, revision, decision and decision time within the trusted tenant scope. It should give consumers enough information to identify their own logical work. Raw ticket text, private reviewer notes and credential presentations expose additional information to every subscriber.
 
-RequestApproved
-  request R42, approved revision 1, decision timestamp
-  observers: Notifications, audit projection
-```
+A small fact may require a permitted lookup for current recipient details. That adds an availability dependency to the consumer. A richer fact reduces lookups but creates another copy of information that can become stale. Make that trade-off explicit for each field.
 
-These are proposed payload sketches. A transport message ID belongs to the envelope. Keep the operation ID stable when the same instruction is retried. If an observer later needs a privacy-sensitive detail, prefer a scoped lookup or a separate contract with documented recipients. Adding the complete ticket to the approval fact changes disclosure for every consumer.
+Current readiness is a different question from historical approval. A consumer must not assume that receiving RequestApproved means the case remains active forever. A notification can truthfully say that a decision occurred while linking to a current status view.
 
-## Exercise and expected evidence
+## A worked review of an ambiguous message
 
-Draw a consumer map for `RequestApproved`, `FulfilRequest` and `ResourceProvisioned`. For each, ask what happens if there are zero consumers, one consumer or a redelivery. Include a contract test in which an older consumer ignores a newly added optional field.
+The team proposes a message called RequestProcessed with fields for the requester, duration and status. Notifications will send an email, Fulfilment will create the resource and Timeline will display progress. Ask the team which fact the producer has actually established when it emits that message.
 
-## Trade-offs and limits
+If it means the parser recognised a catalogue item, resource creation is premature. If it means a manager approved, status needs to identify the approved revision. If it means the provider completed, creating a resource in response repeats an effect that already occurred. The ambiguous name hides three different responsibilities.
 
-Direct calls are appropriate when the caller needs a result immediately and can tolerate shared availability. Durable messages help when the recipient can act later. They introduce delivery lag, version management and an operator recovery responsibility.
+Split the contracts according to their producers. Analysis can report a candidate for an input version. Requests can report a decision for a review revision. Fulfilment can report an outcome for an operation. Consumers now have enough vocabulary to reject an interpretation that would give a message unintended authority.
 
-## Carry the decision forward
+This review also clarifies failure ownership. If a suggestion is wrong, Analysis and the acceptance boundary are relevant. If a decision is stale, Requests and its conditional write are relevant. If an allocation is uncertain, Fulfilment and the provider operation history are relevant. A generic processed status offers none of that direction.
 
-Chapter 14 shows how the command survives an outage that starts before publication.
+### Decide whether an observer belongs in the transaction
 
-[Book contents](../CONTENTS.md) · [Previous · 10. Modelling business rules, approvals and concurrency](10-modelling-business-rules-approvals-and-concurrency.md) · [Next · 12. Designing event contracts and integration boundaries](../CONTENTS.md)
+Suppose a local audit row must exist for every accepted approval. It may belong in Requests' own transaction because it forms part of the authoritative decision record. A reporting activity is different: it can be rebuilt or delayed without invalidating the decision.
+
+Calling both records audit does not settle their consistency requirement. State whether the record is required evidence of acceptance or a derived view for convenience. If acceptance cannot be confirmed without it, make it part of the owning commit. If it is an independent reaction, give it a delivery and recovery model.
+
+The distinction prevents “event-driven” from becoming a reason to defer every write. Some local facts genuinely need atomic consistency. Other reactions benefit from independence. The business guarantee decides which relationship applies.
+
+### Check the producer's visibility into consumers
+
+Requests should know that it owes a fulfilment operation. It need not know how many presentation views currently observe RequestApproved. That separates business intention from operational topology.
+
+The deployment still needs to provision and monitor the observer paths. Decoupling the producer's business code does not remove responsibility for configuring the complete environment. A missing Timeline binding can lose future activities even though approval and Fulfilment work correctly. Contract and topology verification therefore belong beside the message classification exercise.
+
+## Exercise and worked reasoning
+
+Classify the following proposals before choosing a transport.
+
+| Proposed operation | Suitable meaning | Design question |
+| --- | --- | --- |
+| Send Maya the latest case status | Query for current state, then a notification command | Who may read the status, and who owns delivery? |
+| Record that a manager approved | Event after the owning commit | Which decision and terms does it identify? |
+| Allocate the approved database | Directed command | What operation key survives retry? |
+| Show team approval activity | Independent event reaction | How does the view catch up after an outage? |
+
+Now make Finance reserve funds before allocation. Simply subscribing Finance to the fact leaves Fulfilment free to run first. If reservation is mandatory, the workflow must represent awaiting funds and issue allocation only after an accepted reservation. The command/fact distinction helps reveal that missing coordination requirement before a broker is configured.
+
+In the next chapter we turn these meanings into contracts that can survive independent change.
+
+[Book contents](../CONTENTS.md) · [Previous chapter](10-modelling-business-rules-approvals-and-concurrency.md) · [Next chapter](12-designing-event-contracts-and-integration-boundaries.md)

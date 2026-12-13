@@ -1,5 +1,13 @@
 # Chapter 14. Reliable messaging with the transactional outbox
 
+A **transactional outbox** records outgoing messages in the same database transaction as a business change. Its purpose is to preserve the relationship between an accepted decision and work the application owes. A **relay** later reads committed outgoing records and sends them to a transport.
+
+A **claim** gives a relay temporary ownership of a row. A **lease** bounds that ownership in time. A **fencing value** lets storage reject a stale owner's later update after a successor takes over. These mechanisms coordinate publishers, while stable message identity and receiver idempotency handle sends that may have succeeded before a crash.
+
+**Broker acceptance** acknowledges a transport handoff under the configured transport contract. **Consumer commitment** records the receiving local effect. **Provider success** establishes the external outcome. The chapter follows those separate observations so each guarantee is explained before it is used.
+
+## Follow the approved case
+
 At 09:12 Priya approves revision 2 of Maya’s request. The three-day database is within policy. Maya refreshes the page. It says **Approved · awaiting fulfilment**. Her activity timeline still ends with yesterday’s edit. The platform operator sees an empty provisioning queue.
 
 Which observation should the operator trust? All three can be accurate. Requests owns the decision. A relay has to deliver an instruction before Fulfilment can schedule a database. The timeline has its own consumer and can lag behind both. To decide whether the system is healthy, the operator needs to know what work was promised, where that promise was recorded and who owns the next step.

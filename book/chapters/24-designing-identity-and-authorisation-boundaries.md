@@ -1,62 +1,100 @@
 # Chapter 24. Designing identity and authorisation boundaries
 
-**Manuscript draft · Proposed design and exercise**
+**Authentication** establishes an identity. **Authorization** decides whether that identity may perform an operation on a particular resource. A **claim** is an assertion supplied by an identity or evidence source. **Trust** is the application's decision to accept an assertion for a defined purpose.
 
-Maya pastes a link into the wrong team channel. A reader in another tenant now knows the identifier of her request. If the server can fetch that row by ID alone, does anything stop a detail or a status message from leaking?
+ServiceMind needs all four concepts. Priya's authenticated account does not establish her assignment to every team. A contractor's valid training credential does not grant approval authority. An agent's delegation does not turn it into a human reviewer.
 
-## The design
+This chapter explains those boundaries before the token mechanics in Chapters 25 and 26. The current synthetic caller lab supplies a runnable demonstration of declared caller kinds, while production identity integration remains a separate milestone.
 
-Tenant isolation starts with the authenticated context. A public identifier is a reference, not a secret and not an authority token. Scope the query by tenant and resource permissions. Build the returned projection from fields the caller may read. A model or agent should receive an even smaller view if it only needs a status explanation.
+## Establish the source of each fact
 
-Resource authorisation can be built into a filtered query or performed by an explicit policy. Where the route should hide the existence of sensitive records, decide how unauthorised and absent resources share the same outward result. Internal telemetry can distinguish failures without copying ticket contents.
+Identity often crosses several systems. A browser session, an external credential and a workload token can all contain a tenant or subject. Do not merge those fields solely because their names match.
 
-## Follow the request
+| Fact | Accepted source in the reference design | Purpose |
+| --- | --- | --- |
+| Signed-in user identity | Verified application authentication | Associate the interaction with an account. |
+| Tenant scope | Trusted context and membership policy | Partition resource access. |
+| Reviewer assignment | Requests' current local grant | Authorise review of this case. |
+| Training completion | Accepted issuer and verified presentation | Satisfy one eligibility condition. |
+| Agent scope | Trusted adapter and current grant | Permit a narrow tool action. |
+
+A credential signature can prove that an issuer signed a payload. The verifier still decides whether it trusts that issuer's training programme and how the presented subject maps to the account.
+
+## Apply authorization at the resource boundary
+
+The query should use tenant and case identity together. A globally unique ID can reduce accidental collisions, but it is still a reference. Knowing R42 does not establish a right to read or approve it.
+
+A resource policy may consider owner, team, operation, current state and caller kind. Keep the projection minimal. An assistant explaining status needs less information than an authorised reviewer deciding a case.
 
 ```mermaid
 sequenceDiagram
-    participant A as Reader
-    participant B as Authenticated adapter
-    participant C as Request query
-    participant D as Database
-    A->>B: GET request R42
-    B->>C: Query R42 in verified tenant
-    C->>D: Read permitted projection scoped to tenant and caller
-    D-->>C: Matching row or no visible row
-    alt Visible
-    C-->>A: 200 with permitted fields
-    else Hidden or absent
-    C-->>A: 404
-    end
+    participant C as Caller
+    participant A as Authentication adapter
+    participant O as Requests operation
+    participant D as Scoped store
+    C->>A: Present session or workload evidence
+    A->>A: Verify and construct caller context
+    A->>O: Typed request with fixed caller
+    O->>D: Read by trusted tenant and resource
+    D-->>O: Permitted facts
+    O->>O: Check operation-specific authority
+    O-->>C: Limited result or documented denial
 ```
 
-*Figure 24.1. The server derives scope before querying. The result is an explicitly permitted projection.*
+*Figure 24.1. Authentication precedes resource access. Application policy uses the established context and resource facts, rather than accepting identity from ordinary tool arguments.*
 
-## Walk through the steps
+A missing or hidden case can share an outward 404 response when existence is sensitive. Internal audit can retain the reason for diagnosis. Returning the current revision or requester name in the denial would defeat the hidden-resource policy.
 
-1. **Establish the partition.** Resolve a verified tenant for the caller. Ignore tenant identifiers supplied by arbitrary request headers or body fields unless a trusted authentication design has explicitly established and checked them.
+## Preserve authority through a write
 
-2. **Apply the boundary to the read.** Filter by tenant and request ID. Require ownership or reviewer permission. Keep the policy at the point where the relevant fields are available and ensure every alternate read path applies it.
+Authorization evaluated before a write can become stale. Chapter 10 protects the relevant local reviewer grant through commit and uses an expected revision for the case. Those checks cover different mutable facts.
 
-3. **Project the result.** An employee can see their own request status. An agent explaining the status can receive a reason and an allowed next action. Keep private notes out of the tool projection.
+An external directory cannot be locked by the application's local transaction. Define the accepted freshness or authority protocol. A system that needs immediate revocation must include the availability and cache behaviour of that decision path in its operating model.
 
-4. **Choose the response.** Use the same documented 404 for hidden and missing resources. Review caches, metrics and related list endpoints for independent leaks. An administrator audit can use an appropriately privileged internal path.
+A read has its own freshness requirements. Cached results must not outlive permission according to an unexamined policy. A cache that only keys by case ID can cross user or tenant boundaries.
 
-5. **Repeat after a role change.** Remove the reader's access. A new request should reevaluate the rule before returning a cached or remembered result.
+## Choose between a directory and portable evidence
 
-### Review every projection
+For an employee already known to the organisation, a first-party training system can answer whether training is current. An external contractor may hold portable evidence from an accepted issuer.
 
-The employee history can show submitted text and the status of the employee's own requests. A reviewer queue might need only the proposed service and duration until the reviewer opens one case. An assistant checking progress needs neither private notes nor credential details. Give these three operations their own deliberately small projections. Avoid returning a comprehensive request object and asking each client to filter it. The sensitive fields would already have left the application. When a new projection is added, run the same tenant and resource tests against its route.
+Selective disclosure is useful when it reduces the information shared while preserving the evidence needed. It adds issuer trust, claim semantics, holder binding and subject association work. A purpose-specific partner endpoint can be simpler when a live relationship already exists.
 
-## Exercise and expected evidence
+Daniel's scenario needs a current training assertion. It does not need his examination score or complete personnel record. This gives Chapter 25 a precise reason to introduce SD-JWT.
 
-Seed two tenants with intentionally similar request labels. Run owner read, different employee read, wrong tenant read, missing ID and revoked access. Assert response bodies, not only status codes. Check that no response includes the other tenant's requester name, status or ticket text.
+## Walk the authority review
 
-## Trade-offs and limits
+1. **Name the operation.** Reading status, presenting evidence and approving terms require different permissions.
+2. **Identify the actor.** Preserve whether the caller is a person, service or agent.
+3. **Resolve the tenant.** Use the trusted membership design rather than arbitrary payload fields.
+4. **Obtain the resource facts.** Read only the permitted partition and projection.
+5. **Evaluate the relation.** Check ownership, reviewer assignment or evidence association as appropriate.
+6. **Guard mutable conditions.** Preserve required facts through the commit boundary.
+7. **Record a safe audit outcome.** Keep identities, operation and reason without copying secrets or raw presentations.
 
-A scoped application query is straightforward and still depends on developers using the right read path. Database policies can add a second boundary once the connection and tenant-setting semantics are proven. Test pooled connections explicitly before relying on database session state. Cross-tenant administration deserves its own policy and audit path.
+The same review applies to a privileged operator. An operator's ability to investigate uncertainty does not necessarily include permission to approve a new allocation.
 
-## Carry the decision forward
+## Review alternate entry points
 
-Chapter 7 applies the same care to a write with stronger consequences.
+An HTTP controller, background consumer and agent tool can all reach application behaviour. Identify which adapter establishes each caller and what the downstream operation trusts.
 
-[Book contents](../CONTENTS.md) · [Previous · 23. Governing agent identity, capabilities and human approval](23-governing-agent-identity-capabilities-and-human-approval.md) · [Next · 25. Understanding selective disclosure with SD-JWT](25-understanding-selective-disclosure-with-sd-jwt.md)
+A policy applied only as a browser filter can be bypassed by an internal tool path that invokes the same write without that filter. Placing declared operation access alongside the typed message helps keep the first guard visible, while resource invariants remain enforced by the owner at the write.
+
+Background messages need their own workload context. A consumer should not deserialize a user object from the payload and treat it as a freshly authenticated session. If the work depends on current user permission, the application must explicitly re-evaluate that requirement.
+
+## Test response minimisation
+
+A correctly denied read can still disclose information through its body, cache behaviour or related list endpoint. Compare a hidden case with a genuinely missing case under the documented public policy. Check status, fields and identifiers.
+
+When a reviewer can read a case but cannot approve it, the UI may offer a precise explanation such as self-approval being disallowed. That is a separate policy choice from hiding a cross-tenant resource. Keep visibility and action permission distinct.
+
+A minimal tool projection is also a useful defence against overcollection. An assistant explaining status rarely needs private reviewer notes, credential contents or provider secrets. Select those fields deliberately before handing data to generation.
+
+## Exercise and worked reasoning
+
+Daniel presents another contractor's valid training credential while signed into his own account. The issuer signature may verify. The account association must still fail.
+
+Then have an assistant acting for Priya call approval. Even if Priya could approve, the agent's caller-kind restriction should deny it. Finally, remove Priya's assignment and repeat a retained-session call. Explain which current authority check observes the change.
+
+These three cases prevent signature verification, delegation and authentication from being treated as interchangeable forms of permission. The next chapter narrows the credential itself to the data Daniel needs to disclose.
+
+[Book contents](../CONTENTS.md) · [Previous chapter](23-governing-agent-identity-capabilities-and-human-approval.md) · [Next chapter](25-understanding-selective-disclosure-with-sd-jwt.md)

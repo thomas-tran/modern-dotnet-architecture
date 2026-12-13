@@ -1,61 +1,110 @@
 # Chapter 30. Infrastructure as code and deployment automation
 
-**Manuscript draft · Proposed design and exercise**
+**Infrastructure as code** describes environment resources in versioned source. **Bicep** is Azure's declarative resource language. A **deployment** applies a desired configuration, while a **migration** changes application data structures. They have related ordering requirements but different effects.
 
-A successful local container run says little about whether an Azure worker has the right identity or whether a database is reachable from its network. A sandbox deployment should make those assumptions visible and repeatable.
+ServiceMind needs repeatable infrastructure so a reader can connect an application revision to the environment where its behaviour was tested. This chapter designs that delivery process. It does not supply or claim a complete deployable ServiceMind template before the hosts and migration artifacts exist.
 
-## The design
+## Define the deployment inputs
 
-Infrastructure as code defines the inputs and resources needed to establish an environment. For this book, Bicep should describe the resource group deployment, Container Apps, Azure Database for PostgreSQL, Service Bus and telemetry. Keep the provider simulator enabled in the first cloud exercise. Use distinct identities so the test can prove the web host cannot administer a provider.
+Inputs include subscription, region, environment name, application image revision, resource sizing and identity assignments. Outputs should identify resources and safe connection endpoints. Keep secrets and tokens out of ordinary outputs and logs.
 
-Plan how migrations run, how services start and which settings are environmental. Avoid copying developer configuration into the container. Secrets live at the deployment boundary. Keep credentials out of deployment outputs and logs.
+Use immutable image references for evidence where possible. A mutable tag can point to a different application after the experiment. The same principle applies to infrastructure modules and parameter files.
 
-## Follow the request
+Bicep declares resources and their relationships through Azure Resource Manager. A validated template can still contain inappropriate permissions or sizing, so review the desired result as well as syntax. [Bicep overview](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/overview)
+
+## Separate deployment stages
+
+```mermaid
+flowchart LR
+    Source[Versioned source and parameters] --> Validate[Validate and review proposed changes]
+    Validate --> Infra[Provision resources and identity grants]
+    Infra --> Schema[Apply controlled migrations]
+    Schema --> Hosts[Start compatible host revisions]
+    Hosts --> Verify[Run positive and denied operations]
+    Verify --> Record[Save evidence and cleanup inventory]
+```
+
+*Figure 30.1. Infrastructure, schema and runtime verification have distinct evidence. A successful resource deployment is only one stage.*
+
+Provisioning a database server does not prove schema readiness. Starting a container does not prove its identity can receive from the intended queue. The verification stage must exercise the operations under the actual workload identities.
+
+## Preview changes before application
+
+A what-if operation previews proposed resource changes for the selected scope. It helps reviewers see additions, modifications and deletions. It does not establish application behaviour or guarantee that every provider effect is fully predicted.
+
+The following shows the command shape for a future book deployment template. MAIN_FILE and PARAMETERS_FILE denote actual reviewed artifacts when the milestone supplies them. Do not substitute an unrelated template merely to make the command run.
+
+```shell
+az deployment group what-if --resource-group RESOURCE_GROUP --template-file MAIN_FILE --parameters PARAMETERS_FILE
+```
+
+Record the reviewed template revision and scope. Apply deployment only in an authorised sandbox with the intended cost boundary. [Bicep what-if](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-what-if)
+
+## Plan schema compatibility
+
+A release may overlap old and new instances. An additive schema change can allow both versions to run. Removing a column used by the old worker can strand existing jobs during rollout.
+
+Use an expand-and-contract approach when needed: introduce compatible structures, deploy readers/writers that tolerate the transition, migrate data, then retire the old shape after no active version relies on it. The exact migration depends on the schema and stored work.
+
+Sagas and queued messages can outlive several releases. Keep compatible readers for outstanding contract versions and a strategy for process-state upgrades. Successful HTTP smoke tests do not establish compatibility with yesterday's pending operation.
+
+## Walk a first sandbox deployment
 
 ```mermaid
 sequenceDiagram
-    participant A as Operator
-    participant B as Infrastructure deployment
-    participant C as Identity service
-    participant D as App and worker
-    participant E as Azure resources
-    A->>B: Deploy disposable sandbox
-    B->>C: Assign resource-scoped identities
-    B->>E: Provision database, broker and telemetry
-    B->>D: Start images with environment settings
-    D->>C: Obtain workload tokens
-    D->>E: Exercise permitted operations
-    A->>B: Tear down and verify removal
+    participant O as Operator
+    participant D as Deployment pipeline
+    participant A as Azure resources
+    participant M as Migration step
+    participant H as Hosts
+    O->>D: Supply reviewed revision and parameters
+    D->>A: Provision infrastructure and scoped grants
+    D->>M: Apply compatible schema
+    M-->>D: Report schema version
+    D->>H: Start application revisions
+    H->>A: Exercise connections as workload identities
+    D-->>O: Functional and denial evidence
 ```
 
-*Figure 30.1. The template establishes resources and access. Runtime identities exercise their specific permissions independently.*
+*Figure 30.2. Each stage records its own success or failure. A host identity must demonstrate its intended operations after provisioning.*
 
-## Walk through the steps
+1. **Inventory artifacts.** Require the host images, migration command, infrastructure modules and parameter schema.
+2. **Validate inputs.** Check scope, naming, expected SKU assumptions and intended external dependencies.
+3. **Preview the resource plan.** Investigate unexpected deletion or broad role assignments.
+4. **Provision dependencies.** Record resource identities and safe outputs.
+5. **Migrate once under control.** Keep routine runtime privileges narrower than deployment privileges.
+6. **Start hosts and verify access.** Run required operations and at least one denied operation per relevant identity.
+7. **Run recovery acceptance.** Repeat broker unavailability and subscriber pause scenarios.
+8. **Export evidence and clean up.** Inspect resources that remain, including data and telemetry retention.
 
-1. **Prepare the environment.** Choose approved subscription, region, test boundary, cost controls and teardown owner. Use a unique environment name. Review the estimated cost and what continues charging between runs.
+## Treat rollback as a data question
 
-2. **Preview the resource changes.** Inspect the deployment plan. Check networking, identity assignments, expected SKU assumptions and who can modify the configuration.
+Reverting the application image does not necessarily undo a schema change or a provider allocation. A rollback plan needs compatible application versions, migration consequences and reconciliation of work already accepted.
 
-3. **Run migrations once.** Define an explicit, repeatable migration step with narrower permissions for routine application runtime. Record schema version and expected startup order.
+If an upgrade introduces a new contract, the old image may reject it after rollback. An old coordinator may also fail to read new persisted state. Plan compatibility before release rather than assuming an image switch reverses the environment.
 
-4. **Verify access per component.** Confirm required connections under each workload identity. Remove a required grant and observe a clear failure. Assert unrelated operations remain denied.
+For a failed migration, preserve diagnostic evidence and identify whether it committed partially or transactionally. Use the migration tool's documented semantics. Avoid an automatic reset of durable business data to make a demo appear healthy.
 
-5. **Preserve evidence and clean up.** Record resource types, application revision, integration results and cleanup outcome. Verify which resources and logs remain billable.
+## Keep deployment evidence reproducible
 
-### Sketch permissions before writing Bicep
+Save the reviewed parameter set without secrets, template revision, image references, schema version and integration outputs. Those records connect a working environment to the code that created it.
 
-In the first sandbox, the API may write the request and assigned outbox rows. The relay may claim those rows and send to the intended broker destination. Fulfilment may receive from its command queue and write its own state. The simulator requires no provider administration access. Record the permissions as separate assertions. If the API can provision resources directly, the deployment has collapsed a meaningful boundary even when every functional test passes. Replace broad development roles with resource-scoped roles and verify them in the cloud exercise.
+A successful deployment report without application revision can become ambiguous after a mutable image tag changes. A screenshot of a resource page proves less than a reproducible inventory plus workload tests under the intended identities.
 
-## Exercise and expected evidence
+Record cleanup too. Resource deletion can leave retained logs, storage, registry artifacts or separately created dependencies. The teardown owner needs an inventory of what was created and what intentionally remains.
 
-Write an inventory that assigns web, relay and worker the minimum roles for their intended action. In the future lab, repeat the local broker-recovery test against the real namespace and preserve the resulting timeline. Remove the environment and verify cleanup rather than assuming the deployment tool deleted all resources.
+## Treat failed rollout as an operating scenario
 
-## Trade-offs and limits
+Suppose infrastructure provisioning succeeds, migration succeeds and one worker revision fails to start. The application may already accept approvals that create work the missing worker must eventually handle.
 
-Provisioning a sandbox establishes behaviour for the tested region, configuration and identities. Private access, backups, recovery objectives, quotas and operational permissions need workload-specific design. The book should pin the actual commands and versions only once the environment is implemented and tested.
+The deployment policy must decide whether to leave intake available, roll back compatible code or repair forward. The choice depends on durability, backlog objectives and contract compatibility. A pipeline's red status is the beginning of that decision, not a complete application state.
 
-## Carry the decision forward
+Rehearse the failure with synthetic work. Confirm that restoring a compatible worker discovers existing obligations and does not require manually approving the same cases again.
 
-Chapter 31 turns a provisioned environment into an operable system by tracing and recovering a single failed request.
+## Exercise and worked reasoning
 
-[Book contents](../CONTENTS.md) · [Previous · 29. Mapping the reference architecture to Azure](29-mapping-the-reference-architecture-to-azure.md) · [Next · 31. Observability, diagnostics and operational recovery](31-observability-diagnostics-and-operational-recovery.md)
+A parameter change accidentally gives the web identity permission to provision resources. Functional tests still pass. Which check finds the regression? A denied-operation test performed as the web identity establishes the intended privilege boundary.
+
+Then simulate an application rollback with outstanding version-2 messages. Require either compatible handlers or a controlled drain/translation plan. Write the acceptance case before calling the deployment repeatable. The next chapter gives operators the evidence needed when one stage fails.
+
+[Book contents](../CONTENTS.md) · [Previous chapter](29-mapping-the-reference-architecture-to-azure.md) · [Next chapter](31-observability-diagnostics-and-operational-recovery.md)

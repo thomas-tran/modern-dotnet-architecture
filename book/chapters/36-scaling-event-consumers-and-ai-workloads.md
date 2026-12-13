@@ -1,61 +1,105 @@
 # Chapter 36. Scaling event consumers and AI workloads
 
-**Manuscript draft · Proposed design and exercise**
+**Concurrency** allows multiple operations to overlap. **Parallelism** executes work simultaneously when resources permit. **Competing consumers** share deliveries for one logical recipient. **Independent subscribers** each process their own copy of an event. **Backpressure** limits new work when downstream capacity is constrained.
 
-The backlog grows as two workers compete for the same popular catalogue record. Adding a third worker might increase throughput. It might also increase retries and let two state transitions race.
+Scaling increases capacity only where independent work and sufficient downstream resources exist. ServiceMind must preserve deduplication, state guards and provider limits while adding workers. This chapter designs the scaling experiment rather than claiming a measured capacity.
 
-## The design
+## Identify the logical recipient
 
-A competing consumer shares work with other instances of the same logical recipient. Independent event subscribers each have their own view of the stream. Give each an independent inbox scope. If the application requires order, define the key and necessary guarantee. Updates to the same request may need an ordered path or state guards. Unrelated requests can usually proceed in parallel.
+Two Fulfilment replicas reading the same queue share allocation work. Two Notifications replicas share notification work. Timeline needs a separate subscription because it must observe approvals independently.
 
-Sinew transport capabilities differ. Verify ordering and settlement against the chosen broker configuration. Per-key order does not eliminate replay or late events from an external provider.
+Their inbox scope follows the logical consumer, not the process instance. Giving every replica a new consumer name can make a repeated delivery look like unhandled work and create unintended effects.
 
-## Follow the request
+```mermaid
+flowchart TB
+    Q[Fulfilment queue] --> F1[Fulfilment replica 1]
+    Q --> F2[Fulfilment replica 2]
+    F1 --> Store[Shared Fulfilment inbox and operations]
+    F2 --> Store
+    X[Approval destination] --> N[Notifications subscription]
+    X --> T[Timeline subscription]
+```
+
+*Figure 36.1. Replicas cooperate within one recipient. Independent subscribers retain their own delivery and inbox scopes.*
+
+## Define the ordering requirement
+
+An application may require order per case while allowing unrelated cases to proceed. Global ordering can let one slow key block every other request. Per-key delivery can reduce that coupling when the chosen transport supports the required semantics.
+
+Ordering does not eliminate stale facts or retries. External provider replies can arrive late. Guard state by case revision and operation identity even if normal broker delivery is ordered.
+
+The pinned RabbitMQ and Service Bus adapters expose different ordering mechanisms and tested scopes. Verify the actual transport configuration before relying on it. [RabbitMQ transport](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/transports/rabbitmq.md) · [Service Bus transport](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/transports/azure-service-bus.md)
+
+## Locate saturation before adding replicas
+
+Database connections, row locks, provider quotas, CPU and model memory can each become the limiting stage. Adding workers may increase contention or retries without improving useful completion.
+
+Observe wait time and oldest pending age per stage. A low average CPU across hosts does not prove the database or one hot request key has spare capacity.
+
+For local inference, model memory and runner concurrency deserve a separate limit from lightweight message handling. Sharing one thread or connection pool policy across those workloads can make both less predictable.
+
+## Walk a controlled scaling comparison
 
 ```mermaid
 sequenceDiagram
-    participant A as Broker
-    participant B as Worker A
-    participant C as Worker B
-    participant D as Store
-    participant E as Audit
-    A->>B: Deliver command for R42
-    A->>C: Deliver command for R43
-    B->>D: Claim inbox and write R42 job
-    C->>D: Claim inbox and write R43 job
-    A->>C: Repeat R42 after uncertain acknowledgement
-    C->>D: Observe existing R42 operation
-    D-->>E: Count one result for each logical action
+    participant H as Workload harness
+    participant Q as Queue
+    participant W as Worker replicas
+    participant D as Database
+    H->>Q: Same seeded operations
+    Q->>W: Distribute deliveries
+    W->>D: Commit guarded local effects
+    H->>H: Record throughput, pending age and duplicates
+    H->>W: Change only replica or concurrency limit
+    H->>Q: Repeat equivalent workload
 ```
 
-*Figure 36.1. Work for different request IDs can run concurrently. The inbox and state checks still protect repeated work.*
+*Figure 36.2. One configuration change is compared against the same business work. Correctness remains part of the result.*
 
-## Walk through the steps
+1. **Establish one-worker behaviour.** Reconcile intended operations and outcomes.
+2. **Set resource limits.** Record connection pools, CPU/memory and provider concurrency.
+3. **Add another replica.** Preserve logical consumer identity and inbox scope.
+4. **Introduce a hot key.** Stall one case while unrelated keys continue.
+5. **Force redelivery and reordering.** Require one intended effect and no invalid transition.
+6. **Observe the bottleneck.** Compare useful throughput, age, lock waits and failure rate.
+7. **Stop when capacity stops improving.** Diagnose the saturated stage before adding more replicas.
 
-1. **Identify the invariant.** Decide whether order matters globally, per request or only at a guarded transition. Global ordering can make one stalled key block unrelated cases.
+The same procedure can compare 1, 2 and 4 workers without presenting those counts as universally suitable settings.
 
-2. **Set a conservative concurrency limit.** Size database pools and downstream provider limits first. Advertise a worker limit the system can sustain. Monitor wait time and lock contention.
+## Scale the relay consciously
 
-3. **Partition where supported.** If per-request delivery order is required, configure and test key routing explicitly. Use monotonic revision or operation guards even when normal deliveries arrive in order.
+The relay's claim and lease mechanism prevents two active publishers from owning the same row indefinitely, but a crash after send can still cause another delivery. Fencing protects stale state updates; it cannot erase a message already accepted by a broker.
 
-4. **Run duplicate and reorder cases.** Force a repeat and swap the arrival order of a stale transition. Verify that committed effects satisfy the business rule under both orderings.
+Scaling relays therefore still relies on consumer idempotency and stable message identity. Observe claim contention and oldest pending age rather than assuming more publishers always help.
 
-5. **Add workers and compare.** Change one concurrency or instance setting. Report throughput, age and contention. Stop scaling at the point where throughput stops improving or correctness costs rise.
+Keep relay wake-up separate from consumer queue scaling. An empty queue can coexist with unsent outbox work.
 
-### Explain a hot key before tuning it
+## Decide how AI work affects the queue
 
-Suppose one request receives a cancellation and two valid-looking provider replies while unrelated requests arrive normally. If every message uses one global lock, unrelated requests can wait behind that key. If there is no guard, the first worker to run might activate after cancellation. Use a keyed delivery arrangement when the transport supports the needed semantics and keep guarded state transitions for stale replies. Measure progress on unrelated requests with the hot key deliberately stalled. That reveals whether the improvement is concurrency or just increased retries.
+Long inference tasks can hold capacity needed for quick status work. Use separate logical destinations or hosts when justified by resources and service objectives. Bound requests to the runner and record queue wait separately from generation.
 
-## Exercise and expected evidence
+A timeout can lead to repeated inference cost even if no suggestion is accepted. Preserve input version and attempt identity, and suppress stale results after edits. Faster generation of obsolete suggestions does not improve onboarding throughput.
 
-Run one, two and four consumers with the same workload. Include a hot request key and traffic on unrelated keys. Require zero unintended duplicate effects and no invalid transitions. Record whether unrelated requests continue when the hot key stalls.
+## Set backpressure before overload
 
-## Trade-offs and limits
+A consumer can accept more concurrent deliveries than the database or provider can sustain. Bound in-flight work and align it with connection pools, provider quotas and memory.
 
-Workers compete for database connections and external limits. Horizontal scale is useful when independent work is available. If the bottleneck is one frequently updated record, address contention or ownership first.
+A queue is useful for absorbing a burst, but an indefinitely growing backlog indicates an arrival/completion imbalance. Report the oldest age as well as depth because a small number of long-stalled jobs can be significant.
 
-## Carry the decision forward
+For inference, reject or defer work according to a clear overload policy instead of launching unlimited model requests. Preserve the original case so a later retry or manual path can recover.
 
-the working note “Measure the cost of AI assistance” accounts for inference as another constrained resource.
+## Interpret a failed scale-out
 
-[Book contents](../CONTENTS.md) · [Previous · 35. Measuring application and workflow performance](35-measuring-application-and-workflow-performance.md) · [Next · 37. Evolving the modular monolith](../CONTENTS.md)
+Suppose two workers double database lock waits while useful completion stays flat. The bottleneck may be a shared hot row, a global claim lock or a downstream serial limit. Adding another replica is unlikely to remove it.
+
+Use the evidence to redesign the contested ownership or query where appropriate. Preserve the invariant: avoiding contention by skipping a guarded transition would trade correctness for an attractive throughput figure.
+
+Then repeat the same workload and failure drill. A successful scaling change improves the relevant outcome while retaining one intended effect and valid case transitions.
+
+## Exercise and worked reasoning
+
+One request receives cancellation and two late provider outcomes while a thousand unrelated cases arrive. Compare a single global lock with per-key processing plus state guards. Explain which cases can proceed and which evidence proves the cancelled operation never becomes ready.
+
+Then double inference concurrency while memory is nearly exhausted. Predict possible effects on throughput, tail latency and failures, and measure rather than assuming linear improvement. A scaling decision should state the bottleneck it addresses and the new limit it creates.
+
+[Book contents](../CONTENTS.md) · [Previous chapter](35-measuring-application-and-workflow-performance.md) · [Next chapter](37-evolving-the-modular-monolith.md)

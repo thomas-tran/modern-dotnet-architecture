@@ -1,4 +1,4 @@
-"""Run the published eligibility contract and the executable lessons from chapters 7, 10 and 14."""
+"""Run the published eligibility contract and the executable manuscript lessons."""
 
 from argparse import ArgumentParser
 from pathlib import Path
@@ -56,6 +56,20 @@ def check_concurrency():
     print("Missing revision guard reproduced an invalid stale approval.")
 
 
+def check_standard_library_lessons():
+    filenames = [
+        "12-designing-event-contracts-and-integration-boundaries.md",
+        "20-designing-structured-and-deterministic-ai-integrations.md",
+        "22-building-an-event-driven-ai-onboarding-agent.md",
+        "25-understanding-selective-disclosure-with-sd-jwt.md",
+        "35-measuring-application-and-workflow-performance.md",
+    ]
+    for filename in filenames:
+        program = lesson(filename, "python")
+        subprocess.run([sys.executable, "-I", "-"], input=program, text=True, check=True)
+        print(f"Verified manuscript lesson: {filename}")
+
+
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("jit", type=Path, help="Published eligibility executable using JIT")
@@ -69,6 +83,7 @@ def main():
         check_approval(Path(temp))
     check_messaging()
     check_concurrency()
+    check_standard_library_lessons()
 
 
 if __name__ == "__main__":

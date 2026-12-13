@@ -1,58 +1,106 @@
 # Chapter 32. Reliability, security and production readiness
 
-**Manuscript draft · Proposed design and exercise**
+**Production readiness** is a workload-specific judgement that the design, implementation and operating arrangements can support agreed requirements. **Reliability** concerns intended behaviour under relevant conditions. **Recovery objectives** describe acceptable loss and interruption. **Security boundaries** restrict which actors and components may access information or perform effects.
 
-The Azure lab runs correctly. The team still has to decide whether to keep a replica active overnight, separate provisioning workers, and retain telemetry for an extended period. A diagram of components tells you what exists. It does not answer how much waiting or exposure the users can accept.
+A successful sandbox establishes only the behaviours exercised there. ServiceMind's reference design must explain what else an adopting team needs to decide and verify. This chapter organises those questions around the approval-to-ready journey.
 
-## The design
+## Start with service outcomes
 
-A service objective should describe an outcome that matters to a reader or operator. Use first successful response for request intake, approved-to-ready latency for fulfilment and oldest pending age for early warning. Report latency separately from availability and data-loss tolerance. A single healthy process cannot prove that the complete service meets an objective.
+An objective needs a measured operation, interval, workload and success definition. For an illustrative objective, suppose the team wants 95% of approved simulator cases to reach Ready within five minutes at a stated arrival rate. This number is a teaching example, not a measured ServiceMind promise.
 
-Translate the design into cost drivers. Database compute and backup, broker capacity, worker uptime, model calls and telemetry can dominate in different usage patterns. A documented estimate should name the region, rates, date and assumptions. Keep measured sandbox usage separate from projected production loads.
+Define whether blocked evidence, provider refusal and human intervention count as separate outcomes. Report them explicitly. A metric that drops failed cases from its denominator can make the service look healthier precisely when users need help.
 
-## Follow the request
+Keep machine completion separate from time awaiting Priya's review. Both affect onboarding experience, but only one is measured by the allocation throughput experiment.
+
+## Review failure domains
+
+A **failure domain** groups components that can be lost together. A web and worker sharing one host can stop together. A database outage affects every operation relying on that database. Distinct modules in one process do not create infrastructure isolation.
+
+```mermaid
+flowchart TB
+    Web[Web host] --> DB[(Database failure domain)]
+    Relay[Relay] --> DB
+    Worker[Worker] --> DB
+    Relay --> Broker[Broker failure domain]
+    Broker --> Worker
+    Worker --> Provider[External provider domain]
+    Web --> Identity[Identity dependency]
+```
+
+*Figure 32.1. Logical owners can share operational dependencies. Follow each loss to identify which promises remain available and which work becomes pending.*
+
+A high-availability service configuration may reduce interruption risk, but the application still needs correct retry, uncertainty and reconciliation behaviour. Infrastructure redundancy cannot prevent a handler from allocating twice.
+
+## Review recovery of data and effects
+
+Backups protect stored data within their tested recovery point and restore process. They do not automatically restore the state of an external provider to the same instant.
+
+After restoring a database, an allocation performed after the backup may still exist while its local completion record is missing. Stable operation identities and provider reconciliation help recover that divergence. Restoring inbox state also affects replay semantics.
+
+Define recovery point and recovery time objectives only when requirements and environment are known. Test restoration into an isolated environment, then reconcile representative operations. A backup job reporting success is weaker evidence than a verified restore.
+
+## Review least privilege and exposure
+
+List the operations each runtime identity needs and one it must be unable to perform. Verify those assertions under the actual identity. Include migration and operator roles separately from normal runtime.
+
+Review network reachability, secret distribution, trusted issuer configuration and administrative paths according to the deployment. A private endpoint does not replace resource authorization. A valid workload token does not establish ownership of every case.
+
+Agent tools and credential verification add their own trust paths. Retain current resource checks, explicit preview qualifications and minimum data disclosure. Use the digital trust chapters as concrete requirements rather than adopting a generic “secure AI” label.
+
+## Walk the readiness review
 
 ```mermaid
 sequenceDiagram
-    participant A as Product owner
-    participant B as Operator
-    participant C as Telemetry
-    participant D as Architecture review
-    A->>B: Agree response and recovery targets
-    B->>C: Gather healthy and outage observations
-    C-->>B: Latency, backlog age, costs and failures
-    B->>D: Compare observed limits to objectives
-    D-->>A: Keep current layout or change a boundary
+    participant T as Team
+    participant R as Requirements record
+    participant E as Environment
+    participant O as Operators
+    T->>R: Agree outcomes and recovery expectations
+    T->>E: Test faults, access and restore
+    E-->>T: Observed results and unresolved cases
+    T->>O: Rehearse diagnosis and recovery
+    O-->>T: Runbook gaps and ownership issues
+    T->>R: Record accepted risks and follow-up decisions
 ```
 
-*Figure 32.1. The service objectives and observations give the architecture decision a measurable trigger.*
+*Figure 32.2. Readiness follows requirements and evidence. A service diagram alone cannot settle the operating judgement.*
 
-## Walk through the steps
+1. **State the workload.** Include ordinary traffic, burst arrivals and task mix.
+2. **Agree outcomes.** Define success, actionable block, unresolved uncertainty and measurement intervals.
+3. **Verify privileges.** Exercise allowed and denied operations under each identity.
+4. **Interrupt dependencies.** Observe acceptance, backlog and reconciliation.
+5. **Restore data.** Check consistency with external provider effects.
+6. **Rehearse support.** Let an operator diagnose a synthetic incident from the intended evidence.
+7. **Record residual limits.** Identify what the sandbox has yet to establish and who owns qualification.
 
-1. **Choose the important journeys.** List submission, approval, fulfilment and recovery. Define measurement start and finish for each. Never hide the time waiting for a person inside a machine throughput figure.
+## Connect cost to design
 
-2. **Attribute resource use.** Measure idle and active replicas, broker load and latency, database saturation and model output. Record cost assumptions without presenting a hypothetical figure as a bill.
+Cost drivers include database capacity, broker configuration, active replicas, model compute, backups and telemetry retention. Record region, date, rates and workload assumptions for any estimate. Keep the estimate separate from a measured bill.
 
-3. **Map failure domains.** Draw which components fail together. Trace one worker outage and one database outage. Name the team responsible for restoring each boundary.
+An always-active relay may have an idle cost while avoiding a wake-up gap. More telemetry can improve diagnosis while increasing retention cost and disclosure. A worker split may improve privileges while adding operating overhead. Evaluate each option against the same requirements.
 
-4. **Compare a concrete change.** A privilege boundary may justify a separate provisioning worker. Independent scaling may justify isolating analysis. Evaluate added operations, telemetry, and rollback costs as well.
+The book's local and Azure experiments should provide the inputs to that decision, not a universal sizing recommendation.
 
-5. **Record the decision.** Write a short record with the evidence, the selected trade-off and a threshold that would make the team revisit it.
+## Separate assurance from a reusable example
 
-### Write a service objective with a measurement boundary
+A reference application can demonstrate a sound pattern and still require substantial workload qualification. Its synthetic data, controlled simulator and small cohort intentionally simplify reality.
 
-“Fast onboarding” is too vague to test. State a target such as “most approved simulator requests reach a ready or clearly actionable state within a defined window under the documented cohort.” Start timing at the approval commit. Stop when the state is visible to the employee. Separately record requests waiting on human review and resource-provider replies. Choose numeric targets with the team before running the experiment. Link deployment and cost estimates to the same stated window and workload.
+List the simplifications that affect adoption. A real identity provider, business retention policy, backup strategy and provider quota can each change the operating result. Keep those requirements attached to concrete journeys so the review remains actionable.
 
-## Exercise and expected evidence
+A disclaimer cannot substitute for correct example behaviour. The sample should still reject wrong-tenant requests, preserve current revisions and avoid known duplicate effects under the failures it claims to teach.
 
-Build a one-page operating review with each flow's measurement, budget and owner. Write two projections for steady and burst usage. Include redundant services and telemetry in both. Explicitly leave blank any numbers the sandbox could not establish.
+## Connect objectives to an owner
 
-## Trade-offs and limits
+Every accepted service objective needs someone responsible for measurement and response. Oldest pending age is useful only when the team knows which stage it describes and what action follows a threshold crossing.
 
-A disposable sandbox can establish connectivity and behaviour under a scripted failure. It cannot establish the production load envelope. Requirements for multi-region recovery, data residency and regulated credentials require a separate review before adoption.
+Likewise, an estimate of monthly cost needs workload assumptions and a person who can revisit it after measured usage appears. A configuration that meets one synthetic cohort can exceed its budget or quota under a different burst.
 
-## Carry the decision forward
+The readiness review should therefore end with specific decisions, evidence and unresolved work. A catalogue of product names or broad quality adjectives cannot replace that operating agreement.
 
-Part VII isolates runtime performance and workflow throughput so the review can use evidence from both.
+## Exercise and worked reasoning
 
-[Book contents](../CONTENTS.md) · [Previous · 31. Observability, diagnostics and operational recovery](31-observability-diagnostics-and-operational-recovery.md) · [Next · 33. Understanding the cost of application architecture](33-understanding-the-cost-of-application-architecture.md)
+Restore a synthetic database snapshot from before O7 completed while keeping the simulator's resource intact. Explain which local records are missing and how an operator discovers the existing effect.
+
+Then review the five-minute illustrative objective. If 94 cases become Ready, four are correctly blocked by evidence and two are unresolved, report all three groups. Decide whether the objective concerns readiness only or acceptable terminal/actionable outcomes. The denominator and labels must be agreed before results are interpreted.
+
+[Book contents](../CONTENTS.md) · [Previous chapter](31-observability-diagnostics-and-operational-recovery.md) · [Next chapter](33-understanding-the-cost-of-application-architecture.md)

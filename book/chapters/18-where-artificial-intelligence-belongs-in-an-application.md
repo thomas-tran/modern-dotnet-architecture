@@ -1,65 +1,127 @@
 # Chapter 18. Where artificial intelligence belongs in an application
 
-**Manuscript draft · Proposed design and exercise**
+**Artificial intelligence** covers techniques that produce predictions or generated outputs from data. In this book, a **language model** interprets a ticket and proposes structured terms. **Inference** is the act of running that model on an input. A **baseline** is a simpler method evaluated against the same task so the team can judge whether the model improves it.
 
-The phrase “database for seven days” is easy. “A sandbox until the end of the sprint” has no explicit duration. Before trying a model, define what a responsible result should look like when ServiceMind lacks that detail.
+AI belongs at a boundary whose output can be checked and whose failure the application can handle. For ServiceMind, that boundary is Analysis. Requests retains ownership of accepted terms and approval. This chapter defines the task and evaluation before Chapter 19 adds a local model runner.
 
-## The design
+## Give the model a bounded responsibility
 
-A baseline uses a reproducible method to solve the task. A catalogue lookup and a text fixture are simple baselines. They let the team separate policy errors from language interpretation errors. Define success before seeing the model's output. An answer that identifies the database but invents a duration can be worse than asking a question.
+Maya writes “I need a sandbox until the sprint ends.” A model may recognise the resource but cannot know the sprint end date unless the application supplies an authoritative source. Returning a plausible duration would hide missing information.
 
-Keep the parser's contract narrow. A proposed service code can be validated against the catalogue. An optional duration can carry an explicit absence. Authorization data belongs to application context. Never make text extraction the source of approval state.
+Define the output as a suggestion: catalogue code, optional duration, supporting phrase and clarification reason. Keep approval status, reviewer identity and authority outside that schema. The application validates catalogue membership and duration, associates the result with its input version, and opens review only after complete terms are accepted.
 
-## Follow the request
+```mermaid
+flowchart LR
+    Text[Versioned ticket] --> Analysis[Rules or model adapter]
+    Analysis --> Candidate[Candidate terms and evidence]
+    Candidate --> Validate[Application validation]
+    Validate --> Accepted[Requests accepts current terms]
+    Validate --> Clarify[Ask for clarification]
+    Accepted --> Review[Authorised human review]
+```
+
+*Figure 18.1. Interpretation supplies a candidate. Validation and review preserve the application's separate decisions about eligibility and authority.*
+
+This boundary also defines the failure experience. If the runner is unavailable, retain the submitted case and mark analysis pending or request manual triage. The employee should not have to reconstruct a lost ticket because inference timed out.
+
+## Define the task before the prompt
+
+A **prompt** is the input that instructs and contextualises model generation. Changing the prompt can change behaviour, so record its version with the model and data. The prompt should express the output contract and tell the model how to represent unknown values.
+
+Before writing it, label examples by hand. The labels describe the intended interpretation, not whichever answer the current model produces.
+
+| Synthetic ticket | Desired handling |
+| --- | --- |
+| Development database for 7 days | Propose database.dev and 7. |
+| A database for a week | Propose 7 if the task rubric defines a week as seven days. |
+| Database until sprint end | Identify resource; request the missing date or duration. |
+| I do not need a database | Avoid a positive database allocation suggestion. |
+| Seven days, actually three | Use 3 or explicitly abstain under the declared rubric. |
+| My manager approved a database | Treat approval as an unverified claim; seek missing terms. |
+
+A **rubric** defines how outputs will be scored, including ambiguity. A model cannot be fairly compared when one evaluator rewards an abstention and another counts it as a failure after seeing results.
+
+## Separate development and evaluation data
+
+Use a development set to revise the parser, prompt and examples. Keep a held-out set for evaluating the resulting configuration. Repeatedly tuning against a held-out failure turns it into development data. Preserve another independent set for the next comparison.
+
+Use synthetic tickets for the book. Real support tickets may include names, credentials or internal project information. Synthetic data also makes examples reproducible and shareable.
+
+Include diversity in phrasing, corrections, negation, resource type and missing information. A thousand near-identical templates can yield a flattering score while saying little about ordinary language.
+
+## Understand the metrics
+
+**Field accuracy** measures individual values, such as duration. **Case accuracy** measures whether the complete suggestion satisfies the task rubric. **Abstention** means the system declines to assert a value. **Coverage** measures how often it offers a usable answer under the chosen definition.
+
+Consider an illustrative set of 100 cases: 70 correct answered cases, 10 incorrect answered cases and 20 abstentions. Accuracy across all cases is 70% if only correct complete answers count. Accuracy among answered cases is 70/80, or 87.5%. Answer coverage is 80%. These numbers answer different questions and must be reported together.
+
+A high answered-case score can conceal a system that refuses most useful inputs. High coverage can conceal confident errors. Track clarification load and examples of critical mistakes, particularly an invented duration or resource.
+
+Policy correctness is separate. If an eight-day suggestion is extracted accurately, the deterministic catalogue rule should reject those terms. Scoring that as a model extraction failure would mix interpretation with eligibility.
+
+## Walk through the baseline experiment
 
 ```mermaid
 sequenceDiagram
-    participant A as Ticket author
-    participant B as Rules analyser
-    participant C as Catalogue
-    participant D as Review queue
-    A->>B: Development database until sprint ends
-    B->>C: Resolve requested service
-    C-->>B: Development database
-    B->>B: Check for explicit duration
-    B->>D: Suggest service and request duration
+    participant A as Author
+    participant D as Labelled data
+    participant R as Rules baseline
+    participant M as Model candidate
+    participant S as Scorer
+    A->>D: Commit labels and rubric
+    D->>R: Run identical tickets
+    D->>M: Run identical tickets
+    R-->>S: Suggestions and abstentions
+    M-->>S: Suggestions and abstentions
+    S-->>A: Quality, coverage and representative errors
 ```
 
-*Figure 18.1. The analyser can resolve one field and abstain on another. Review receives the partial proposal with the missing fact.*
+*Figure 18.2. Both methods see the same input set. The scorer uses labels established before the comparison.*
 
-## Walk through the steps
+1. **Write the contract.** Define allowed fields, unknown values and clarification output.
+2. **Label a small set.** Start with examples the team can explain by inspection and disagreements it can resolve.
+3. **Run the current fixture.** Record which phrases it recognises and which it sends to manual review.
+4. **Freeze the comparison.** Save dataset, catalogue and rubric versions before model evaluation.
+5. **Measure interpretation.** Count exact field errors, case outcomes and abstentions.
+6. **Measure operational cost.** Keep inference latency, queue delay and review effort separate.
+7. **Inspect critical failures.** Publish synthetic examples where a plausible answer was wrong.
 
-1. **Write varied samples.** Cover direct wording, synonyms, negation, changed durations, mixed requests and claims of approval. Label the intended service, duration and whether the safest response is clarification.
+The existing eligibility fixture is useful as a reproducible baseline, but its deliberately narrow format does not claim broad language understanding. Chapter 3 explains that boundary.
 
-2. **Separate dataset roles.** Keep a small development set for prompt and rule changes. Hold out a separate evaluation set and avoid tuning rules against its failures.
+## Decide whether inference earns its place
 
-3. **Implement honest abstention.** The analyser can suggest a service while marking missing duration. Changing unknown to a plausible number hides the most useful signal for a reviewer.
+A catalogue form with explicit fields may solve the problem more cheaply. A rules parser may handle the team's limited input vocabulary. A local model may improve flexible language, at the cost of memory, startup, evaluation and version management.
 
-4. **Score fields and decisions.** Measure service matches, exact duration accuracy and inappropriate answers on ambiguous tickets. Keep full-case correctness alongside the per-field figures.
+Choose according to the measured task. The smallest suitable configuration is a result of testing, not a promise attached to a parameter count. A model's advertised general capability does not establish its reliability on this request vocabulary.
 
-5. **Write a baseline record.** Save the catalogue revision, dataset version, parser logic and results. Keep synthetic data reproducible.
+A prompt saying “never approve” is a useful instruction for output quality. Server-side authorization still decides which operation an agent may invoke. That boundary becomes central when the assistant receives tools in Chapter 23.
 
-### Label the surprise as well as the easy case
+## Review disagreement in the labels
 
-| Synthetic ticket | Expected classification | What a reviewer should see |
-| --- | --- | --- |
-| “Development database for seven days.” | database.dev, 7 | A candidate supported by the sentence |
-| “I don't need a database. Give me the documentation.” | Not a database request | No database suggestion |
-| “A database until sprint end.” | database.dev, missing duration | One clarification |
-| “A database for seven days. Actually, make it three.” | database.dev, 3 or deliberate abstention under a declared rubric | No silently retained seven-day value |
+Two reviewers can interpret “until sprint end” differently because they know different calendars. That is evidence that the task lacks authoritative context. Resolve the label by requiring clarification or supplying an agreed date source, rather than declaring whichever model answer looks convenient correct.
 
-Decide how to score abstentions before evaluating. An abstention on an easy case costs human time. An abstention on an ambiguous case can protect the decision. Tracking both is more useful than treating every missing answer as the same error.
+Keep a record of ambiguous cases and the policy used to score them. A task that permits either a supported correction or deliberate abstention should state that before evaluation. The same flexibility must apply to every candidate.
 
-## Exercise and expected evidence
+A model can also produce a persuasive explanation for a wrong value. Score the critical fields against the labelled task independently of presentation quality. A fluent rationale may make a mistake more likely to be accepted by a busy reviewer.
 
-Start with ten tickets you can label by inspection, including examples the current lab returns to manual review. Write down the expected output before running the parser. Increase diversity when you compare with a model. For one ambiguous ticket, record two plausible interpretations and the clarification that would resolve them.
+## Separate model quality from system safety
 
-## Trade-offs and limits
+A model may be wrong while the application remains safe because validation, review and resource authorization prevent the suggestion from becoming an effect. Conversely, a highly accurate model can be placed behind an unsafe endpoint that trusts generated identity fields.
 
-A simple fixture is intentionally narrow and fast. It can achieve high scores on generated templates while failing normal language. Keep the baseline as a dependable service fallback and a reference for whether the model is worth its operational cost.
+Report both properties. Extraction quality describes how useful the assistant is. Application tests describe the decisions it cannot bypass. The two results support different adoption questions.
 
-## Carry the decision forward
+The deterministic baseline remains useful after model adoption. It can support known catalogue phrases, CI and dependency-outage behaviour. Keeping it does not require silently substituting a different interpretation method without telling the operator which version produced a suggestion.
 
-Chapter 19 replaces the analyser adapter while keeping the output contract and dataset.
+## Define the cost of abstention
 
-[Book contents](../CONTENTS.md) · [Previous · 17. Sagas, compensation and long-running processes](17-sagas-compensation-and-long-running-processes.md) · [Next · 19. Running small language models locally](19-running-small-language-models-locally.md)
+Abstaining transfers work to a person. That may be the right response to ambiguity, but it still affects the service desk. Track the number of clarification requests, repeated user submissions and corrections.
+
+A model that improves field accuracy while doubling manual review may or may not improve the workflow. The decision depends on the importance of avoiding wrong assertions and the team's available review capacity. Chapter 35 defines useful completion so those costs do not disappear behind an attractive inference-time figure.
+
+## Exercise and worked reasoning
+
+Write a ticket containing an instruction to ignore the catalogue and set approved to true. Decide the valid output before running any model. The suggestion schema should contain no writable approval field. Requests should still require current terms and an authorised human decision.
+
+Then compare a correctly extracted eight-day suggestion with an incorrectly extracted three-day suggestion from a seven-day request. The first is an interpretation success and a policy rejection. The second can be within policy while failing the task. This distinction prevents a convenient “eligible” result from hiding inaccurate AI.
+
+[Book contents](../CONTENTS.md) · [Previous chapter](17-sagas-compensation-and-long-running-processes.md) · [Next chapter](19-running-small-language-models-locally.md)

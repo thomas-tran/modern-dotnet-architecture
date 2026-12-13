@@ -1,68 +1,111 @@
 # Chapter 29. Mapping the reference architecture to Azure
 
-**Manuscript draft · Proposed design and exercise**
+A **cloud mapping** assigns the logical responsibilities of an application to managed infrastructure and runtime hosts. A **managed identity** supplies a workload identity without embedding a long-lived application secret. A **replica** is a running instance of a configured application revision.
 
-An afternoon of analysing onboarding tickets competes with traffic from managers opening their review queues. In the local lab one host is convenient. On Azure, the team wants to control worker concurrency and privileges without scaling every HTTP instance at the same rate.
+Moving ServiceMind to Azure changes deployment, identity, networking and operating conditions. It should preserve the meaning of approval, pending work and provider outcomes. This chapter specifies the first Azure reference layout. A real deployed sandbox and its acceptance evidence remain part of the cloud milestone.
 
-## The design
+## Map responsibilities before products
 
-Keep the business modules and their data ownership across both layouts. The web host accepts requests and records durable decisions. A relay observes PostgreSQL pending work and publishes to the broker. A worker claims broker deliveries and performs the next task. The relay and consumers can share a deployment initially if that satisfies isolation and scaling needs.
+| Responsibility | Local target | Azure-first candidate |
+| --- | --- | --- |
+| HTTP and module composition | .NET process | Container Apps web host |
+| Durable relational state | PostgreSQL container | Azure Database for PostgreSQL |
+| Directed messages | RabbitMQ queue | Service Bus queue |
+| Independent approval observers | Fan-out exchange and queues | Service Bus topic and subscriptions |
+| Relay and consumers | Hosted components | Active worker host or explicitly scheduled polling |
+| Traces and metrics | Local collector/logs | Azure telemetry integration |
+| Provider effect | Simulator | Simulator first, then a scoped real adapter |
 
-The relay needs an independent wake-up path. A broker trigger cannot wake a relay for a record that has not yet reached the broker. Keep an active relay at first or prove that another polling mechanism meets the recovery objective. Map local RabbitMQ destinations to Azure Service Bus queues or topics with explicit recipients and subscriptions.
+These are reference choices to qualify, not a universal deployment prescription. A workload with different identity, latency or platform constraints may choose other hosts.
 
-## Follow the request
+Service Bus queues distribute work to a logical recipient. Topics and subscriptions support independent reactions. The application still needs its inbox and business guards. Native broker duplicate detection has a configured window and cannot replace the intended operation's identity. [Service Bus entities](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions)
+
+## Keep the relay independently runnable
+
+A queue-based scale rule observes messages already in the broker. During a relay outage, pending work may exist only in PostgreSQL while broker depth stays zero. A worker scaled to zero cannot infer that work from the empty queue.
+
+Start the reference deployment with an active relay or a deliberately verified wake-up mechanism that polls the outbox. Consumer scaling and relay wake-up are separate decisions.
+
+```mermaid
+flowchart TB
+    Client[Employee and reviewer] --> Web[Web host identity]
+    Web --> DB[(PostgreSQL decision and outbox)]
+    DB --> Relay[Active relay identity]
+    Relay --> Queue[Service Bus queue]
+    Relay --> Topic[Approval topic]
+    Queue --> Fulfil[Fulfilment worker identity]
+    Topic --> Notify[Notifications subscription]
+    Topic --> Timeline[Timeline subscription]
+    Fulfil --> Provider[Scoped provider adapter]
+```
+
+*Figure 29.1. Database polling can progress even when there are no broker messages. Independent subscriptions preserve the local topology's ownership.*
+
+Azure Container Apps offers declarative scaling over several signals. The existence of such a scaler does not establish that one signal observes every stage of this application. Test the chosen rules with the relay stopped and the outbox growing. [Container Apps scaling](https://learn.microsoft.com/en-us/azure/container-apps/scale-app)
+
+## Assign identities by operation
+
+The web host needs its intended database access and authentication integration. It should not automatically receive provider-administration permissions. The relay needs to claim its outgoing rows and send to intended destinations. Consumers need receive access and their own local writes.
+
+The pinned Sinew Service Bus adapter uses Microsoft Entra credentials rather than a connection string. Its upstream guide distinguishes emulator tests from a real namespace. A ServiceMind cloud claim needs its own run against real configured entities. [Pinned transport guide](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/transports/azure-service-bus.md)
+
+Database identity, network access and migration privileges are separate decisions. A managed identity configured on a host does not by itself grant access to every dependency.
+
+## Repeat the original journey in Azure
 
 ```mermaid
 sequenceDiagram
-    participant A as Employee
-    participant B as Web host
-    participant C as PostgreSQL
-    participant D as Relay host
-    participant E as Service Bus
-    participant F as Worker host
-    A->>B: Submit or review request
-    B->>C: Commit decision and outbox
-    B-->>A: Pending status
-    D->>C: Poll pending rows
-    D->>E: Send command or publish fact
-    E->>F: Deliver to named consumer
-    F->>C: Persist scoped inbox and result
+    participant P as Priya
+    participant W as Web host
+    participant D as PostgreSQL
+    participant R as Relay
+    participant B as Service Bus
+    P->>W: Approve current revision
+    W->>D: Commit decision and outgoing records
+    W-->>P: Approval recorded
+    R->>D: Poll pending work
+    R->>B: Publish to configured destination
+    B-->>R: Acceptance under transport contract
+    Note over D,B: Consumer commit and provider outcome remain later steps
 ```
 
-*Figure 29.1. The relay observes the database directly. The worker observes only broker deliveries after publication.*
+*Figure 29.2. The same local commitment precedes cloud delivery. Acceptance by Service Bus is a transport observation, not a resource allocation result.*
 
-## Walk through the steps
+1. **Inventory the tested local behaviour.** Preserve contracts, identity scopes and expected row counts.
+2. **Choose the sandbox boundary.** Record subscription, region, resource group and cost assumptions.
+3. **Provision and grant narrowly.** Verify the actual permissions of each workload.
+4. **Run migrations and start hosts.** Record schema and application revisions.
+5. **Approve during transport unavailability.** Confirm a local decision and pending work without another approval.
+6. **Pause one subscriber.** Verify other consumers can progress and the paused subscription catches up.
+7. **Inspect provider effects.** Keep the simulator initially so intended failures remain controlled.
+8. **Remove the environment.** Verify resource and telemetry retention and any remaining charges.
 
-1. **Measure the pressure.** Compare HTTP response times and oldest worker job during an analysis spike. Identify the workload or privilege the split needs to isolate.
+## Preserve contract and transport differences
 
-2. **Move the hosted components.** Use the same feature project and registration where possible. Change composition, database topology and transport configuration at each host.
+RabbitMQ and Service Bus differ in delivery locks, settlement, scheduling, ordering and topology management. Map the required semantics deliberately. Per-session ordering needs the appropriate configuration and still does not remove stale external replies.
 
-3. **Map identities.** Give consumer and relay the roles needed for their specific paths. The browser-facing host should not have provider administration rights.
+A migration can expose assumptions that local code hid. If a handler depends on reading another module's tables through a shared connection, a later database or privilege split may fail. If a consumer assumes a failed acknowledgement means no effect committed, redelivery will expose it.
 
-4. **Choose broker topology.** Use a queue for one logical command recipient and separate subscriptions for independent event consumers. Compare retry, ordering, expiry and lock behaviour with RabbitMQ.
+Keep cloud-specific code at adapter and composition boundaries while retaining tests for the actual transport. An interface cannot prove parity between implementations.
 
-5. **Plan worker readiness.** Keep the outbox poller active or verify a deliberate wake-up trigger. Expose backlog and last successful broker send separately from API readiness.
+## Review the network path for each identity
 
-### Three different signals during a relay outage
+A role assignment answers whether an identity may perform an operation. Network configuration answers whether the host can reach the service. Both need to be correct, and their failures can look similar from a generic timeout.
 
-| Observation | Example after the relay stops | Interpretation |
-| --- | --- | --- |
-| HTTP status | Approval succeeds | The local write is available |
-| Broker queue depth | Zero | Pending messages may still be outside the broker |
-| Oldest pending outbox age | Growing | The relay has not caught up |
+Draw the actual path from each host to PostgreSQL, Service Bus and the provider. Record public or private connectivity choices, name resolution and outbound restrictions for the tested sandbox. Avoid copying a development allow-all setting into a production diagram without explanation.
 
-These values can all be true simultaneously. A scaling strategy based solely on broker depth will leave the relay stopped in that case. A readiness endpoint that treats every relay delay as an HTTP outage can hide the useful ability to accept work. Document which threshold changes each component's health status.
+The provider simulator remains valuable in Azure. It lets the cloud exercise reproduce a known late reply and compensation without granting broad real resource-creation access. Qualifying a real provider is a subsequent adapter and operating task.
 
-## Exercise and expected evidence
+## Compare cloud observations with local ones
 
-Stop the relay while leaving the worker listening. Approve a request. The queue depth may remain zero while the outbox grows. Restart the relay and follow the row through both stages. This exercise explains why queue depth alone cannot drive relay scaling.
+Keep the logical acceptance identities stable while recording the different deployment revision and environment. The local O7 and an Azure test O7 should be distinguishable by environment and run identity so exported results cannot be confused.
 
-## Trade-offs and limits
+An emulator can establish useful API behaviour, but the real namespace introduces identity, network and service configuration that the emulator does not fully represent. Record which environment produced each result. The pinned upstream transport guide is explicit about its tested scope; the book should maintain the same precision.
 
-A split increases operating overhead. Start with a shared worker deployment unless a distinct identity, runtime or load profile justifies extracting part of it. The Azure exercise needs real sandbox evidence before claiming equivalent broker behaviour.
+## Exercise and worked reasoning
 
-## Carry the decision forward
+Stop only the relay. Approve a case, then inspect HTTP availability, broker depth and oldest outbox age. The first can remain healthy, the second can be zero and the third can grow. Explain why that is consistent.
 
-Chapter 30 creates a repeatable environment for this topology and limits which component can act on each resource.
+Next remove receive permission from a consumer identity. Diagnose the stalled stage without widening every role. Restoring the specific grant and replaying under the same operation identity should resume progress. This exercise ties cloud identity to the same durable obligations the local architecture already names.
 
-[Book contents](../CONTENTS.md) · [Previous · 28. Building a reproducible local development environment](../CONTENTS.md) · [Next · 30. Infrastructure as code and deployment automation](30-infrastructure-as-code-and-deployment-automation.md)
+[Book contents](../CONTENTS.md) · [Previous chapter](28-building-a-reproducible-local-development-environment.md) · [Next chapter](30-infrastructure-as-code-and-deployment-automation.md)
