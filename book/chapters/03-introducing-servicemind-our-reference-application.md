@@ -1,5 +1,39 @@
 # Chapter 3. Introducing ServiceMind, our reference application
 
+ServiceMind is a teaching application for requesting and approving development resources. This chapter introduces the executable that currently exists and then walks through one advisory operation. The larger workflow described in Chapters 1 and 2 is the design the book will build.
+
+We will define the tools and request path before running them. The browser exercise does not require reading C# source. The source tour explains the responsibilities represented by each file, and the detailed implementation follows in Chapter 9.
+
+## Understand what runs on your computer
+
+**.NET** supplies tools, libraries and a runtime for building and executing applications. The **runtime** executes compiled application code. The **software development kit**, or SDK, adds tools to restore packages, compile the source and start the application. The command-line tool used here is named dotnet. [The .NET SDK](https://learn.microsoft.com/en-us/dotnet/core/sdk)
+
+A **project** groups source files and build settings. In this repository, ServiceMind.Eligibility.csproj describes the eligibility web application. A **package** is a versioned dependency obtained through the configured package source. The project references Sinew 1.0.0-rc.2 and targets .NET 10.
+
+**ASP.NET Core** is the web framework used by this application. Its host starts a server and routes incoming requests to application code. A **process** is the running instance of that application. A **browser** acts as a client that sends requests and displays results. [ASP.NET Core server](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/?view=aspnetcore-10.0)
+
+**HTTP** is the protocol used for the browser/server exchange. A request has an address, a method and, for this operation, a body containing data. A response has a status code and a body. An **endpoint** is the application route that accepts the request. This lab uses POST /lab/eligibility to ask its question.
+
+## Understand the operation before calling it
+
+A **query** asks for information. CheckEligibility asks whether recognised catalogue terms fit the duration rule. Its **handler** runs the calculation. A **dispatcher** connects the typed query to the handler and applies the configured checks around execution. Sinew provides that dispatch mechanism.
+
+A **caller context** describes the actor invoking the operation. The lab has three synthetic, or simulated, callers: Employee, Manager and an assistant acting for a manager. The form lets you select them so you can observe access decisions reproducibly. A deployed application establishes identity through authentication.
+
+A **policy** is a named access rule. Requests.Review permits the lab manager to invoke this query. The **business rule** then determines whether the requested duration is within seven days. Permission to ask and the answer to the question are separate decisions in this operation.
+
+A **deterministic fixture** is a deliberately fixed implementation used to produce repeatable observations. Here, the parser recognises a narrow catalogue sentence with a numeric duration. It uses no language model. The word manual-review in its response means the text fell outside that fixture’s recognised pattern.
+
+The endpoint uses HTTP 400 for its invalid-input branches, HTTP 403 for denied access and HTTP 200 for a completed advisory query. A 200 answer can still say outside-policy. The response body supplies that business meaning in status and reason fields.
+
+## Check the prerequisites
+
+The exercise needs a checkout of this repository, a terminal, a browser and the .NET 10 SDK. A **terminal** accepts commands and shows program output. The **repository root** is the directory containing README.md, global.json and the src directory. Run the chapter’s commands there.
+
+Use `dotnet --version` in that directory to see the SDK selected for the project. If dotnet is unavailable or the selected SDK cannot build the .NET 10 project, resolve the SDK setup before continuing. The first run restores its package dependency and needs access to the configured package source. The existing published-binary checks have been verified on Windows x64; another target requires its own result record.
+
+## Meet the example and its planned stages
+
 ServiceMind is the reference application for a service desk where employees request development resources. Maya supplies the ticket, Priya reviews the terms and the onboarding assistant can propose an interpretation. The platform team fulfils approved work. Each participant can answer a different question about the same case.
 
 The first runnable version fits in one .NET process. A browser form puts you in each caller's position, an ASP.NET Core endpoint accepts the ticket, Sinew dispatches a typed query and a plain C# rule evaluates a catalogue line. The caller selector supplies synthetic identities for the exercise. You can follow a real request through all four steps with the repository and the .NET 10 SDK.
@@ -9,17 +43,17 @@ The first runnable version fits in one .NET process. A browser form puts you in 
 | Stage | What the reader investigates |
 | --- | --- |
 | Local eligibility lab | The same ticket produces different outcomes depending on who asks and what duration they request. |
-| Durable request workflow | PostgreSQL records the decision and its outgoing messages. RabbitMQ delivers work and independent subscribers update their own records. |
+| Durable request workflow | PostgreSQL, the proposed database engine, records the decision and its outgoing messages. RabbitMQ, the proposed message broker, delivers work and independent subscribers update their own records. |
 | Assisted onboarding | A local model proposes terms. A contractor can present selected training evidence. Requests checks authority before anyone approves. |
-| Deployment and measurement | The Azure track repeats the recovery scenarios. The Native AOT experiment measures the smaller eligibility host separately. |
+| Deployment and measurement | The Azure track repeats the recovery scenarios. The Native AOT experiment measures the smaller eligibility host separately. Native AOT compiles the program to native code before it starts; the comparison build uses just-in-time (JIT) compilation during execution. |
 
 Start with the local eligibility lab. The other rows describe the design the book develops. If the current page reports that a seven-day database is eligible, you can inspect the code that produced the answer. Saving an approved case and allocating a database belong to later milestones.
 
 ## Understand the running application
 
-An entry adapter translates input from outside the application. In this lab the Minimal API accepts a synthetic actor and ticket. It checks the payload, sets one caller in the request scope and sends a typed query. The actor selector represents a trusted adapter in the exercise. A deployed adapter would supply caller identity from authentication.
+An **entry adapter** translates input from outside the application. In this lab the Minimal API accepts a synthetic actor and ticket. It checks the payload, sets one caller in the request scope and sends a typed query. The actor selector represents a trusted adapter in the exercise. A deployed adapter would supply caller identity from authentication.
 
-Sinew's generator finds handlers at build time. The application registers the generated module. At dispatch time the route associates the query with its handler and its declared access requirements. The duration rule runs only after access succeeds. Review [the endpoint](../../src/ServiceMind.Eligibility/Program.cs) alongside [the query and handler](../../src/ServiceMind.Eligibility/Features/CheckEligibility.cs).
+A **source generator** produces C# during compilation from declarations in the project. Sinew's generator finds handlers at build time. The application registers the generated module. At dispatch time the route associates the query with its handler and its declared access requirements. The duration rule runs only after access succeeds. Review [the endpoint](../../src/ServiceMind.Eligibility/Program.cs) alongside [the query and handler](../../src/ServiceMind.Eligibility/Features/CheckEligibility.cs).
 
 ## Follow the request
 
@@ -50,7 +84,7 @@ sequenceDiagram
 
 ## Run the first experiment
 
-Install the .NET 10 SDK and open a terminal in the repository root. The first run restores the published Sinew package and needs access to the configured package source. The browser exercise uses loopback HTTP and synthetic tickets. The documented published-executable checks use Windows x64. The separate Native AOT exercise requires its compiler prerequisites. [Lab setup and verification](../../guide/01-onboarding-eligibility.md)
+Follow the prerequisites above. The address 127.0.0.1 is loopback, meaning this computer. The port number 5080 selects the listening application. Keep the terminal running while using the form. The separate Native AOT exercise requires its compiler prerequisites. [Lab setup and verification](../../guide/01-onboarding-eligibility.md)
 
 1. **Start the lab.** From the repository root with the .NET 10 SDK, run `dotnet run --project src/ServiceMind.Eligibility`. Open <http://127.0.0.1:5080>. You should see the actor selector and a prefilled seven-day request.
 
@@ -63,6 +97,8 @@ Install the .NET 10 SDK and open a terminal in the repository root. The first ru
 5. **Try text outside the fixture.** Append a claim of approval to the original ticket. Expect `manual-review`. The lab uses a narrow text pattern and records no approval. Keep the server running for the PowerShell request below.
 
 ### Read the response like a developer
+
+The lab constructs three principal response categories. HTTP 400 represents the input-validation branches it handles. HTTP 403 represents denied access. HTTP 200 carries the advisory answer from a successful query. The body has status and reason fields. A 200 outside-policy response tells you the query ran and returned an unfavourable answer.
 
 The difference is visible on the wire. The first two requests carry the same ticket. The third carries the same actor as the successful manager request but changes the duration.
 
@@ -93,6 +129,10 @@ flowchart TB
 *Figure 3.2. Input shape, route access and eligibility are successive checks. Reading the status and reason together identifies which check produced the response.*
 
 ### Reproduce the browser result from PowerShell
+
+This optional exercise uses PowerShell. You can complete the main experiment in the browser if PowerShell is unavailable. In the commands below, $ticket names a value containing the actor and ticket fields, @{ ... } constructs that value, ConvertTo-Json produces the request body and Invoke-WebRequest sends it. The response exposes the status and body as properties.
+
+**JSON** is a text format for representing named values. For this request the body contains actor and ticket. It is the same information the browser sends through the form.
 
 With the development server running, open a second terminal. Send the same JSON that the browser sends. This makes the contract visible independently of the form.
 

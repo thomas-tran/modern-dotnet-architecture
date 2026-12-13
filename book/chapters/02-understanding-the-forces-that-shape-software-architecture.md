@@ -1,5 +1,25 @@
 # Chapter 2. Understanding the forces that shape software architecture
 
+An **architectural force** is a requirement or constraint that influences a software design. It can come from the work users need to perform, the information they must protect, the failures the application must recover from, or the resources available to build and operate it.
+
+A **functional requirement** describes behaviour, such as allowing a manager to approve a request. A **quality attribute** describes a property of that behaviour, such as how quickly it responds, who may use it or what survives a restart. A **constraint** restricts the available choices, for example a requirement that contributors can run the first example locally.
+
+The purpose of this chapter is to turn those broad requirements into situations the team can explain and test. A design decision becomes easier to judge when it identifies a specific operation, a disturbance and an observable result.
+
+## Define the terms used in the review
+
+A **component** is an identifiable part of the software with a responsibility. A **dependency** is something it needs to perform its work. An approval operation can depend on stored review facts. A notification operation can depend on a mail provider.
+
+**State** is recorded information about the application’s current or past condition. A **durable** record survives the application process stopping. To **commit** a database change is to accept it as part of stored state. A **rollback** abandons the changes in a failed transaction. A transaction groups changes into a unit of work; the concurrency chapters examine its guarantees in detail.
+
+A **worker** executes tasks outside the immediate interaction with a user. A **pending obligation** is work the application has accepted but has yet to complete. A worker needs a way to find that work again after interruption.
+
+An **HTTP endpoint** is an application address that accepts a request and returns a response using the web protocol HTTP. A **tenant** is an organisation or partition whose data and permitted users the application keeps distinct. A **projection** is a view containing selected information for a particular reader or screen.
+
+With those terms established, consider how the ServiceMind team would review an apparently straightforward approval operation.
+
+## Bring the design to review
+
 Alex sketches a quick implementation of Maya’s request. A web endpoint checks the duration, saves approval, calls the resource provider and sends an email. The sequence is easy to read. In a demonstration with every dependency available, it works.
 
 Sarah, the security architect, asks whether the endpoint checks which team the reviewer manages. Oliver, the operations engineer, asks how he will recover a request after the provider times out. Priya asks whether a failure to send email means she must approve again. The implementation needs answers to all three.
@@ -8,7 +28,7 @@ These questions are architectural forces. They describe pressures on the design 
 
 ## Functional behaviour and quality attributes
 
-A functional requirement describes work the application performs. “A manager can approve a request” is a functional requirement. A quality attribute describes a property of that behaviour. The approval may need to preserve tenant isolation, remain available during a notification outage, or be understandable enough for an operator to diagnose a delay.
+Apply the functional and quality distinction to the same operation. The application lets a manager approve a request. The approval may need to preserve tenant isolation, remain available during a notification outage, or be understandable enough for an operator to diagnose a delay.
 
 The same feature can satisfy its functional requirement in a demonstration and fail a quality requirement in ordinary use. If the approval endpoint can reach every case by identifier, it may approve successfully while exposing another tenant’s records. If email runs inside the HTTP request, it may work until the mail provider becomes slow.
 
@@ -31,13 +51,15 @@ Suppose ServiceMind changes the maximum development database duration from seven
 
 Now suppose the review page needs an extra display column. Reusing the same object for intake, approval and display can cause that small UI change to affect several contracts. Sharing has reduced duplicate declarations while increasing coordination.
 
-**Cohesion** describes how closely the responsibilities within a component belong together. A feature with its input, validation and result is cohesive when those pieces change for the same business reason. **Coupling** describes dependencies between components. A shared mutable request object can couple several features because each must accommodate changes needed by the others.
+**Maintainability** concerns the effort and confidence involved in changing the application. **Cohesion** describes how closely the responsibilities within a component belong together. A feature with its input, validation and result is cohesive when those pieces change for the same business reason. **Coupling** describes dependencies between components. A shared mutable request object can couple several features because each must accommodate changes needed by the others.
 
 The design goal is to make expected changes understandable. ServiceMind shares catalogue policy where several operations must agree on it. A review projection can own the fields its screen needs. A model suggestion has its own version and history because it can change without altering an accepted approval.
 
 These decisions require judgement. A new interface for every method can make navigation harder without protecting a meaningful boundary. Equally, placing every operation in one service can hide dependencies until a small change breaks unrelated work. Vertical slices and dependency boundaries give us tools for managing those situations in Part II.
 
 ## Reliability changes the meaning of success
+
+**Reliability** concerns whether the application preserves its intended behaviour under the conditions it is designed to handle. For approval, that includes remembering a committed decision and recovering accepted follow-up work. A favourable response on one healthy run establishes much less than that requirement.
 
 Consider the approval endpoint again. The database accepts the decision, then email fails. If the endpoint returns a generic server error, Priya may click Approve again. What should a repeat do? The answer depends on what already committed.
 
@@ -67,6 +89,8 @@ A different application can reasonably choose another policy. If an emergency wo
 
 ## Availability has a boundary
 
+**Availability** concerns whether an operation can be used when it is needed. Discuss it for a particular operation and its required dependencies. Reading an existing case, recording approval and allocating a resource can have different availability during the same outage.
+
 A system can remain available for one operation while another waits. During a resource-provider outage, Maya can still read her case, and Priya can still record approval if the application can preserve the work owed. Provisioning remains delayed.
 
 This is more informative than declaring the entire service healthy or unhealthy. Oliver needs to observe the approval path, pending allocations and provider outcomes separately. A successful HTTP health probe gives limited information about work that has waited for an hour.
@@ -87,6 +111,8 @@ Security also shapes the data returned. A caller who cannot read a case should n
 
 ## Performance and complexity require a stated workload
 
+**Latency** is the time between a defined start and finish for one operation. **Throughput** is the number of completed operations per unit of time. A **workload** specifies the operations, data and arrival pattern being measured. State these boundaries before comparing results.
+
 “Fast onboarding” combines several different waits. An eligibility calculation may finish quickly, a manager may review tomorrow, and a resource provider may take minutes. Timing the initial HTTP response alone cannot establish how long onboarding takes.
 
 Define a measurement interval before optimising. For the local eligibility exercise, measure a request from HTTP input to its response. For fulfilment, measure approval commit to visible readiness. Human review time is a separate part of the user journey. A system can improve worker throughput while users still wait for approval.
@@ -96,6 +122,8 @@ The measurements can justify different choices. A model consuming most of a work
 Every mechanism also adds complexity. A message broker creates delivery, retry and monitoring responsibilities. A local model creates versioning and evaluation work. The design should connect each cost to a requirement the team has chosen to satisfy.
 
 ## Walk through an architectural review
+
+An **architectural scenario** makes a quality requirement concrete. Identify an actor, an action or disturbance, the affected operation, the expected response and the evidence that would establish it. The scenario below follows that structure.
 
 Use the following review for the proposed approval path.
 

@@ -1,20 +1,36 @@
 # Chapter 4. Choosing an architecture for a greenfield .NET application
 
+A **greenfield application** is a new application whose team can choose an initial design without preserving an existing production implementation. Its requirements still constrain that choice. The team needs to explain which structure fits the work, what it costs to operate and what would justify changing it.
+
+This chapter distinguishes code organisation from runtime deployment. We will compare the choices available to the example team, then examine why ServiceMind starts with a modular monolith. The complete workflow remains the target design; the working eligibility project is its initial feature.
+
+## Define the architectural choices
+
+**Layered architecture** groups code by technical responsibility. Presentation code handles interaction, application code coordinates operations, domain code holds business rules and persistence code reads or changes storage. These layers can all run together.
+
+**Vertical Slice Architecture** groups the code for a use case from its input through its behaviour to its result. CheckEligibility and ApproveRequest are different operations and can have different slice boundaries. A slice may still contain separate validation, policy and persistence responsibilities.
+
+**Clean Architecture** guides the direction of dependencies. It aims to keep business policy understandable independently of outer mechanisms such as HTTP and a database driver. Part II explains how the application defines contracts that those mechanisms implement.
+
+A **modular monolith** is one application deployment with explicit internal modules. Each module owns a coherent capability and exposes controlled operations. **Microservices** place capabilities in separately deployed applications that collaborate across communication boundaries.
+
+These terms describe different aspects of a system. A modular monolith can use vertical slices internally and protect shared policy through Clean Architecture principles. Choosing a deployment arrangement still leaves the team responsible for code organisation.
+
+## Define the units in the diagrams
+
+A **business capability** is a coherent area of work, such as managing requests. A **module** gives that capability an ownership boundary. Requests owns cases and approval decisions. A **feature** implements application behaviour, such as submitting a case. A **deployment unit** is the application or worker package the team releases and runs.
+
+An **assembly** is a compiled .NET library or executable. A **process** is a running instance with its own memory and execution. A **host** starts and manages the application’s runtime components. An **adapter** connects application behaviour to an external mechanism, such as the provider’s API.
+
+A **simulator** is a controlled substitute used in an exercise. ServiceMind’s provider simulator lets a developer choose when an allocation succeeds or fails. A future real provider may have different limits, so tests against the simulator describe that exercise’s behaviour.
+
+We can now state the example’s design conditions and compare alternatives. These conditions are choices for the teaching scenario. A reader applying the design to another organisation needs to establish their own team structure, workload and authority requirements.
+
+## State the example conditions
+
 The eligibility lab gives the ServiceMind team a working starting point. An endpoint accepts a ticket, Sinew checks access and dispatches the query, and a policy returns an answer. The next requirements add persistence, manager decisions and resource allocation.
 
 Before extending the code, Alex and Sarah need to decide how the application should be organised. Alex expects one team to develop the first release. Sarah wants approval rules to remain visible and provider privileges to be controlled. Oliver wants to recover accepted work after a restart. The architecture needs to support these requirements while remaining manageable for the team building it.
-
-A **greenfield application** begins without an existing production implementation to preserve. That freedom makes it possible to choose a coherent starting structure. It also means that assumptions about future load, team ownership and deployment needs have little measured evidence behind them. A good initial decision states those assumptions and provides conditions for revisiting them.
-
-## Separate three kinds of structure
-
-An architecture discussion can become confused when people use the word service to mean a C# class, a business capability and a separately deployed application. Draw those distinctions before comparing options.
-
-A **module** groups a capability with its rules and owned data. Requests owns submitted cases and their decisions. Fulfilment owns provider operations. A **feature** implements an operation within a capability, such as submitting a case or approving its current revision. A **deployment unit** is the application or worker the team releases and runs.
-
-These structures are related, but their boundaries can differ. Several modules can execute in one process. A module can contain several feature slices. A background worker can later move to its own process while using the same message contracts and retaining its existing responsibility.
-
-The distinction between logical code organisation and physical deployment is also central to Microsoft’s discussion of application architectures. Understanding it makes project diagrams and deployment diagrams easier to interpret. [Common web application architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
 
 ## Consider code organisation and deployment independently
 
@@ -33,6 +49,8 @@ This choice addresses the known conditions. One team can develop and release the
 The choice creates obligations too. Because all code runs together, a developer could bypass a module’s intended interface and update its tables directly. The design needs explicit ownership, controlled references and review of changes across those boundaries. A module’s name in a folder provides a useful signpost. Enforcement comes from the source structure, access restrictions and tests that protect its public behaviour.
 
 ## Put the first workflow inside modules
+
+This module view groups responsibilities inside the application boundary. A labelled arrow describes a permitted interaction. A **command** asks an owner to do work, while an **event** reports a fact an owner has established. We use those two meanings to distinguish the allocation instruction from approval notifications. Part III develops their delivery semantics.
 
 ```mermaid
 flowchart TB
@@ -59,7 +77,7 @@ A vertically organised feature gives a developer a place to make one application
 
 Saving an approval and calling a provider are separate steps. The first changes ServiceMind’s database. The second changes an external system. Running both in one process does not make them atomic.
 
-For the target workflow, record the accepted decision and its outgoing instruction together. A worker can then discover the instruction after restart. The messaging chapters implement this record with a transactional outbox and carry it through a broker. This introduces infrastructure for a specific reason: approved work must remain discoverable across failure.
+For the target workflow, record the accepted decision and its outgoing instruction together. A worker can then discover the instruction after restart. A **transactional outbox** stores an outgoing instruction in the same database transaction as the business change. A **broker** accepts messages for delivery to configured recipients. The messaging chapters implement and verify both mechanisms. This introduces infrastructure for a specific reason: approved work must remain discoverable across failure.
 
 ```mermaid
 sequenceDiagram

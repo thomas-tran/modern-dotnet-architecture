@@ -1,64 +1,55 @@
 # ServiceMind roadmap
 
-## Completed editorial phases
+## Deliver the supplied edition
 
-| Phase | Status | Deliverable and acceptance evidence |
+Follow the eight parts and forty chapters in the [proposal](book/PROPOSAL.md) and [contents](book/CONTENTS.md). The [publication plan](book/PLAN.md) defines concept-first explanations, prerequisite handling, diagrams, walkthroughs and review. The current editorial priority is to review Part I against that standard.
+
+## Phase status and evidence
+
+| Phase | Deliverable | Current status | Evidence still needed |
+| --- | --- | --- | --- |
+| 1 · Editorial foundation | Proposal, contents, principles and writing standard | Documents revised to the supplied structure and latest teaching requirements | Readability review of the revised foundations and consistent application in later chapters |
+| 2 · Reference design | Canonical architecture, model, ownership, contracts and decisions | Authored design available | Verification against the complete companion and review of example policy choices |
+| 3 · Exemplary chapters | Vertical slices, Clean Architecture and reliable event processing | Chapters 6, 7 and 14 have substantial drafts and verified local examples | Independent technical and educational review before publication readiness |
+| 4 · Core manuscript | Vertical slices, modular architecture and events | Parts I and II have drafts. Part III contains drafts and outlines. | Resolve conceptual gaps and write Chapters 12, 13 and 16 in proposal order |
+| 5 · Companion implementation | Complete local reference workflow | Advisory eligibility feature exists | Durable submission, approval, cancellation, PostgreSQL transactions and real broker recovery |
+| 6 · Advanced manuscript | AI onboarding, SD-JWT, Azure and performance | Drafts, notes and outlines exist | Full chapters and their corresponding evaluated integrations |
+| 7 · Technical verification | Integration, failure and benchmark evidence | Selected local examples verified | Complete tagged reference runs and independent reviews |
+| 8 · Publication | Technical review, copy-edit, web and print editions | Planned | Rights, release schedule, final formats and resolved review findings |
+
+The previous “complete” phase labels described delivered documents and example checks. The current table makes the remaining editorial and integration work explicit.
+
+## Immediate manuscript sequence
+
+1. Revisit Chapters 1–4 for first-use definitions, business context, diagram explanations, local-lab prerequisites and continuity.
+2. Review Chapters 5–10 against the same standard, including the connections between layers, slices, dependency direction and module ownership.
+3. Continue Chapters 11–17 in proposal order. Define messaging concepts before presenting their infrastructure and failure mechanisms.
+4. Implement the next drafted companion operation and verify its normal and failure outcomes.
+5. Expand the advanced parts using the same teaching and verification process.
+
+Existing draft text and technical examples can inform the next chapter. The contents retain a separate status for every chapter so an earlier short draft does not imply finished coverage.
+
+## Companion milestones
+
+| Milestone | Intended result | Acceptance evidence |
 | --- | --- | --- |
-| 1 · Editorial foundation | Complete | The [proposal](PLAN.md) and [publication plan](book/PLAN.md) define the audience, eight-part edition map, chapter standard, reader outcomes and mapping from the earlier working drafts. |
-| 2 · Reference design | Complete | The [canonical design](book/REFERENCE-ARCHITECTURE.md) identifies the writer of each fact, state transitions, trust boundaries, local transactions, message destinations and six architecture decisions with alternatives. |
-| 3 · Exemplary chapters | Complete for technical-review handoff | The [review guide](book/EXEMPLAR-REVIEW.md) links the three full chapters, their seven diagrams and executable examples. The reproducibility check runs the printed C# and Python listings. |
+| 0.1a · Eligibility | Advisory check through Sinew on .NET 10 | Ten supported HTTP cases and home page, matching decision bodies for the tested Windows x64 JIT and AOT builds |
+| 0.1b · Lifecycle | Submit, accept terms, edit, approve and cancel | Persisted state, tenant boundaries, self-approval denial, revision conflicts and rollback |
+| 0.2 · Delivery | PostgreSQL, RabbitMQ and independent consumers in the local reference design | Approval during outage, recovery without repeated approval, one effect per subscriber, and reconciliation of late provider outcomes |
+| 0.3 · AI | Evaluate deterministic and small-model suggestions | Versioned synthetic data, declared scoring, invalid-output handling, latency and resource observations |
+| 0.4 · Evidence | Synthetic issuer, holder and verifier exercise | Selected claims, binding, expiry, replay denial and association with the signed-in contractor |
+| 0.5 · Agent tools | Permitted status access and denied approval | Server-side resource checks, declaration review and revocation behaviour |
+| 0.6 · Azure | First cloud mapping of the verified local workflow | Infrastructure deployment, scoped identities, real messaging, tracing, recovery observations and cleanup |
+| 1.0 · Reference edition | Reproducible companion and manuscript | Tagged source, reviewed chapters, version matrix, known limits and publication checks |
 
-On 13 December 2026 the exemplar checks ran locally from a fresh source snapshot on Windows x64 with .NET SDK 10.0.116 and Python 3.14.5. Both newly published executables passed ten HTTP cases and the home page check with matching decision bodies. Seven approval cases passed. The SQLite exercise demonstrated rollback and consumer-scoped replay, and changing the inbox key reproduced the expected missing subscriber effect. The three reference figures, seven exemplar figures and the contractor evidence sequence rendered to SVG.
+## Existing verification record
 
-The Part I foundations revision is available in the [contents](book/CONTENTS.md). The six Part II chapters are available in proposal order for technical review. The wider Phase 4 core manuscript remains in progress. Phases 5–8 are planned. Phase 5 covers the PostgreSQL and RabbitMQ application. Independent technical review and final publication are tracked in Phases 7 and 8.
+The local Windows x64 executable checks have passed the documented ten HTTP scenarios and home page for both JIT and Native AOT. The seven-case C# policy listing has compiled and passed with SDK 10.0.116. The printed SQLite lessons have demonstrated rollback, consumer-scoped replay, a stale review and competing approval attempts. Their deliberate mutations detect a missing subscriber effect and a missing revision guard. These are example-specific results.
 
-## Editorial and implementation sequence
+The generated-source build for Chapter 9 compiled with zero warnings and errors. Part II’s seventeen figures rendered to SVG after its conceptual revision. Further prose edits need a readability review even when the executable listings are identical.
 
-| Phase | Manuscript deliverable | Evidence for completion |
-| --- | --- | --- |
-| 1 · Editorial foundation | Proposal, eight-part edition map, audience and chapter standard | Reader paths and migration from the 32 working chapters in the [publication plan](book/PLAN.md) |
-| 2 · Reference design | Capability owners, revision and approval rules, message destinations and trust boundaries | A reviewer can identify the writer of each fact and the transaction that creates each obligation |
-| 3 · Exemplary chapters | Expanded chapters 6, 7 and 14 | Walkthroughs, multiple views, alternatives, source excerpts and failure exercises ready for technical review |
-| 4 · Core manuscript | Expand the remaining features and events chapters around the approved design | Competing designs, contract evolution and cancellation have explicit acceptance cases |
-| 5 · Local implementation | Milestones 0.1b and 0.2 below | Clean checkout demonstrates rollback, delayed delivery, independent subscribers, replay and one intended allocation |
-| 6 · Advanced manuscript and companion | AI onboarding, external training evidence, Azure and runtime experiments | Draft each scenario first, then run the corresponding milestone with fixtures, local services or a disposable Azure environment |
-| 7 · Technical verification | Review diagrams, source snippets, generated routes, credentials and benchmark claims | Independent reviewers can reproduce results using a tagged snapshot |
-| 8 · Publication | Copy-edit, accessibility and rights review, web, PDF and EPUB, corrections process | Test navigation, code wrapping, figure legibility and setup from the release tag |
+Use the [exemplar guide](book/EXEMPLAR-REVIEW.md) for commands and the [reference architecture](book/REFERENCE-ARCHITECTURE.md) for the target workflow.
 
-## Delivery milestones
+## Measurement work to define
 
-| Milestone | Deliverable | Acceptance evidence |
-| --- | --- | --- |
-| 0.1a | Onboarding eligibility lab | Run the same decision through Sinew on .NET 10 and Native AOT. A forged approval in a ticket cannot grant access. Exercise limits, invalid input and manual review. |
-| 0.1b | Request lifecycle | Submit, edit, approve and cancel a revision. Verify tenant isolation and prevent self-approval. |
-| 0.2 | Durable delivery | Compose starts PostgreSQL, RabbitMQ and the web app. Interrupt delivery after approval. Commit one decision and two outgoing records. Pause Timeline while Notifications and Fulfilment progress. Recover one logical operation despite retries and late replies. |
-| 0.3 | Local intelligence | Run a labelled evaluation set through a fixture, rules and a local model. Report latency, memory, extraction accuracy and abstentions. |
-| 0.4 | Contractor evidence | A local issuer, holder and verifier prove training without disclosing exam scores. Test expiry, binding, replay and account mismatch. |
-| 0.5 | Agent governance | Register a constrained assistant, review the route manifest, revoke access and demonstrate denials. Evaluate optional delegation separately. |
-| 0.6 | Azure | Deploy and remove an isolated sandbox. Test managed identities, real Service Bus, PostgreSQL, tracing, backups and cost. |
-| 1.0 | Reference edition | Reproduce each milestone from a clean checkout, verify diagrams, audit dependencies and publish results and remaining limits. |
-
-## Evidence for the three exemplary chapters
-
-| Chapter | Verified exercise | Next integration evidence |
-| --- | --- | --- |
-| 6 · Vertical slices | The existing Windows x64 JIT and Native AOT eligibility apps each passed the ten HTTP scenarios and home page check. | Persist a case and retry receipt in one transaction, then recover a lost response. |
-| 7 · Clean Architecture | The standalone decision table compiled and passed seven cases with SDK 10.0.116. | Race approval against an edit and revocation using independent PostgreSQL connections. |
-| 14 · Event-driven processing | The Python and SQLite exercise rolled back an interrupted approval, then recorded one effect for each consumer after redelivery. Changing the inbox key to message alone reproduced the expected assertion failure. | Run the independent subscriber drill against the real Sinew relay and RabbitMQ transport. |
-
-## Manuscript navigation
-
-Use the [eight-part contents](book/CONTENTS.md) for chapter order and manuscript status. Work through Phase 4 in the sequence specified for Parts II and III, beginning with Chapter 5, Rethinking traditional layered architecture.
-
-## Performance experiments
-
-- Compare direct and dispatched calls with identical business work. Account for authorisation and allocation separately.
-- Alternate 30 fresh starts of the same self-contained JIT and AOT eligibility app. Measure time to first successful request, published size and idle and peak RSS. Compare warm latency percentiles, errors and throughput at 1, 16 and 64 clients.
-- Simulate 10, 100, 1,000 and 10,000 starters with five tasks each. Stop the broker for 60 seconds. Track pending age, completed cases, duplicate effects and time to drain.
-- Evaluate live inference separately. Record exact model, hardware, OS, runtime, package lock, code revision, test data and raw results. A binary that starts successfully is evidence of compatibility only.
-
-Azure is the first cloud target. Consider AWS and Google Cloud after validating a second provider against the same contracts. Milestone 0.1a has passed its Windows x64 compatibility check. The lab chapter records the result. Performance experiments and later milestones remain planned.
-
-## Part II manuscript verification
-
-Chapters 5–10 cover layered design, vertical slices, Clean Architecture, module ownership, the running Sinew feature and concurrent decisions. The generated-source build walkthrough compiled with .NET SDK 10.0.116 with zero warnings and errors. The manuscript runner now extracts Chapter 10's SQLite exercise in addition to the existing C# and messaging lessons. It checks rollback and competing approval outcomes and deliberately removes the revision guard to catch a stale approval. PostgreSQL isolation, grant revocation and full broker recovery remain application integration milestones.
+The proposal calls for dispatch, Native AOT and end-to-end workflow measurements. Before running them, specify the question, baseline, workload, environment, sampling, outcomes and raw-result format. Existing cohort sizes, concurrency levels, model names and repetition counts are experiment candidates. Actual targets and interpretation must be justified by the question and observed variability.

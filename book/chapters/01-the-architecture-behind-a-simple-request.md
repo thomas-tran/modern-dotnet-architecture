@@ -1,5 +1,21 @@
 # Chapter 1. The architecture behind a simple request
 
+**Software architecture** describes the important parts of an application, their responsibilities, how they interact and the decisions that guide their evolution. A **software application** is a program, or a set of cooperating programs, that helps someone carry out work. Architecture connects that work to the code, stored information and running systems that support it.
+
+We will learn those ideas through one service-desk request. You can read this chapter without installing software. Its diagrams explain the target ServiceMind workflow. Chapter 3 introduces the smaller working application and its setup.
+
+## Establish the business vocabulary
+
+A **service desk** receives requests for help or resources. A **catalogue** lists the resources that can be requested and the rules that apply to them. A **development database** stores information used while building and testing software. A **provider** is the system that creates or manages that resource.
+
+A **case** is the application’s record of a submitted request. Its **terms** describe what is being requested, such as the resource and duration. An **external effect** changes something outside the application’s own records, such as creating a database through the provider. A **boundary** marks where information or responsibility passes between participants. We will use the request to identify those boundaries.
+
+A **business rule** determines whether terms or an action are acceptable. An **application operation**, also called a use case, carries out one intention, such as checking eligibility or recording approval.
+
+**Eligibility** means the requested terms satisfy the applicable conditions. **Approval** records an authorised person's decision to proceed. **Fulfilment** obtains the approved resource. A **status** tells the reader which part has happened and what remains.
+
+## Introduce the request
+
 On her first morning with the Inventory engineering team, Maya opens the company service desk and enters a request.
 
 > I need a development database for seven days. My manager already approved it.
@@ -9,16 +25,6 @@ For Maya, success means receiving connection details so she can begin work. For 
 A developer could begin with a form and a method called CreateDatabase. Before writing that method, however, the team needs to decide what the application is allowed to conclude from Maya’s message. Does it have enough information to create the resource? Who may authorise the allocation? What should happen if the provider takes longer than the browser will wait?
 
 These questions introduce software architecture through an ordinary piece of business work. In this chapter we will follow the request from intake to fulfilment and identify the responsibilities that the rest of the book will implement. The full journey describes the target application. Chapter 3 introduces the smaller executable from which we will build it.
-
-## Begin with the outcome
-
-Software architecture concerns the structure of a system and the decisions that shape its behaviour and evolution. In a business application, those decisions connect a user’s goal to the code, data and infrastructure needed to fulfil it. They determine where a rule belongs, which component may change a record, and how work continues when a dependency becomes unavailable.
-
-The distinction matters even in a small application. A service desk can have a pleasant interface and still create duplicate databases after a timeout. It can store every ticket and still lose the instruction to provision an approved resource. It can correctly identify a manager while allowing that manager to approve a request belonging to another organisation.
-
-Start with a concrete outcome. Maya needs one development database, within the permitted duration, allocated after an authorised decision. She also needs to distinguish a request awaiting review from a database she can use. This gives the team something more precise to design than a generic ticket-processing service.
-
-A **business rule** determines whether an action is acceptable. For this example, the catalogue limits development databases to seven days. An **application operation** carries out a particular user intention, such as submitting a request or recording approval. An **external effect** changes a system beyond the application’s own records, such as asking a provider to allocate a database. We will use these terms throughout the book.
 
 ## Follow the information through four decisions
 
@@ -38,6 +44,8 @@ The approval claim requires another source. Priya may have agreed in conversatio
 Finally, an accepted approval creates work for the platform team. The application must obtain an allocation and associate the provider’s result with the original request. That result may arrive later than Priya’s decision. Representing the two facts separately lets Maya see useful progress during the wait.
 
 ## Identify the participants
+
+A **context diagram** shows the application, the people using it and the external systems it interacts with. Read each labelled arrow as information moving between participants. The boxes in this view describe roles and systems; the deployment view in Chapter 4 will show what runs separately.
 
 ServiceMind is the reference application we will develop. It sits between the people asking for resources, the people authorising them, and the systems providing them.
 
@@ -59,6 +67,8 @@ The diagram deliberately leaves the internal code organisation open. At this sta
 Within ServiceMind, the work falls into understandable responsibilities. Requests keeps the case and its decisions. Analysis produces suggestions from submitted text. Fulfilment tracks the attempt to obtain a resource. Notifications informs participants about progress. Naming these responsibilities gives developers a vocabulary for discussing changes before deciding how many projects or processes to create.
 
 ## Walk through the successful request
+
+A **sequence diagram** follows interactions over time. Each participant has a column. Read messages from top to bottom, following the labelled arrows between columns. An arrow back to the same participant represents work within it. The diagram below describes one successful execution, and the numbered walkthrough explains each step.
 
 Suppose Maya submits complete terms and Priya reviews them through ServiceMind.
 
@@ -96,9 +106,9 @@ Now consider a change between steps 3 and 4. Maya shortens the duration while Pr
 
 The successful sequence leaves a question unresolved. At step 4 the application has recorded approval. At step 5 it asks another system to perform work. What happens if the application stops between them?
 
-After restart, a durable record of approval is useful to Priya. Maya still needs the database. The system therefore needs a durable description of the unfinished allocation too. Without one, an operator has to infer what should have happened from the visible status.
+A **durable** record remains available after the application stops and starts again. After restart, a durable record of approval is useful to Priya. Maya still needs the database. The system therefore needs a durable description of the unfinished allocation too. Without one, an operator has to infer what should have happened from the visible status.
 
-Move the interruption to the next boundary. The provider creates the resource, but its response is lost. ServiceMind cannot tell from a timeout alone whether the allocation happened. Repeating the request could create another database. Alex needs an operation identity that lets him query the provider or reconcile the outcome.
+Move the interruption to the next boundary. The provider creates the resource, but its response is lost. A **timeout** means a caller stopped waiting for an answer. ServiceMind cannot tell from a timeout alone whether the allocation happened. Repeating the request could create another database. Alex needs an operation identity that lets him query the provider or reconcile the outcome.
 
 These cases reveal two different responsibilities. The application must remember work that has been accepted, and it must recover uncertain external outcomes. Later chapters introduce the transaction and messaging mechanisms. We first establish the behaviour those mechanisms must support.
 
@@ -112,9 +122,9 @@ These cases reveal two different responsibilities. The application must remember
 
 The seven-day database gives us a manageable first journey. An onboarding request can later include repository access, collaboration tools, a development workspace and training. Some tasks can run independently. Others require prerequisites. Partial success raises questions about retrying, cancelling and reporting progress.
 
-AI introduces another source of uncertainty. A model can make a plausible suggestion from an ambiguous ticket. The application must validate that suggestion and associate it with the text it analysed. An old suggestion arriving after an edit should leave the current review intact.
+Artificial intelligence (AI) can assist interpretation. A **language model** generates an answer from text supplied to it and can make a plausible suggestion from an ambiguous ticket. The application must validate that suggestion and associate it with the text it analysed. An old suggestion arriving after an edit should leave the current review intact.
 
-External contractors introduce evidence from outside the organisation. Daniel may need to demonstrate completed training without sharing an examination score. Selective disclosure can reduce the information ServiceMind collects. The application still determines whether the evidence meets its policy and who may approve the resulting request.
+External contractors introduce evidence from outside the organisation. Daniel may need to demonstrate completed training without sharing an examination score. **Selective disclosure** lets a holder present selected claims from an issuer’s signed credential. It can reduce the information ServiceMind collects. The digital trust chapters define the participants and verification steps before showing the implementation. The application still determines whether the evidence meets its policy and who may approve the resulting request.
 
 Each extension adds a requirement to the same journey. We will introduce its mechanisms when we can explain the decision they serve.
 

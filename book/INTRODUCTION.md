@@ -18,7 +18,7 @@ By the end of the book, you should be able to explain a design in terms another 
 - Decide when to accept a claim from an outside organisation. Explain how selective disclosure affects the data the application receives and how eligibility relates to approval.
 - Move the workload from a laptop to Azure. Verify the behaviour of the real services and measure what changes when a small .NET host is published with Native AOT.
 
-You should be comfortable reading C#, following an HTTP request and understanding that a relational database commits or rolls back a transaction. The book introduces the messaging and identity concepts when the application first needs them. You can begin with the .NET 10 SDK, a browser and the companion repository. Later exercises state when you need Docker, a local model or an Azure subscription.
+The opening chapters introduce the application vocabulary, architectural concepts and diagram notation before using them. Chapter 3 explains the tools and commands for the local exercise. Later chapters state programming and tool prerequisites beside their examples, explain the role of displayed code and identify supplementary material where a full language tutorial is outside the chapter's scope. Each new messaging, AI, identity and deployment concept is defined before its implementation.
 
 ## How the book develops
 
