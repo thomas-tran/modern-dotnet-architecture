@@ -1,4 +1,4 @@
-# Chapter 20. Recheck before fulfilment
+# Chapter 27. Integrating verifiable evidence into business workflows
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -32,7 +32,7 @@ sequenceDiagram
     end
 ```
 
-*Figure 20.1. Fulfilment checks the current terms and evidence before acting. Expiry leaves the previous decision history intact.*
+*Figure 27.1. Fulfilment checks the current terms and evidence before acting. Expiry leaves the previous decision history intact.*
 
 ## Walk through the steps
 
@@ -62,4 +62,4 @@ A recheck and a remote call are separate actions. There is a race if requirement
 
 Part VI repeats those rules in a cloud deployment with distinct process identities and failure points.
 
-[Previous chapter](19-bind-credential-evidence.md) · [Book contents](../CONTENTS.md) · [Next chapter](21-web-and-worker-hosts.md)
+[Book contents](../CONTENTS.md) · [Previous · 26. Verifying contractor credentials](26-verifying-contractor-credentials.md) · [Next · 28. Building a reproducible local development environment](../CONTENTS.md)

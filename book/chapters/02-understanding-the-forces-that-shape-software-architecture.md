@@ -98,4 +98,4 @@ A module is useful when ownership changes with the behaviour. A single feature c
 
 In Chapter 3, run the same ticket through ServiceMind as three callers. Observe which parts of the authority model you can test before adding persistence or a broker.
 
-[Previous chapter](01-the-architecture-behind-a-simple-request.md) · [Book contents](../CONTENTS.md) · [Next chapter](03-introducing-servicemind-our-reference-application.md)
+[Book contents](../CONTENTS.md) · [Previous · 1. The architecture behind a simple request](01-the-architecture-behind-a-simple-request.md) · [Next · 3. Introducing ServiceMind, our reference application](03-introducing-servicemind-our-reference-application.md)

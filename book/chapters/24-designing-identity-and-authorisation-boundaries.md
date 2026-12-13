@@ -1,4 +1,4 @@
-# Chapter 6. Read across a tenant boundary safely
+# Chapter 24. Designing identity and authorisation boundaries
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -29,7 +29,7 @@ sequenceDiagram
     end
 ```
 
-*Figure 6.1. The server derives scope before querying. The result is an explicitly permitted projection.*
+*Figure 24.1. The server derives scope before querying. The result is an explicitly permitted projection.*
 
 ## Walk through the steps
 
@@ -59,4 +59,4 @@ A scoped application query is straightforward and still depends on developers us
 
 Chapter 7 applies the same care to a write with stronger consequences.
 
-[Previous chapter](05-submit-request.md) · [Book contents](../CONTENTS.md) · [Next chapter](07-approval-policy.md)
+[Book contents](../CONTENTS.md) · [Previous · 23. Governing agent identity, capabilities and human approval](23-governing-agent-identity-capabilities-and-human-approval.md) · [Next · 25. Understanding selective disclosure with SD-JWT](25-understanding-selective-disclosure-with-sd-jwt.md)

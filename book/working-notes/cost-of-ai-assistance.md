@@ -1,6 +1,6 @@
-# Chapter 30. Measure the cost of AI assistance
+# Measure the cost of AI assistance
 
-**Manuscript draft · Proposed design and exercise**
+**Working material for the edition.**
 
 A local model returns an answer in two seconds. A larger model takes six. If the smaller model repeatedly produces a plausible wrong duration, the operator may spend more time correcting it than the difference in inference time.
 
@@ -26,7 +26,7 @@ sequenceDiagram
     A->>E: Compare cost per usable proposal
 ```
 
-*Figure 30.1. The evaluation tracks costs on calls and measures usefulness at the accepted proposal boundary.*
+*Figure 1. The evaluation tracks costs on calls and measures usefulness at the accepted proposal boundary.*
 
 ## Walk through the steps
 
@@ -54,6 +54,6 @@ Local resources can still have real cost. Hosted rates, model versions and usage
 
 ## Carry the decision forward
 
-Chapter 31 asks what happens when an overloaded system loses a dependency during active intake.
+the working note “Inject failure under load” asks what happens when an overloaded system loses a dependency during active intake.
 
-[Previous chapter](29-scale-consumers.md) · [Book contents](../CONTENTS.md) · [Next chapter](31-failure-injection-under-load.md)
+[Edition contents](../CONTENTS.md)

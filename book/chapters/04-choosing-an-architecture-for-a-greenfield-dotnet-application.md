@@ -112,4 +112,4 @@ By the end of Part I, a reader should be able to draw those two versions, choose
 
 Part II turns the provisional eligibility demo into a saved request.
 
-[Previous chapter](03-introducing-servicemind-our-reference-application.md) · [Book contents](../CONTENTS.md) · [Next chapter](05-submit-request.md)
+[Book contents](../CONTENTS.md) · [Previous · 3. Introducing ServiceMind, our reference application](03-introducing-servicemind-our-reference-application.md) · [Next · 5. Rethinking traditional layered architecture](../CONTENTS.md)

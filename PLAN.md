@@ -6,6 +6,8 @@ ServiceMind is the companion application for this independent guide. It follows 
 
 ## Publication proposal
 
+Follow the [full editorial proposal](book/PROPOSAL.md) and its [eight-part chapter sequence](book/CONTENTS.md).
+
 A senior .NET developer should finish this book able to take a second business process, draw its write boundaries, choose a slice for each decision and prove what happens when delivery fails. A solution architect should be able to use the same figures in a design review. The editorial benchmark is the connection between explanation, architecture views and inspectable code in [Microsoft’s architecture book](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/) and its [eShopOnWeb companion](https://github.com/NimblePros/eShopOnWeb#ebook).
 
 Follow Maya from a single development database to a proposed onboarding plan containing repository access, a workspace, collaboration tools and training. Priya approves a specific revision. Fulfilment reconciles each operation with its provider. The assistant can interpret a ticket and read a permitted status. Daniel, an external contractor, adds one new question to the same workflow. Can an external issuer establish current training while keeping his score private?

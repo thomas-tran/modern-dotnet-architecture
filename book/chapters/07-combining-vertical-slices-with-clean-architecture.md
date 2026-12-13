@@ -37,7 +37,7 @@ A read feature can reasonably make a different choice. The review queue may exec
 | May this kind of caller enter approval? | Caller kind and declared route policy | Sinew dispatch and application access evaluator |
 | May Priya approve this request? | Tenant, requester, assignment, reviewer identity and business state | Requests use case and approval policy |
 | Are these still the terms she reviewed? | Expected revision and current committed row | Requests persistence boundary |
-| Did the decision create an obligation? | Decision record and staged work committed together | Requests transaction, expanded in Chapter 10 |
+| Did the decision create an obligation? | Decision record and staged work committed together | Requests transaction, expanded in Chapter 14 |
 
 An access declaration on the operation gives every caller through Sinew the same first check. An agent acting for a manager remains an agent. The running lab already demonstrates this distinction. Its synthetic named policy checks a lab user ID. Extending that evaluator with every rule about catalogue revisions, request ownership and fulfilment would force unrelated dispatch paths to acquire database and domain dependencies. Give the entry policy enough information to decide entry. Give the use case the resource it must protect. [Existing caller adapter and access evaluator](../../src/ServiceMind.Eligibility/LabCaller.cs)
 
@@ -172,8 +172,8 @@ A procurement application lets a manager approve a supplier quote. The price cha
 
 Which part requires fresh business analysis? A company might allow an earlier approval to stand after a price reduction. That changes the invariant. It might require a ceiling amount, a currency and rules about quantities and substitutions. Reusing ServiceMind’s simple equality comparison would encode a procurement policy nobody chose. The reusable architectural insight is the separation of displayed terms, authority and committed decision. The decision function itself belongs to its business domain.
 
-Before closing the feature, ask Priya what the confirmation should say. “You approved Maya’s three-day request” is supported by the committed record. “Maya’s database is ready” needs a different owner to report a different fact. Chapter 8 follows the revision history. Chapter 10 follows the work the application now owes.
+Before closing the feature, ask Priya what the confirmation should say. “You approved Maya’s three-day request” is supported by the committed record. “Maya’s database is ready” needs a different owner to report a different fact. Chapter 10 follows the revision history. Chapter 14 follows the work the application now owes.
 
 [Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Reproduce the exemplar exercises](../EXEMPLAR-REVIEW.md)
 
-[Previous chapter](06-tenant-safe-reads.md) · [Book contents](../CONTENTS.md) · [Next chapter](08-approval-revisions.md)
+[Book contents](../CONTENTS.md) · [Previous · 6. Understanding Vertical Slice Architecture](06-understanding-vertical-slice-architecture.md) · [Next · 8. Designing a modular monolith](../CONTENTS.md)

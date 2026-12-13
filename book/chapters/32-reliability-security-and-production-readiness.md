@@ -1,4 +1,4 @@
-# Chapter 24. Review costs and boundaries
+# Chapter 32. Reliability, security and production readiness
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -25,7 +25,7 @@ sequenceDiagram
     D-->>A: Keep current layout or change a boundary
 ```
 
-*Figure 24.1. The service objectives and observations give the architecture decision a measurable trigger.*
+*Figure 32.1. The service objectives and observations give the architecture decision a measurable trigger.*
 
 ## Walk through the steps
 
@@ -55,4 +55,4 @@ A disposable sandbox can establish connectivity and behaviour under a scripted f
 
 Part VII isolates runtime performance and workflow throughput so the review can use evidence from both.
 
-[Previous chapter](23-diagnose-and-recover-outage.md) · [Book contents](../CONTENTS.md) · [Next chapter](25-measure-generated-dispatch.md)
+[Book contents](../CONTENTS.md) · [Previous · 31. Observability, diagnostics and operational recovery](31-observability-diagnostics-and-operational-recovery.md) · [Next · 33. Understanding the cost of application architecture](33-understanding-the-cost-of-application-architecture.md)

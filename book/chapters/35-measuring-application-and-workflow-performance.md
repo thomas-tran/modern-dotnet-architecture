@@ -1,4 +1,4 @@
-# Chapter 27. Compare JIT and AOT fairly
+# Chapter 35. Measuring application and workflow performance
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -27,7 +27,7 @@ sequenceDiagram
     D->>E: Record percentiles, errors and throughput
 ```
 
-*Figure 27.1. A fresh-process probe measures readiness. A separate load run measures warmed work.*
+*Figure 35.1. A fresh-process probe measures readiness. A separate load run measures warmed work.*
 
 ## Walk through the steps
 
@@ -47,7 +47,7 @@ Record build type, target and source revision, process start number, timestamp o
 
 ## Exercise and expected evidence
 
-Run a pilot at one concurrency level after checking parity from Chapter 26. Confirm timestamps cover the same intervals and that the client is not saturated. Expand only after verifying the harness. Report p50, p95 and p99 with counts rather than a single “faster” claim.
+Run a pilot at one concurrency level after checking parity from Chapter 34. Confirm timestamps cover the same intervals and that the client is not saturated. Expand only after verifying the harness. Report p50, p95 and p99 with counts rather than a single “faster” claim.
 
 ## Trade-offs and limits
 
@@ -55,6 +55,6 @@ Cold start latency measured on a laptop cannot predict a specific cloud activati
 
 ## Carry the decision forward
 
-Chapter 28 expands from one HTTP call to completion of an entire onboarding workflow.
+the working note “Onboard a cohort” expands from one HTTP call to completion of an entire onboarding workflow.
 
-[Previous chapter](26-native-aot-eligibility.md) · [Book contents](../CONTENTS.md) · [Next chapter](28-onboard-a-cohort.md)
+[Book contents](../CONTENTS.md) · [Previous · 34. Source generation, Sinew and Native AOT](34-source-generation-sinew-and-native-aot.md) · [Next · 36. Scaling event consumers and AI workloads](36-scaling-event-consumers-and-ai-workloads.md)

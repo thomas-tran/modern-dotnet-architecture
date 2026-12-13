@@ -1,4 +1,4 @@
-# Chapter 9. Ask for work or publish a fact
+# Chapter 11. Thinking in commands, queries and events
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -25,7 +25,7 @@ sequenceDiagram
     C-->>A: Report result for O7
 ```
 
-*Figure 9.1. Only the directed command begins provisioning. The approval fact can support separate reactions.*
+*Figure 11.1. Only the directed command begins provisioning. The approval fact can support separate reactions.*
 
 ## Walk through the steps
 
@@ -63,6 +63,6 @@ Direct calls are appropriate when the caller needs a result immediately and can 
 
 ## Carry the decision forward
 
-Chapter 10 shows how the command survives an outage that starts before publication.
+Chapter 14 shows how the command survives an outage that starts before publication.
 
-[Previous chapter](08-approval-revisions.md) · [Book contents](../CONTENTS.md) · [Next chapter](10-approve-during-broker-outage.md)
+[Book contents](../CONTENTS.md) · [Previous · 10. Modelling business rules, approvals and concurrency](10-modelling-business-rules-approvals-and-concurrency.md) · [Next · 12. Designing event contracts and integration boundaries](../CONTENTS.md)

@@ -1,6 +1,6 @@
-# Chapter 31. Inject failure under load
+# Inject failure under load
 
-**Manuscript draft · Proposed design and exercise**
+**Working material for the edition.**
 
 At steady load, the team stops the broker for one minute. The HTTP API still accepts approvals. When the broker returns, retries collide with fresh traffic. Recovery time includes draining the accumulated work and confirming that no operation was stranded.
 
@@ -29,7 +29,7 @@ sequenceDiagram
     E->>F: Record results, duplicates and pending operations
 ```
 
-*Figure 31.1. The interruption creates work owed in the outbox. Recovery finishes when the measured work drains and the business records reconcile.*
+*Figure 1. The interruption creates work owed in the outbox. Recovery finishes when the measured work drains and the business records reconcile.*
 
 ## Walk through the steps
 
@@ -57,6 +57,6 @@ Recovery at a given load does not prove recovery during a larger burst or a diff
 
 ## Carry the decision forward
 
-Chapter 32 turns this evidence into an operating decision readers can revisit.
+the working note “Turn results into a capacity decision” turns this evidence into an operating decision readers can revisit.
 
-[Previous chapter](30-cost-of-ai-assistance.md) · [Book contents](../CONTENTS.md) · [Next chapter](32-capacity-decision.md)
+[Edition contents](../CONTENTS.md)

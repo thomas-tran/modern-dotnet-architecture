@@ -1,4 +1,4 @@
-# Chapter 14. Evaluate a small local model
+# Chapter 19. Running small language models locally
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -30,7 +30,7 @@ sequenceDiagram
     end
 ```
 
-*Figure 14.1. Every model response goes through validation. Invalid or uncertain output becomes a review item.*
+*Figure 19.1. Every model response goes through validation. Invalid or uncertain output becomes a review item.*
 
 ## Walk through the steps
 
@@ -66,6 +66,6 @@ Model behaviour can change with quantisation, context or runtime settings. Tempe
 
 ## Carry the decision forward
 
-Chapter 15 supplies knowledge to the analyser and keeps that knowledge inside the caller's access boundary.
+Chapter 21 supplies knowledge to the analyser and keeps that knowledge inside the caller's access boundary.
 
-[Previous chapter](13-rules-baseline.md) · [Book contents](../CONTENTS.md) · [Next chapter](15-permitted-retrieval.md)
+[Book contents](../CONTENTS.md) · [Previous · 18. Where artificial intelligence belongs in an application](18-where-artificial-intelligence-belongs-in-an-application.md) · [Next · 20. Designing structured and deterministic AI integrations](../CONTENTS.md)

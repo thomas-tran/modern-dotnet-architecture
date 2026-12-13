@@ -1,4 +1,4 @@
-# Chapter 18. Show only the required claims
+# Chapter 25. Understanding selective disclosure with SD-JWT
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -25,7 +25,7 @@ sequenceDiagram
     C->>D: Pass verified training result
 ```
 
-*Figure 18.1. The holder selects disclosures before transmission. ServiceMind receives the selected evidence and required metadata.*
+*Figure 25.1. The holder selects disclosures before transmission. ServiceMind receives the selected evidence and required metadata.*
 
 ## Walk through the steps
 
@@ -35,7 +35,7 @@ sequenceDiagram
 
 3. **Present only the necessary fields.** Select course, pass assertion and validity. Include the holder-binding proof expected by the lab verifier.
 
-4. **Verify the whole receipt.** Check trust, signature and binding as explained in Chapter 19. Inspect the verifier input and logs. A filtered screen alone cannot prove data minimisation.
+4. **Verify the whole receipt.** Check trust, signature and binding as explained in Chapter 26. Inspect the verifier input and logs. A filtered screen alone cannot prove data minimisation.
 
 5. **Pass an application result.** Convert validated claims to a compact evidence record. Publication messages and model prompts should carry only information their handlers need.
 
@@ -60,6 +60,6 @@ The issuer can see the original claims. An intermediary might see anything a hol
 
 ## Carry the decision forward
 
-Chapter 19 binds the presentation to a specific authenticated session and request.
+Chapter 26 binds the presentation to a specific authenticated session and request.
 
-[Previous chapter](17-directory-or-credential.md) · [Book contents](../CONTENTS.md) · [Next chapter](19-bind-credential-evidence.md)
+[Book contents](../CONTENTS.md) · [Previous · 24. Designing identity and authorisation boundaries](24-designing-identity-and-authorisation-boundaries.md) · [Next · 26. Verifying contractor credentials](26-verifying-contractor-credentials.md)

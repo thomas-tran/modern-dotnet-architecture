@@ -1,4 +1,4 @@
-"""Run the published eligibility contract and the executable lessons from chapters 7 and 10."""
+"""Run the published eligibility contract and the executable lessons from chapters 7 and 14."""
 
 from argparse import ArgumentParser
 from pathlib import Path
@@ -24,12 +24,12 @@ def lesson(filename, language):
 
 def check_approval(directory):
     source = directory / "ApprovalLesson.cs"
-    source.write_text(lesson("07-approval-policy.md", "csharp"), encoding="utf-8")
+    source.write_text(lesson("07-combining-vertical-slices-with-clean-architecture.md", "csharp"), encoding="utf-8")
     subprocess.run(["dotnet", "run", "--file", str(source)], cwd=ROOT, check=True)
 
 
 def check_messaging():
-    program = lesson("10-approve-during-broker-outage.md", "python")
+    program = lesson("14-reliable-messaging-with-the-transactional-outbox.md", "python")
     subprocess.run([sys.executable, "-I", "-"], input=program, text=True, check=True)
     # Repeat the chapter's deliberate mistake. Both subscribers now compete for one inbox row.
     key = "PRIMARY KEY (consumer, message)"

@@ -1,4 +1,4 @@
-# Chapter 11. Receive the same message twice
+# Chapter 15. Idempotency, inboxes and duplicate delivery
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -29,7 +29,7 @@ sequenceDiagram
     E->>E: Apply provider operation key O7
 ```
 
-*Figure 11.1. Client repeats and broker redeliveries have separate records. O7 follows the external action across attempts.*
+*Figure 15.1. Client repeats and broker redeliveries have separate records. O7 follows the external action across attempts.*
 
 ## Walk through the steps
 
@@ -57,6 +57,6 @@ An inbox cannot roll back a provider call or ensure single external billing. Eve
 
 ## Carry the decision forward
 
-Chapter 12 considers a fresh successful reply that arrives after the operation has been cancelled.
+Chapter 17 considers a fresh successful reply that arrives after the operation has been cancelled.
 
-[Previous chapter](10-approve-during-broker-outage.md) · [Book contents](../CONTENTS.md) · [Next chapter](12-late-provider-reply.md)
+[Book contents](../CONTENTS.md) · [Previous · 14. Reliable messaging with the transactional outbox](14-reliable-messaging-with-the-transactional-outbox.md) · [Next · 16. Eventual consistency and distributed workflows](../CONTENTS.md)

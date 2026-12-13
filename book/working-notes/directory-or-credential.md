@@ -1,6 +1,6 @@
-# Chapter 17. Decide whether a credential helps
+# Decide whether a credential helps
 
-**Manuscript draft · Proposed design and exercise**
+**Working material for the edition.**
 
 A contractor requests a seven-day database. Their employer maintains training records, but Maya's company does not want to store the contractor's full certificate. A training assertion can answer one eligibility question while leaving the rest of the request workflow intact.
 
@@ -25,7 +25,7 @@ sequenceDiagram
     B->>D: Show eligible request for human review
 ```
 
-*Figure 17.1. The evidence check supplies an input to policy. It does not create a manager decision.*
+*Figure 1. The evidence check supplies an input to policy. It does not create a manager decision.*
 
 ## Walk through the steps
 
@@ -59,6 +59,6 @@ A credential cannot make an untrusted issuer trustworthy. Someone must maintain 
 
 ## Carry the decision forward
 
-Chapter 18 constructs a presentation that lets the verifier see the training assertion without receiving an exam score.
+Chapter 25 constructs a presentation that lets the verifier see the training assertion without receiving an exam score.
 
-[Previous chapter](16-bounded-agent-capabilities.md) · [Book contents](../CONTENTS.md) · [Next chapter](18-selective-disclosure.md)
+[Edition contents](../CONTENTS.md)

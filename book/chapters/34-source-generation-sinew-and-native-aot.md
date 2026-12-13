@@ -1,4 +1,4 @@
-# Chapter 26. Publish one slice with Native AOT
+# Chapter 34. Source generation, Sinew and Native AOT
 
 **Manuscript draft · Existing Windows x64 lab**
 
@@ -27,7 +27,7 @@ sequenceDiagram
     E->>E: Compare bodies and statuses
 ```
 
-*Figure 26.1. The two publish outputs receive the same contract tests. Response parity is the acceptance criterion.*
+*Figure 34.1. The two publish outputs receive the same contract tests. Response parity is the acceptance criterion.*
 
 ## Walk through the steps
 
@@ -55,6 +55,6 @@ Publication tests compatibility for the executable and paths that were exercised
 
 ## Carry the decision forward
 
-Chapter 27 uses separate process and load measurements to determine whether this compatible AOT build is worth operating.
+Chapter 35 uses separate process and load measurements to determine whether this compatible AOT build is worth operating.
 
-[Previous chapter](25-measure-generated-dispatch.md) · [Book contents](../CONTENTS.md) · [Next chapter](27-jit-aot-comparison.md)
+[Book contents](../CONTENTS.md) · [Previous · 33. Understanding the cost of application architecture](33-understanding-the-cost-of-application-architecture.md) · [Next · 35. Measuring application and workflow performance](35-measuring-application-and-workflow-performance.md)

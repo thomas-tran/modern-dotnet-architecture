@@ -1,4 +1,4 @@
-# Chapter 21. Separate the web and worker hosts
+# Chapter 29. Mapping the reference architecture to Azure
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -29,7 +29,7 @@ sequenceDiagram
     F->>C: Persist scoped inbox and result
 ```
 
-*Figure 21.1. The relay observes the database directly. The worker observes only broker deliveries after publication.*
+*Figure 29.1. The relay observes the database directly. The worker observes only broker deliveries after publication.*
 
 ## Walk through the steps
 
@@ -63,6 +63,6 @@ A split increases operating overhead. Start with a shared worker deployment unle
 
 ## Carry the decision forward
 
-Chapter 22 creates a repeatable environment for this topology and limits which component can act on each resource.
+Chapter 30 creates a repeatable environment for this topology and limits which component can act on each resource.
 
-[Previous chapter](20-evidence-before-fulfilment.md) · [Book contents](../CONTENTS.md) · [Next chapter](22-infrastructure-as-code.md)
+[Book contents](../CONTENTS.md) · [Previous · 28. Building a reproducible local development environment](../CONTENTS.md) · [Next · 30. Infrastructure as code and deployment automation](30-infrastructure-as-code-and-deployment-automation.md)

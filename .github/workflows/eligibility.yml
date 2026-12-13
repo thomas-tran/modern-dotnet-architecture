@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: Check edition against the publication proposal
+        run: python tests/book_outline.py
       - name: Publish JIT build
         run: dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=false -o artifacts/jit
       - name: Publish Native AOT build

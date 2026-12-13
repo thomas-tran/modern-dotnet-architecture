@@ -1,4 +1,4 @@
-# Chapter 22. Deploy with infrastructure as code
+# Chapter 30. Infrastructure as code and deployment automation
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -28,7 +28,7 @@ sequenceDiagram
     A->>B: Tear down and verify removal
 ```
 
-*Figure 22.1. The template establishes resources and access. Runtime identities exercise their specific permissions independently.*
+*Figure 30.1. The template establishes resources and access. Runtime identities exercise their specific permissions independently.*
 
 ## Walk through the steps
 
@@ -56,6 +56,6 @@ Provisioning a sandbox establishes behaviour for the tested region, configuratio
 
 ## Carry the decision forward
 
-Chapter 23 turns a provisioned environment into an operable system by tracing and recovering a single failed request.
+Chapter 31 turns a provisioned environment into an operable system by tracing and recovering a single failed request.
 
-[Previous chapter](21-web-and-worker-hosts.md) · [Book contents](../CONTENTS.md) · [Next chapter](23-diagnose-and-recover-outage.md)
+[Book contents](../CONTENTS.md) · [Previous · 29. Mapping the reference architecture to Azure](29-mapping-the-reference-architecture-to-azure.md) · [Next · 31. Observability, diagnostics and operational recovery](31-observability-diagnostics-and-operational-recovery.md)

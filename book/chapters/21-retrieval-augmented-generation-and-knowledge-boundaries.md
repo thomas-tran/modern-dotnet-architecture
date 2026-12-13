@@ -1,4 +1,4 @@
-# Chapter 15. Retrieve only permitted knowledge
+# Chapter 21. Retrieval-augmented generation and knowledge boundaries
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -28,7 +28,7 @@ sequenceDiagram
     E-->>A: Current answer or clarification
 ```
 
-*Figure 15.1. Permission filtering happens before any passage becomes model context. A separate check governs the authoritative answer.*
+*Figure 21.1. Permission filtering happens before any passage becomes model context. A separate check governs the authoritative answer.*
 
 ## Walk through the steps
 
@@ -56,6 +56,6 @@ Search and application policy evolve at different speeds. Keep index refresh, de
 
 ## Carry the decision forward
 
-Chapter 16 looks at what happens when the model can ask for information through a tool.
+Chapter 23 looks at what happens when the model can ask for information through a tool.
 
-[Previous chapter](14-evaluate-local-model.md) · [Book contents](../CONTENTS.md) · [Next chapter](16-bounded-agent-capabilities.md)
+[Book contents](../CONTENTS.md) · [Previous · 20. Designing structured and deterministic AI integrations](../CONTENTS.md) · [Next · 22. Building an event-driven AI onboarding agent](../CONTENTS.md)

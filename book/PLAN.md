@@ -14,17 +14,17 @@ The book teaches developers to decide where a business rule belongs, which write
 | Reader | Suggested path |
 | --- | --- |
 | Application developer | Parts I–III in order. Use the later parts when adding AI, credentials or cloud hosting. |
-| Architect or reviewer | Start with ownership, dependency direction and workflow design in chapters 2, 4, 7, 9, 10 and 12. |
-| AI or identity practitioner | Read chapters 1, 7 and 8 for the authority model, then Parts IV and V. |
-| Platform engineer | Read chapters 10–12 for failure semantics, then Parts VI and VII. |
+| Architect or reviewer | Start with ownership, dependency direction and workflow design in chapters 2, 4, 7, 11, 14 and 17. |
+| AI or identity practitioner | Read chapters 1, 7 and 10 for the authority model, then Parts IV and V. |
+| Platform engineer | Read chapters 14–17 for failure semantics, then Parts VI and VII. |
 
 ## Reader outcomes and editorial conventions
 
 | Reader starting point | Decision the reader should be able to make | Where the manuscript tests it |
 | --- | --- | --- |
-| Developer comfortable with C#, HTTP and SQL | Place a shared catalogue rule and a feature-specific response in the correct owners. | Chapter 5 asks the reader to add repository access as a second resource. |
+| Developer comfortable with C#, HTTP and SQL | Place a shared catalogue rule and a feature-specific response in the correct owners. | Chapter 6 asks the reader to add repository access as a second resource. |
 | Architect reviewing a greenfield design | Draw source dependencies and protect a concurrent write under a changing reviewer assignment. | Chapter 7 asks the reader to transfer the approval guard to purchasing. |
-| Engineer adding a consumer | Select the transaction, queue and deduplication scope for an independent subscriber. | Chapter 10 makes one subscriber miss an event after a deliberate inbox-key change. |
+| Engineer adding a consumer | Select the transaction, queue and deduplication scope for an independent subscriber. | Chapter 14 makes one subscriber miss an event after a deliberate inbox-key change. |
 | AI or identity specialist | Identify which evidence can support a decision and which actor may commit it. | The reference walkthrough follows stale model output and contractor evidence that expires in flight. |
 
 Use *case* for the durable request, *revision* for reviewable terms, *decision* for the human approval and *operation* for an intended provider effect. Preserve these names and identities across figures, source excerpts and examples. Label proposed ServiceMind behaviour where it first appears. Give a runnable example its prerequisites, command, predicted observation and a way to explain a different result. Captions identify the question the figure answers and the direction of its arrows. Use Australian English in prose and retain exact spellings in code identifiers and quoted responses.
@@ -35,22 +35,13 @@ Use *case* for the durable request, *revision* for reviewable terms, *decision* 
 - **Eight planned parts.** Each opens with a user-visible problem, explains the previous design assumption that changed, and ends with a verified milestone and review questions.
 - **Back matter.** Glossary, bibliography, decision index, version matrix, local setup and cleanup, troubleshooting, and the benchmark reproduction guide.
 
-The [annotated contents](CONTENTS.md) define each chapter's teaching question, diagram and exercise. The [delivery roadmap](../ROADMAP.md) records implementation status. Target roughly 2,500–4,500 words for a substantial concept chapter and 1,500–2,500 for a short lab. Adjust length to the decisions and code the reader needs to understand.
+The [annotated contents](CONTENTS.md) define each chapter's teaching question, diagram and exercise. The [delivery roadmap](../ROADMAP.md) records implementation status. Use the chapter-type targets in the proposal.
 
-## Edition structure and migration
+## Edition structure
 
-| Proposed part | Editorial sequence | Material in the present manuscript |
-| --- | --- | --- |
-| I · Foundations | The architecture behind a simple request · Understanding the forces that shape software architecture · Introducing ServiceMind, our reference application · Choosing an architecture for a greenfield .NET application | Introduction and chapters 1–4 |
-| II · Business capabilities | Layered organisation, vertical slices, Clean Architecture, modular boundaries, a Sinew feature, concurrent approval | Chapters 2 and 4–8. Develop the first two exemplary chapters here. |
-| III · Events | Commands and facts, versioned contracts, asynchronous communication, transactional outbox, inbox, eventual consistency, compensation | Chapters 9–12, 23 and 29. Develop the third exemplary chapter here. |
-| IV · Intelligent applications | Where inference belongs, small local models, structured output, permitted retrieval, event-driven onboarding, governed agent tools | Chapters 13–16, 28 and 30 |
-| V · Digital trust | Authority boundaries, selective disclosure, contractor verification, evidence expiry in flight | Chapters 6, 7 and 17–20 |
-| VI · Operating the application | Local containers, Azure mapping, infrastructure as code, diagnosis and recovery, production qualification | Chapters 3 and 21–24 |
-| VII · Performance | Cost of dispatch, Native AOT, measuring completion, scaling consumers and inference | Chapters 25–32. Move harness instructions and raw data to appendices. |
-| VIII · Applying the design | Evolving the monolith, extraction criteria, a second domain, lessons from the two onboarding journeys | New synthesis using the earlier experiments. Transfer exercise follows a purchase approval through delivery. |
+Use the eight parts and forty chapter titles in the [proposal](PROPOSAL.md) and [edition contents](CONTENTS.md). Chapter 5 opens Part II with layered architecture. Chapter 6 develops vertical slices. Chapter 14 houses the exemplar on turning an approval into reliable event-driven processing. The contents identify the existing drafts and the chapters that still need a manuscript.
 
-The present 32 chapter paths remain the working references. The table describes the proposed edition and allows consolidation after reader trials. Plan for roughly 90,000–120,000 words, with room for short labs. Expand a chapter when a reader needs another example, decision or failure trace. Keep manuscript identifiers stable until cross-references and edition navigation can move together.
+Apply the proposal’s word ranges by chapter type and its overall target of 90,000–120,000 words. Use its recurring cast, editorial callouts, decision records, diagram conventions and publication quality gates. Part IV expands the initial database request into the five-task AI onboarding journey. Part VIII applies the design to a second domain.
 
 ## Editorial method
 
@@ -60,7 +51,7 @@ Use short “Inside Sinew” sections where generated dispatch, access declarati
 
 ## Manuscript before implementation
 
-1. **Draft the book map.** Establish the promise, scope, running scenario, chapter order and prerequisites. Keep the outline open to changes discovered in the examples.
+1. **Draft the book map.** Establish the promise, scope, running scenario, chapter order and prerequisites. Record discoveries against the relevant chapter in the edition contents.
 2. **Draft the next chapter.** Write the problem, core concepts, alternatives and consequences. Draw the initial dependency, transaction or state diagram. Include a predicted failure and an observable outcome in plain language. Mark proposed code and predicted results.
 3. **Review the design.** Check that every concept earns a place, the exercise tests the stated guarantee, and the owning module is clear. If two business outcomes could both be valid, state the policy the book chooses and what would make a team choose differently.
 4. **Implement the chapter slice.** Treat the drafted outcome as an acceptance test. Build the smallest runnable version, including the documented failure path. Record decisions when implementation evidence changes the manuscript.
@@ -93,8 +84,8 @@ Publish the manuscript source alongside the reference application. Prepare a lin
 
 ## Manuscript status and technical review
 
-All 32 working chapters have drafts. Chapters 5, 7 and 10 are the first substantial editorial revisions. Read them in order for a worked sequence covering feature ownership, the approval rule and its asynchronous consequences. The local eligibility executable supports the first experiment. Chapter 7 runs a standalone C# policy table. Chapter 10 uses SQLite to model rollback and consumer-scoped deduplication. The full ServiceMind storage and broker integration is a subsequent milestone. Read the [reference design](REFERENCE-ARCHITECTURE.md) alongside the [exemplar review guide](EXEMPLAR-REVIEW.md).
+The contents track the manuscript for all forty chapters. Chapters 6, 7 and 14 are the first substantial editorial revisions. Read them in order for a worked sequence covering feature ownership, the approval rule and its asynchronous consequences. The local eligibility executable supports the first experiment. Chapter 7 runs a standalone C# policy table. Chapter 14 uses SQLite to model rollback and consumer-scoped deduplication. The full ServiceMind storage and broker integration is a subsequent milestone. Read the [reference design](REFERENCE-ARCHITECTURE.md) alongside the [exemplar review guide](EXEMPLAR-REVIEW.md).
 
-1. [Understanding vertical slice architecture](chapters/05-submit-request.md)
-2. [Combining vertical slices with Clean Architecture](chapters/07-approval-policy.md)
-3. [From a business decision to reliable event-driven processing](chapters/10-approve-during-broker-outage.md)
+1. [Understanding Vertical Slice Architecture](chapters/06-understanding-vertical-slice-architecture.md)
+2. [Combining vertical slices with Clean Architecture](chapters/07-combining-vertical-slices-with-clean-architecture.md)
+3. [Reliable messaging with the transactional outbox](chapters/14-reliable-messaging-with-the-transactional-outbox.md)

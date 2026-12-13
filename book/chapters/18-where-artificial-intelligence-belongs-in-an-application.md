@@ -1,4 +1,4 @@
-# Chapter 13. Establish a baseline
+# Chapter 18. Where artificial intelligence belongs in an application
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -25,7 +25,7 @@ sequenceDiagram
     B->>D: Suggest service and request duration
 ```
 
-*Figure 13.1. The analyser can resolve one field and abstain on another. Review receives the partial proposal with the missing fact.*
+*Figure 18.1. The analyser can resolve one field and abstain on another. Review receives the partial proposal with the missing fact.*
 
 ## Walk through the steps
 
@@ -60,6 +60,6 @@ A simple fixture is intentionally narrow and fast. It can achieve high scores on
 
 ## Carry the decision forward
 
-Chapter 14 replaces the analyser adapter while keeping the output contract and dataset.
+Chapter 19 replaces the analyser adapter while keeping the output contract and dataset.
 
-[Previous chapter](12-late-provider-reply.md) · [Book contents](../CONTENTS.md) · [Next chapter](14-evaluate-local-model.md)
+[Book contents](../CONTENTS.md) · [Previous · 17. Sagas, compensation and long-running processes](17-sagas-compensation-and-long-running-processes.md) · [Next · 19. Running small language models locally](19-running-small-language-models-locally.md)

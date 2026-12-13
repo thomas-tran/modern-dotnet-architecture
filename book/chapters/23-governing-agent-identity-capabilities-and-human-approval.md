@@ -1,4 +1,4 @@
-# Chapter 16. Give an agent a narrow capability
+# Chapter 23. Governing agent identity, capabilities and human approval
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -27,7 +27,7 @@ sequenceDiagram
     C-->>A: Denied approval
 ```
 
-*Figure 16.1. The adapter keeps the actor fixed. The read tool receives a limited view, and approval stops at the application boundary.*
+*Figure 23.1. The adapter keeps the actor fixed. The read tool receives a limited view, and approval stops at the application boundary.*
 
 ## Walk through the steps
 
@@ -57,4 +57,4 @@ A short-lived capability reduces exposure if an integration is compromised. Expi
 
 Part V introduces external evidence while keeping the same checks for authority and resource scope.
 
-[Previous chapter](15-permitted-retrieval.md) · [Book contents](../CONTENTS.md) · [Next chapter](17-directory-or-credential.md)
+[Book contents](../CONTENTS.md) · [Previous · 22. Building an event-driven AI onboarding agent](../CONTENTS.md) · [Next · 24. Designing identity and authorisation boundaries](24-designing-identity-and-authorisation-boundaries.md)

@@ -84,7 +84,7 @@ A single status called **Successful** hides the difference between three useful 
 
 These are different business records even if they eventually live on one screen. You can model them in one application and one database at first. Separate concerns here because they change for different reasons. A prompt revision can affect how the assistant reads the ticket. A policy change can affect who reviews it. A provider outage can affect whether it becomes available. Keeping the reasons distinct makes the application easier to explain and recover.
 
-Consider an edit while Priya has the review open. Maya changes the duration from seven to three days. Both fit the resource policy. The manager saw seven. The sound response is to record the new terms as another revision and require a decision on that revision. It may look conservative for a shorter duration, but it creates a single rule readers can test even after the application supports more material changes. [Chapter 8 draft](08-approval-revisions.md)
+Consider an edit while Priya has the review open. Maya changes the duration from seven to three days. Both fit the resource policy. The manager saw seven. The sound response is to record the new terms as another revision and require a decision on that revision. It may look conservative for a shorter duration, but it creates a single rule readers can test even after the application supports more material changes. [Chapter 10 draft](10-modelling-business-rules-approvals-and-concurrency.md)
 
 ## Start with the smallest feature that exposes the rule
 
@@ -160,4 +160,4 @@ The answers may differ between a low-risk request and a privileged action. Prese
 
 Chapter 2 takes the same request into a design review. What should still work when the broker is offline, and which information must remain private when someone shares a ticket link?
 
-[Introduction](../INTRODUCTION.md) · [Book contents](../CONTENTS.md) · [Next chapter](02-understanding-the-forces-that-shape-software-architecture.md)
+[Book contents](../CONTENTS.md) · [Next · 2. Understanding the forces that shape software architecture](02-understanding-the-forces-that-shape-software-architecture.md)

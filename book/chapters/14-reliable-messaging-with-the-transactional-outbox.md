@@ -1,4 +1,4 @@
-# Chapter 10. From a business decision to reliable event-driven processing
+# Chapter 14. Reliable messaging with the transactional outbox
 
 At 09:12 Priya approves revision 2 of Maya’s request. The three-day database is within policy. Maya refreshes the page. It says **Approved · awaiting fulfilment**. Her activity timeline still ends with yesterday’s edit. The platform operator sees an empty provisioning queue.
 
@@ -40,7 +40,7 @@ flowchart TB
     T --> V[Timeline inbox and activity]
 ```
 
-*Figure 10.1. The command has one logical recipient. A copy of the approval fact reaches each bound event queue. Two worker instances on the same queue share its work. Two subscribers with separate queues can each process the whole sequence of approvals.*
+*Figure 14.1. The command has one logical recipient. A copy of the approval fact reaches each bound event queue. Two worker instances on the same queue share its work. Two subscribers with separate queues can each process the whole sequence of approvals.*
 
 The timeline is a **projection**, a view built for a particular read. A new event subscriber needs a bootstrap strategy. Creating a queue tomorrow allows it to receive future events after binding; it does not reconstruct yesterday’s approvals. For an authoritative timeline backfill, take a consistent snapshot of decision history and arrange a handoff that captures concurrent changes. An overlap is manageable with stable decision identities and idempotent writes. A gap produces a history that looks plausible while silently missing cases. The Azure Architecture Center distinguishes publish-subscribe delivery from a retained event stream and explains how each affects later consumers. [Event-driven architecture style](https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/event-driven)
 
@@ -71,7 +71,7 @@ sequenceDiagram
     F-->>B: Acknowledge delivery
 ```
 
-*Figure 10.2. The approval can succeed while the broker is offline. If an exception occurs before the PostgreSQL commit, the decision and both outgoing records roll back. Broker acceptance, consumer commit and provider success are three later observations.*
+*Figure 14.2. The approval can succeed while the broker is offline. If an exception occurs before the PostgreSQL commit, the decision and both outgoing records roll back. Broker acceptance, consumer commit and provider success are three later observations.*
 
 1. **Establish authority.** Resolve the tenant, reviewer and current assignment. Apply the resource policy and guard the pending revision at the write, as in Chapter 7. A stale browser gets a conflict before it can create outgoing work.
 2. **Allocate identities.** D4 identifies the human decision. O7 identifies the desired allocation. M9 identifies one command envelope, and E9 identifies the approval event envelope. A retry of the same delivery keeps its message ID. Both messages cite the request and approved revision. Correlation lets the operator find related records; it supplies no uniqueness guarantee.
@@ -173,7 +173,7 @@ Try a controlled change. Give the inbox a primary key on message alone and rerun
 
 The last row is where “exactly once” becomes a dangerous shortcut. A transaction in the consumer’s database cannot roll back a database created by a remote provider. Pass the stable operation key when the provider supports idempotent creation. If its acknowledgement times out, query by that key or a durable external reference. If the provider supports neither, put the job into an explicit uncertain state for an operator. Retrying until a call succeeds can leave several billable resources behind.
 
-Cancellation introduces a different failure. A provider reply can be genuine, timely from the provider’s point of view and unwanted by the time it arrives. Record the outcome against O7 and check the current case before marking it ready. If cancellation has already won, stage a release for the specific returned resource. Giving that cleanup its own stable identity allows a repeated late reply to converge on the same release. Chapter 12 develops the state machine for this case.
+Cancellation introduces a different failure. A provider reply can be genuine, timely from the provider’s point of view and unwanted by the time it arrives. Record the outcome against O7 and check the current case before marking it ready. If cancellation has already won, stage a release for the specific returned resource. Giving that cleanup its own stable identity allows a repeated late reply to converge on the same release. Chapter 17 develops the state machine for this case.
 
 ## Rehearse the local broker exercise
 
@@ -195,4 +195,4 @@ Return to Maya at 09:12. The approval row answers who acted. The outbox answers 
 
 [Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Reproduce the exemplar exercises](../EXEMPLAR-REVIEW.md)
 
-[Previous chapter](09-commands-and-facts.md) · [Book contents](../CONTENTS.md) · [Next chapter](11-duplicate-deliveries.md)
+[Book contents](../CONTENTS.md) · [Previous · 13. Moving from synchronous calls to asynchronous messaging](../CONTENTS.md) · [Next · 15. Idempotency, inboxes and duplicate delivery](15-idempotency-inboxes-and-duplicate-delivery.md)

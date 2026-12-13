@@ -6,9 +6,11 @@ Follow a seven-day development database request through ServiceMind, the referen
 
 ## Start here
 
+[Read the publication proposal](book/PROPOSAL.md) · [Browse the 40-chapter edition](book/CONTENTS.md)
+
 - [Read the introduction](book/INTRODUCTION.md) and [Chapter 1](book/chapters/01-the-architecture-behind-a-simple-request.md)
 
-- Read the three exemplary chapters on [vertical slices](book/chapters/05-submit-request.md), [Clean Architecture and approval](book/chapters/07-approval-policy.md) and [reliable event-driven processing](book/chapters/10-approve-during-broker-outage.md).
+- Read the three exemplary chapters on [vertical slices](book/chapters/06-understanding-vertical-slice-architecture.md), [Clean Architecture and approval](book/chapters/07-combining-vertical-slices-with-clean-architecture.md) and [reliable event-driven processing](book/chapters/14-reliable-messaging-with-the-transactional-outbox.md).
 - [Run the onboarding eligibility lab](guide/01-onboarding-eligibility.md)
 - [Read the publication plan](book/PLAN.md) and [annotated contents](book/CONTENTS.md)
 - [Read the book proposal](PLAN.md) and the [ServiceMind reference architecture](book/REFERENCE-ARCHITECTURE.md)

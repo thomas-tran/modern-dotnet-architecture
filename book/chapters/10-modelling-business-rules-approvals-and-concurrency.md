@@ -1,4 +1,4 @@
-# Chapter 8. Approve the revision you reviewed
+# Chapter 10. Modelling business rules, approvals and concurrency
 
 **Draft · Proposed design and acceptance criteria**
 
@@ -48,7 +48,7 @@ sequenceDiagram
     A-->>M: 409, refresh the review
 ```
 
-*Figure 8.1. The edit commits first. An approval tied to revision 1 cannot change the pending revision 2. Refreshing the review shows the three-day terms before another decision.*
+*Figure 10.1. The edit commits first. An approval tied to revision 1 cannot change the pending revision 2. Refreshing the review shows the three-day terms before another decision.*
 
 ## Put the check where the write happens
 
@@ -66,7 +66,7 @@ Proposed write flow
   Commit
 ```
 
-Callers can retry after refreshing the review. A repeat of an already applied command must not append a second decision. This chapter can return a conflict on that repeat. A later lab adds request receipts so an authorised retry can recover the original response. When approval starts asynchronous work in chapter 10, stage the fulfilment command in the same approval transaction.
+Callers can retry after refreshing the review. A repeat of an already applied command must not append a second decision. This chapter can return a conflict on that repeat. A later lab adds request receipts so an authorised retry can recover the original response. When approval starts asynchronous work in chapter 14, stage the fulfilment command in the same approval transaction.
 
 ## Walk through the race
 
@@ -95,4 +95,4 @@ The current [onboarding eligibility lab](../../guide/01-onboarding-eligibility.m
 
 When you next review a pricing change or permission request, identify the terms the reviewer saw. Could the application approve newer terms while the page still shows the old ones?
 
-[Previous chapter](07-approval-policy.md) · [Book contents](../CONTENTS.md) · [Next chapter](09-commands-and-facts.md)
+[Book contents](../CONTENTS.md) · [Previous · 9. Building the first complete feature with Sinew](../CONTENTS.md) · [Next · 11. Thinking in commands, queries and events](11-thinking-in-commands-queries-and-events.md)

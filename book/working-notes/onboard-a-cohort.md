@@ -1,6 +1,6 @@
-# Chapter 28. Onboard a cohort
+# Onboard a cohort
 
-**Manuscript draft · Proposed design and exercise**
+**Working material for the edition.**
 
 A graduate hiring programme starts on Monday. Thousands of submitted forms can succeed quickly while none of the required follow-up tasks are delivered. Measuring intake alone would miss the unfinished work.
 
@@ -27,7 +27,7 @@ sequenceDiagram
     A->>E: Compare expected and completed cases
 ```
 
-*Figure 28.1. A case completes only after its required operations are accounted for.*
+*Figure 1. A case completes only after its required operations are accounted for.*
 
 ## Walk through the steps
 
@@ -55,6 +55,6 @@ Deterministic analysis and a simulator keep results repeatable. They omit real m
 
 ## Carry the decision forward
 
-Chapter 29 tests whether adding consumers makes progress faster while preserving ownership and order.
+Chapter 36 tests whether adding consumers makes progress faster while preserving ownership and order.
 
-[Previous chapter](27-jit-aot-comparison.md) · [Book contents](../CONTENTS.md) · [Next chapter](29-scale-consumers.md)
+[Edition contents](../CONTENTS.md)

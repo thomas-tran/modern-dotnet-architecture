@@ -1,4 +1,4 @@
-# Chapter 23. Diagnose and recover an outage
+# Chapter 31. Observability, diagnostics and operational recovery
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -29,7 +29,7 @@ sequenceDiagram
     D-->>B: Record recovered outcome
 ```
 
-*Figure 23.1. The operator starts with the request's pending obligation and follows it to the failed boundary before reissuing work.*
+*Figure 31.1. The operator starts with the request's pending obligation and follows it to the failed boundary before reissuing work.*
 
 ## Walk through the steps
 
@@ -57,6 +57,6 @@ Retries can amplify an outage. An operator replay should have an auditable decis
 
 ## Carry the decision forward
 
-Chapter 24 uses these observations to organise service objectives, cost and ownership decisions.
+Chapter 32 uses these observations to organise service objectives, cost and ownership decisions.
 
-[Previous chapter](22-infrastructure-as-code.md) · [Book contents](../CONTENTS.md) · [Next chapter](24-cloud-cost-and-boundaries.md)
+[Book contents](../CONTENTS.md) · [Previous · 30. Infrastructure as code and deployment automation](30-infrastructure-as-code-and-deployment-automation.md) · [Next · 32. Reliability, security and production readiness](32-reliability-security-and-production-readiness.md)

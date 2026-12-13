@@ -4,7 +4,7 @@
 
 When ServiceMind tells Priya that she approved Maya’s database, Requests has committed a decision about specific terms and recorded the work owed. Maya can read that decision while the broker is offline. She can use the resource only after the provider has returned an identifiable allocation and Requests has accepted that outcome against the current case.
 
-This is the target design for the first edition. The executable companion currently demonstrates the eligibility slice. Follow the walkthroughs in [Chapter 5](chapters/05-submit-request.md), [Chapter 7](chapters/07-approval-policy.md) and [Chapter 10](chapters/10-approve-during-broker-outage.md) to see which boundaries can already be exercised locally.
+This is the target design for the first edition. The executable companion currently demonstrates the eligibility slice. Follow the walkthroughs in [Chapter 6](chapters/06-understanding-vertical-slice-architecture.md), [Chapter 7](chapters/07-combining-vertical-slices-with-clean-architecture.md) and [Chapter 14](chapters/14-reliable-messaging-with-the-transactional-outbox.md) to see which boundaries can already be exercised locally.
 
 ## Module and trust boundaries
 

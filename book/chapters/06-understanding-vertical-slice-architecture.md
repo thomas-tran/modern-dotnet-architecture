@@ -1,4 +1,4 @@
-# Chapter 5. Understanding vertical slice architecture
+# Chapter 6. Understanding Vertical Slice Architecture
 
 Maya closes her laptop just after clicking Submit. When she returns, she expects to find her request for a development database. Yesterday the service desk could answer a narrower question. Given a catalogue line and a reviewer, it could say whether seven days fell within policy. A successful answer left nothing for Maya to find tomorrow.
 
@@ -38,7 +38,7 @@ flowchart TB
     H --> G[Generated module registration]
 ```
 
-*Figure 5.1. The host wires the running feature. The endpoint constructs the query and sets the caller. The dotted arrow denotes generated dispatch. The handler calls the rule that computes the answer.*
+*Figure 6.1. The host wires the running feature. The endpoint constructs the query and sets the caller. The dotted arrow denotes generated dispatch. The handler calls the rule that computes the answer.*
 
 ## Read the smallest complete slice
 
@@ -77,7 +77,7 @@ sequenceDiagram
     E-->>P: HTTP 200, outside-policy
 ```
 
-*Figure 5.2. A successful invocation can report an ineligible duration. If the caller fails the access check, execution stops before EligibilityHandler.*
+*Figure 6.2. A successful invocation can report an ineligible duration. If the caller fails the access check, execution stops before EligibilityHandler.*
 
 ### Walk the live path
 
@@ -132,7 +132,7 @@ sequenceDiagram
     H-->>M: Same case identity via endpoint
 ```
 
-*Figure 5.3. The proposed submission handler owns case creation. A receipt saved with the case lets Maya recover the original identity if the response disappears.*
+*Figure 6.3. The proposed submission handler owns case creation. A receipt saved with the case lets Maya recover the original identity if the response disappears.*
 
 ### Walk the durable design on paper
 
@@ -140,7 +140,7 @@ sequenceDiagram
 2. **Decide whether this is a repeat.** Compare a fingerprint of the validated input with any stored receipt. Reusing a key with different terms is a conflict. Define the fingerprint over a stable representation so harmless JSON whitespace changes preserve the result.
 3. **Claim the key and write the case.** Use one transaction and a unique scoped key. Two concurrent first attempts can both see an empty lookup. The database constraint decides which attempt may create the case. Make the loser wait for the outcome or retry the lookup after rollback. An application-level dictionary loses this property on restart and across replicas.
 4. **Return the location after commit.** A database exception before commit should leave neither case nor receipt. A connection loss while acknowledging commit creates uncertainty at the client. On retry, a matching durable receipt resolves that uncertainty. Specify how long the server retains receipts in the API contract.
-5. **Read what Maya submitted.** At the location, verify the current caller may read the case before projecting it. A receipt and a predictable location convey no permission to another user. Chapter 6 develops the filtered read.
+5. **Read what Maya submitted.** At the location, verify the current caller may read the case before projecting it. A receipt and a predictable location convey no permission to another user. Chapter 24 develops the filtered read.
 6. **Introduce terms as a later change.** Analysis can return a candidate once the ticket exists. Requests associates it with the input version it analysed. If Maya has since edited the ticket, preserve the old suggestion for diagnosis and request a fresh interpretation. The manager sees only accepted terms tied to a reviewable revision.
 
 ### Compare two ways to lay out the change
@@ -163,7 +163,7 @@ A useful code review starts by naming a change and tracing its consequences. Add
 
 ### Decide when analysis becomes a separate operation
 
-Maya has a case number. Now suppose the local model takes forty seconds to interpret the ticket. Holding the submission transaction open during inference gives a slow and uncertain dependency control over a simple database write. The employee could close the browser while storage is still waiting for a suggestion. There is a smaller contract available. Commit the case with its current input version and acknowledge receipt. If automated analysis is part of the service promise, record that obligation in the same commit using the outbox technique in Chapter 10. The analysis worker can then retry independently.
+Maya has a case number. Now suppose the local model takes forty seconds to interpret the ticket. Holding the submission transaction open during inference gives a slow and uncertain dependency control over a simple database write. The employee could close the browser while storage is still waiting for a suggestion. There is a smaller contract available. Commit the case with its current input version and acknowledge receipt. If automated analysis is part of the service promise, record that obligation in the same commit using the outbox technique in Chapter 14. The analysis worker can then retry independently.
 
 When it finishes, return the candidate terms together with the version of the text used for inference. Imagine an answer for input version 1 arriving after Maya has supplied explicit dates in version 2. Requests can preserve the candidate for diagnosis and decline to open a revision from stale input. A useful acceptance test delivers those results in reverse order and inspects the actual terms on the review screen. If the older suggestion changes what Priya can approve, the boundary between analysis and acceptance still needs work.
 
@@ -179,4 +179,4 @@ The next time a feature feels too large, start with the promise the caller can o
 
 [Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Reproduce the exemplar exercises](../EXEMPLAR-REVIEW.md)
 
-[Previous chapter](04-choosing-an-architecture-for-a-greenfield-dotnet-application.md) · [Book contents](../CONTENTS.md) · [Next chapter](06-tenant-safe-reads.md)
+[Book contents](../CONTENTS.md) · [Previous · 5. Rethinking traditional layered architecture](../CONTENTS.md) · [Next · 7. Combining vertical slices with Clean Architecture](07-combining-vertical-slices-with-clean-architecture.md)

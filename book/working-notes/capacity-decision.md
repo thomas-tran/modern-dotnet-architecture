@@ -1,6 +1,6 @@
-# Chapter 32. Turn results into a capacity decision
+# Turn results into a capacity decision
 
-**Manuscript draft · Proposed design and exercise**
+**Working material for the edition.**
 
 The team can handle its planned onboarding cohort in the sandbox. It now needs to choose a deployment shape for the next training programme. The decision must account for burst size, tolerated waiting, worker privileges and the operating burden of another service.
 
@@ -27,7 +27,7 @@ sequenceDiagram
     E-->>A: Communicate expected service behaviour
 ```
 
-*Figure 32.1. The operating decision combines a business objective with measured limits, an owner and a review trigger.*
+*Figure 1. The operating decision combines a business objective with measured limits, an owner and a review trigger.*
 
 ## Walk through the steps
 
@@ -65,4 +65,4 @@ Capacity estimates expire as workload, providers and runtime change. Keep versio
 
 Return to the opening ticket. You can now explain whose decision ServiceMind records, what work it owes after a crash, how it verifies a provider outcome and what evidence supports its deployment.
 
-[Previous chapter](31-failure-injection-under-load.md) · [Book contents](../CONTENTS.md)
+[Edition contents](../CONTENTS.md)

@@ -28,7 +28,7 @@ The third part gives an approval a durable consequence. We draw the transaction,
 
 Parts IV and V bring in local AI and external training credentials. We compare a deterministic rules baseline and small models against the same examples. An optional contractor exercise uses SD-JWT to disclose selected training claims. The application still has to associate those claims with the signed-in contractor and evaluate the request using its own rules.
 
-Parts VI and VII run the workflow on Azure and investigate performance. Workload tests measure recovery and completed operations. A controlled JIT and Native AOT comparison measures a much smaller API. The two experiments answer different questions. See the [annotated contents](CONTENTS.md) for the full sequence.
+Parts VI and VII run the workflow on Azure and investigate performance. Workload tests measure recovery and completed operations. A controlled JIT and Native AOT comparison measures a much smaller API. The two experiments answer different questions. Part VIII revisits the deployment decision and transfers the design to another domain. See the [annotated contents](CONTENTS.md) for the full sequence.
 
 ## Choose a path through the book
 

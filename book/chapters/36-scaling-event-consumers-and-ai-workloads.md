@@ -1,4 +1,4 @@
-# Chapter 29. Scale consumers safely
+# Chapter 36. Scaling event consumers and AI workloads
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -28,7 +28,7 @@ sequenceDiagram
     D-->>E: Count one result for each logical action
 ```
 
-*Figure 29.1. Work for different request IDs can run concurrently. The inbox and state checks still protect repeated work.*
+*Figure 36.1. Work for different request IDs can run concurrently. The inbox and state checks still protect repeated work.*
 
 ## Walk through the steps
 
@@ -56,6 +56,6 @@ Workers compete for database connections and external limits. Horizontal scale i
 
 ## Carry the decision forward
 
-Chapter 30 accounts for inference as another constrained resource.
+the working note “Measure the cost of AI assistance” accounts for inference as another constrained resource.
 
-[Previous chapter](28-onboard-a-cohort.md) · [Book contents](../CONTENTS.md) · [Next chapter](30-cost-of-ai-assistance.md)
+[Book contents](../CONTENTS.md) · [Previous · 35. Measuring application and workflow performance](35-measuring-application-and-workflow-performance.md) · [Next · 37. Evolving the modular monolith](../CONTENTS.md)

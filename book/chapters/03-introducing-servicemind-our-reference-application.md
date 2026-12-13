@@ -131,4 +131,4 @@ The deliberate limitation is the synthetic identity adapter. Keep the app on loo
 
 Chapter 4 uses the local application as the starting point for choosing where those capabilities should run and when to split a worker.
 
-[Previous chapter](02-understanding-the-forces-that-shape-software-architecture.md) · [Book contents](../CONTENTS.md) · [Next chapter](04-choosing-an-architecture-for-a-greenfield-dotnet-application.md)
+[Book contents](../CONTENTS.md) · [Previous · 2. Understanding the forces that shape software architecture](02-understanding-the-forces-that-shape-software-architecture.md) · [Next · 4. Choosing an architecture for a greenfield .NET application](04-choosing-an-architecture-for-a-greenfield-dotnet-application.md)

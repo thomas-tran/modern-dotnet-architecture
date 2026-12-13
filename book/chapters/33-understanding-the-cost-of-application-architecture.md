@@ -1,4 +1,4 @@
-# Chapter 25. Measure generated dispatch
+# Chapter 33. Understanding the cost of application architecture
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -27,7 +27,7 @@ sequenceDiagram
     A->>A: Report time and allocations
 ```
 
-*Figure 25.1. Both paths reach the same rule. Scope preparation stays explicit and the timing boundary remains small.*
+*Figure 33.1. Both paths reach the same rule. Scope preparation stays explicit and the timing boundary remains small.*
 
 ## Walk through the steps
 
@@ -61,6 +61,6 @@ A microbenchmark describes a particular workload and runtime. It cannot establis
 
 ## Carry the decision forward
 
-Chapter 26 checks whether the same feature can be published to native code.
+Chapter 34 checks whether the same feature can be published to native code.
 
-[Previous chapter](24-cloud-cost-and-boundaries.md) · [Book contents](../CONTENTS.md) · [Next chapter](26-native-aot-eligibility.md)
+[Book contents](../CONTENTS.md) · [Previous · 32. Reliability, security and production readiness](32-reliability-security-and-production-readiness.md) · [Next · 34. Source generation, Sinew and Native AOT](34-source-generation-sinew-and-native-aot.md)

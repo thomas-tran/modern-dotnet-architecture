@@ -1,4 +1,4 @@
-# Chapter 19. Bind evidence to the right request
+# Chapter 26. Verifying contractor credentials
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -27,7 +27,7 @@ sequenceDiagram
     B->>C: Consume challenge and record evidence atomically
 ```
 
-*Figure 19.1. Protocol verification comes before a conditional local write. The write consumes the challenge and records only the needed outcome.*
+*Figure 26.1. Protocol verification comes before a conditional local write. The write consumes the challenge and records only the needed outcome.*
 
 ## Walk through the steps
 
@@ -55,6 +55,6 @@ A proof of possession shows control of a key under the specified conditions. Acc
 
 ## Carry the decision forward
 
-Chapter 20 checks what happens when this evidence is older than the decision it supported.
+Chapter 27 checks what happens when this evidence is older than the decision it supported.
 
-[Previous chapter](18-selective-disclosure.md) · [Book contents](../CONTENTS.md) · [Next chapter](20-evidence-before-fulfilment.md)
+[Book contents](../CONTENTS.md) · [Previous · 25. Understanding selective disclosure with SD-JWT](25-understanding-selective-disclosure-with-sd-jwt.md) · [Next · 27. Integrating verifiable evidence into business workflows](27-integrating-verifiable-evidence-into-business-workflows.md)

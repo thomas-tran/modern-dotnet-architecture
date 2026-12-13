@@ -1,4 +1,4 @@
-# Chapter 12. Recover a late provider reply
+# Chapter 17. Sagas, compensation and long-running processes
 
 **Manuscript draft · Proposed design and exercise**
 
@@ -28,7 +28,7 @@ sequenceDiagram
     D-->>C: Confirm cleanup
 ```
 
-*Figure 12.1. A valid success for a cancelled operation creates targeted cleanup and leaves the request cancelled.*
+*Figure 17.1. A valid success for a cancelled operation creates targeted cleanup and leaves the request cancelled.*
 
 ## Walk through the steps
 
@@ -65,4 +65,4 @@ A timeout should not be the sole basis for deleting a resource. When provider st
 
 Part IV adds language assistance while preserving the same rules about authority and work owed.
 
-[Previous chapter](11-duplicate-deliveries.md) · [Book contents](../CONTENTS.md) · [Next chapter](13-rules-baseline.md)
+[Book contents](../CONTENTS.md) · [Previous · 16. Eventual consistency and distributed workflows](../CONTENTS.md) · [Next · 18. Where artificial intelligence belongs in an application](18-where-artificial-intelligence-belongs-in-an-application.md)
