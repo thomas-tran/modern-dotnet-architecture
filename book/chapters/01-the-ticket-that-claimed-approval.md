@@ -46,6 +46,32 @@ The reviewer’s request crosses a different boundary. Authentication answers wh
 
 Finally, the provider reports what it did. A successful provider response can answer whether a specific operation succeeded. The application still checks that the outcome belongs to the current request and whether it is still wanted. A provider can finish after the employee cancels. Later we will give that case its own sequence and test.
 
+## Follow the claim and the decision
+
+```mermaid
+sequenceDiagram
+    participant E as Employee
+    participant A as Analysis
+    participant R as Requests
+    participant M as Manager
+    participant F as Fulfilment
+    E->>R: Submit a ticket claiming approval
+    R->>A: Ask for a catalogue proposal
+    A-->>R: Development database, seven days
+    R-->>E: Awaiting manager approval
+    M->>R: Review and approve revision 1
+    R->>R: Commit decision and pending work
+    R-->>F: Deliver the approved operation
+    F-->>R: Report the outcome
+```
+
+*Figure 1.2. A proposed execution. ServiceMind receives the claim and shows the pending state. Only the separate manager action creates work that Fulfilment may execute. The local eligibility exercise below covers the caller checks and advisory rule.*
+
+1. **Capture the ticket.** Save what the employee wrote. The assistant extracts the catalogue item and duration.
+2. **Check the proposal.** Evaluate its shape and eligibility. Keep the request waiting for an authorised decision.
+3. **Record the decision.** Review the actual terms. If the decision is authorised and current, commit approval and the work owed.
+4. **Track fulfilment.** Follow the operation until a provider result is known. Preserve pending or failed status independently of approval.
+
 ## Keep the proposal, decision and outcome visible
 
 A single status called **Successful** hides the difference between three useful facts. It could mean the model extracted the right duration, the manager accepted the terms or the provider allocated the database. A person reading the support queue needs more detail.
@@ -109,4 +135,6 @@ Consider a new request. “Give my teammate access to the build system. Security
 
 The answers may differ between a low-risk request and a privileged action. Preserve the distinction between what the assistant inferred, what the application permitted and what a provider actually did. You can then give each boundary an observable result and a failure test.
 
-Chapter 2 follows the eligibility request from the browser through the generated dispatch route and into the duration rule. For now, [run the companion lab](../../guide/01-onboarding-eligibility.md) or return to the [book contents](../CONTENTS.md).
+[Chapter 2](02-run-servicemind-on-a-laptop.md) follows the eligibility request from the browser through the generated dispatch route and into the duration rule. For now, [run the companion lab](../../guide/01-onboarding-eligibility.md) or return to the [book contents](../CONTENTS.md).
+
+[Introduction](../INTRODUCTION.md) · [Book contents](../CONTENTS.md) · [Next chapter](02-run-servicemind-on-a-laptop.md)

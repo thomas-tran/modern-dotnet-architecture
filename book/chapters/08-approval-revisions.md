@@ -68,6 +68,14 @@ Proposed write flow
 
 Callers can retry after refreshing the review. A repeat of an already applied command must not append a second decision. This chapter can return a conflict on that repeat. A later lab adds request receipts so an authorised retry can recover the original response. When approval starts asynchronous work in chapter 10, stage the fulfilment command in the same approval transaction.
 
+## Walk through the race
+
+1. **Open revision 1.** The client stores the revision it displayed alongside the request ID. The reviewer sees the seven-day terms.
+2. **Change the duration.** The employee submits an edit while the request remains pending. Requests commits revision 2 with three-day terms.
+3. **Send the old decision.** The browser sends approval for revision 1. The entry adapter verifies the manager and the use case checks resource authority.
+4. **Attempt the write.** The database sees a different current revision. The conditional statement writes nothing and the transaction records no decision.
+5. **Show the conflict.** Return the documented 409 when the caller may still see the resource. The reviewer must reopen the case and decide on revision 2.
+
 ## Acceptance cases for the implementation
 
 | Exercise | Observable result |
@@ -86,3 +94,5 @@ Use independent requests and database connections for race tests. Inspect persis
 The current [onboarding eligibility lab](../../guide/01-onboarding-eligibility.md) demonstrates caller checks and advisory eligibility. The revision write, race tests and database shown in this draft await implementation. Published commands and observed responses will replace the proposed flow once those tests pass.
 
 When you next review a pricing change or permission request, identify the terms the reviewer saw. Could the application approve newer terms while the page still shows the old ones?
+
+[Previous chapter](07-approval-policy.md) · [Book contents](../CONTENTS.md) · [Next chapter](09-commands-and-facts.md)

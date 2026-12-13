@@ -59,8 +59,12 @@ Report whether a result came from a unit test, a live executable, a local contai
 
 Publish the manuscript source alongside the reference application. Prepare a linked web edition and a print-ready PDF from one manuscript after editorial review. Use synthetic tickets and credentials, label preview components explicitly, and distinguish an educational cloud sandbox from a validated production design. Azure is the first cloud track. AWS and Google Cloud remain future exercises. Confirm manuscript licensing and attribution before distribution. The code repository carries its existing [Apache 2.0 licence](../LICENSE). Product names and references do not imply vendor endorsement.
 
+## Manuscript status
+
+The introduction and all 32 chapters are available as first drafts. The existing lab supports chapters 1, 2 and 26. Proposed exercises in the remaining chapters define implementation and verification work. Technical and publication review are still pending.
+
 ## First manuscript delivery
 
-1. Use the [eligibility lab](../guide/01-onboarding-eligibility.md) as the verified exercise for chapter 2. Add the running story and concept explanation when drafting that chapter.
+1. Use the [eligibility lab](../guide/01-onboarding-eligibility.md) as the verified exercise for chapter 2. The first draft connects the running story to the implemented scope.
 2. Review the [chapter 8 draft](chapters/08-approval-revisions.md) before implementing the request lifecycle. Its revision and race tests define the acceptance criteria.
-3. Draft chapter 10 before adding the relay. The test is approval during a broker outage followed by recovery without another approval.
+3. Review the [chapter 10 draft](chapters/10-approve-during-broker-outage.md) before adding the relay. The test is approval during a broker outage followed by recovery without another approval.
