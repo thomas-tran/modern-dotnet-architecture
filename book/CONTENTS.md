@@ -2,13 +2,15 @@
 
 The [publication plan](PLAN.md) describes how each chapter moves from draft to verified manuscript. The table labels the initial state of each chapter. A verified companion exercise can exist while its chapter is still an outline.
 
+[Read the introduction](INTRODUCTION.md) for the running example, prerequisites and reading paths.
+
 ## Part I · From a request to a feature
 
 The opening part follows one development database request. Readers learn enough about the system to identify who owns each decision before adding infrastructure.
 
 | Chapter | Explanation and figure | Exercise or evidence |
 | --- | --- | --- |
-| 1. The ticket that claimed approval | Introduce evidence, authority and work owed. A context diagram shows employee, reviewer, assistant and provider. | Mark which facts a sentence in a ticket can establish. |
+| 1. [The ticket that claimed approval](chapters/01-the-ticket-that-claimed-approval.md) **Draft** | Introduce evidence, authority and work owed. A context diagram shows employee, reviewer, assistant and provider. | Mark which facts a sentence in a ticket can establish. |
 | 2. Run ServiceMind on a laptop | Tour the browser, HTTP endpoint, Sinew dispatch and C# policy. A sequence diagram shows where the two denials occur. | Run the [verified eligibility lab](../guide/01-onboarding-eligibility.md) as three actors. |
 | 3. Name the capability that owns the decision | Separate requests, analysis and fulfilment. A module map labels the owner of the approval, suggestion and provider operation. | Decide where a proposed duration and a confirmed allocation should be written. |
 | 4. Begin with a modular monolith | Compare calls inside one deployable with remote communication. A pair of diagrams separates modules from processes. | Sketch what would need to change to deploy fulfilment independently. |

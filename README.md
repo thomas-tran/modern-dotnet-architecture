@@ -6,6 +6,8 @@ Follow a seven-day development database request through ServiceMind, the referen
 
 ## Start here
 
+- [Read the introduction](book/INTRODUCTION.md) and [Chapter 1](book/chapters/01-the-ticket-that-claimed-approval.md)
+
 - [Run the onboarding eligibility lab](guide/01-onboarding-eligibility.md)
 - [Read the publication plan](book/PLAN.md) and [annotated contents](book/CONTENTS.md)
 - [Read the architecture plan](PLAN.md)
