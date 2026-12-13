@@ -52,7 +52,7 @@ Refer to the [annotated contents](book/CONTENTS.md) for the teaching goals, figu
 
 | Working part | Chapters |
 | --- | --- |
-| I · Foundations | 01 The claimed approval · 02 Local startup · 03 Business boundaries · 04 Modular monolith |
+| I · Foundations | 01 The architecture behind a simple request · 02 Understanding the forces that shape software architecture · 03 Introducing ServiceMind, our reference application · 04 Choosing an architecture for a greenfield .NET application |
 | II · Features | 05 Submit a request · 06 Tenant queries · 07 Approval policy · 08 Revision and access tests |
 | III · Reliability | 09 Commands and facts · 10 Broker outage · 11 Duplicate deliveries · 12 Late provider replies |
 | IV · Local AI | 13 Rules baseline · 14 Small model evaluation · 15 Permitted retrieval · 16 Bounded agent tools |

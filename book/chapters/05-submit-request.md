@@ -179,4 +179,4 @@ The next time a feature feels too large, start with the promise the caller can o
 
 [Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Reproduce the exemplar exercises](../EXEMPLAR-REVIEW.md)
 
-[Previous chapter](04-modular-monolith.md) · [Book contents](../CONTENTS.md) · [Next chapter](06-tenant-safe-reads.md)
+[Previous chapter](04-choosing-an-architecture-for-a-greenfield-dotnet-application.md) · [Book contents](../CONTENTS.md) · [Next chapter](06-tenant-safe-reads.md)

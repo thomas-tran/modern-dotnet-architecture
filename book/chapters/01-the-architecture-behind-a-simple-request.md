@@ -1,4 +1,4 @@
-# Chapter 1. The ticket that claimed approval
+# Chapter 1. The architecture behind a simple request
 
 At 9:00 on Monday, Maya, an engineer joining the Inventory team, opens the service desk and types a request.
 
@@ -158,6 +158,6 @@ Consider a new request. “Give my teammate access to the build system. Security
 
 The answers may differ between a low-risk request and a privileged action. Preserve the distinction between what the assistant inferred, what the application permitted and what a provider actually did. You can then give each boundary an observable result and a failure test.
 
-[Chapter 2](02-run-servicemind-on-a-laptop.md) follows the eligibility request from the browser through the generated dispatch route and into the duration rule. For now, [run the companion lab](../../guide/01-onboarding-eligibility.md) or return to the [book contents](../CONTENTS.md).
+Chapter 2 takes the same request into a design review. What should still work when the broker is offline, and which information must remain private when someone shares a ticket link?
 
-[Introduction](../INTRODUCTION.md) · [Book contents](../CONTENTS.md) · [Next chapter](02-run-servicemind-on-a-laptop.md)
+[Introduction](../INTRODUCTION.md) · [Book contents](../CONTENTS.md) · [Next chapter](02-understanding-the-forces-that-shape-software-architecture.md)

@@ -1,10 +1,20 @@
-# Chapter 4. Begin with a modular monolith
+# Chapter 4. Choosing an architecture for a greenfield .NET application
 
 **Manuscript draft · Proposed design and exercise**
 
 The first ServiceMind team has one developer who can change the request screen and the provider simulator on the same day. An early split into several services would require the team to coordinate deployment, credentials and outages immediately. What can it learn first from one host?
 
-## The design
+## Compare three starting points
+
+| Starting design | What the first team gains | Cost or limit that matters here |
+| --- | --- | --- |
+| One application organised by technical layer | Familiar navigation for a team maintaining several simple screens | A change to approval may cross shared services and DTOs used by unrelated features. |
+| One deployable organised by capability and slice | One debugger and release, with explicit owners for rules and writes | Module boundaries require deliberate review because all the code can run in one process. |
+| Independently deployed services from the outset | Separate credentials, scaling and release schedules | A two-person team must immediately manage contract compatibility, network outages and several deployments. |
+
+Choose the middle design for this edition. A tenant-scoped read can project directly from its module’s storage. An approval rule can be tested in plain C#. A provider effect deserves a durable operation and recovery path. These choices concern different features within the same deployable. Counting projects or insisting that every endpoint use an identical sequence of classes would obscure the decisions the reader needs to learn.
+
+## Place the business boundaries inside one deployable
 
 A deployable is the unit you release and operate. A module is the unit that owns a capability. A slice describes one operation end to end. Start with a modular monolith so the process and deployment remain simple while the business boundaries remain visible. In the eligibility lab, a direct read of catalogue facts is practical. In a persistence-heavy write slice, a stable business decision might deserve an inward-facing port.
 
@@ -83,16 +93,6 @@ flowchart TB
 
 *Figure 4.2. The local and split layouts put the same business contracts in different processes. In the split layout the web process can accept a decision while the worker is stopped. The relay must be able to wake from pending database work.*
 
-### Compare three starting points
-
-| Starting design | What the first team gains | Cost or limit that matters here |
-| --- | --- | --- |
-| One application organised by technical layer | Familiar navigation for a team maintaining several simple screens | A change to approval may cross shared services and DTOs used by unrelated features. |
-| One deployable organised by capability and slice | One debugger and release, with explicit owners for rules and writes | Module boundaries require deliberate review because all the code can run in one process. |
-| Independently deployed services from the outset | Separate credentials, scaling and release schedules | A two-person team must immediately manage contract compatibility, network outages and several deployments. |
-
-Choose the middle design for this edition. A tenant-scoped read can project directly from its module’s storage. An approval rule can be tested in plain C#. A provider effect deserves a durable operation and recovery path. These choices concern different features within the same deployable. Counting projects or insisting that every endpoint use an identical sequence of classes would obscure the decisions the reader needs to learn.
-
 ### Walk an extraction decision through a failure
 
 1. **Write down the reason.** Suppose policy now requires that the browser-facing host cannot allocate a resource. Separate process identities can enforce a privilege boundary even if traffic volume is small.
@@ -112,4 +112,4 @@ By the end of Part I, a reader should be able to draw those two versions, choose
 
 Part II turns the provisional eligibility demo into a saved request.
 
-[Previous chapter](03-business-capability-ownership.md) · [Book contents](../CONTENTS.md) · [Next chapter](05-submit-request.md)
+[Previous chapter](03-introducing-servicemind-our-reference-application.md) · [Book contents](../CONTENTS.md) · [Next chapter](05-submit-request.md)

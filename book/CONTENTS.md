@@ -6,14 +6,14 @@ The [publication plan](PLAN.md) describes how each chapter moves from draft to v
 
 ## Part I · Foundations of modern application architecture
 
-Follow the request from a claim in a ticket to a greenfield deployment decision. Chapter 1 establishes what each user-visible status promises. Chapter 2 opens the running eligibility slice. Chapter 3 turns architectural forces into testable ownership decisions. Chapter 4 chooses the local deployment and walks through a reason to extract a worker. The closing procurement exercise asks readers to transfer the design to another domain.
+Follow the request from a claim in a ticket to a greenfield deployment decision. Chapter 1 establishes what each user-visible status promises. Chapter 2 turns architectural forces into testable ownership decisions. Chapter 3 introduces ServiceMind and opens the running eligibility slice. Chapter 4 chooses the local deployment and walks through a reason to extract a worker. The closing procurement exercise asks readers to transfer the design to another domain.
 
 | Chapter | Explanation and figure | Exercise or evidence |
 | --- | --- | --- |
-| 1. [The ticket that claimed approval](chapters/01-the-ticket-that-claimed-approval.md) | Introduce evidence, authority and work owed. A context diagram shows employee, reviewer, assistant and provider. | Mark which facts a sentence in a ticket can establish. |
-| 2. [Run ServiceMind on a laptop](chapters/02-run-servicemind-on-a-laptop.md) | Tour the browser, HTTP endpoint, Sinew dispatch and C# policy. A sequence diagram shows where the two denials occur. | Run the [verified eligibility lab](../guide/01-onboarding-eligibility.md) as three actors. |
-| 3. [Name the capability that owns the decision](chapters/03-business-capability-ownership.md) | Separate requests, analysis and fulfilment. A module map labels the owner of the approval, suggestion and provider operation. | Decide where a proposed duration and a confirmed allocation should be written. |
-| 4. [Begin with a modular monolith](chapters/04-modular-monolith.md) | Compare calls inside one deployable with remote communication. A pair of diagrams separates modules from processes. | Sketch what would need to change to deploy fulfilment independently. |
+| 1. [The architecture behind a simple request](chapters/01-the-architecture-behind-a-simple-request.md) | Trace the ticket from proposal through approval to provider outcome. | Identify the evidence behind each status on the screen. |
+| 2. [Understanding the forces that shape software architecture](chapters/02-understanding-the-forces-that-shape-software-architecture.md) | Translate availability, confidentiality and changeability into observable scenarios. | Assign write ownership and trace a support view that falls behind. |
+| 3. [Introducing ServiceMind, our reference application](chapters/03-introducing-servicemind-our-reference-application.md) | Tour the application and follow a query through the browser, HTTP adapter, Sinew and catalogue policy. | Run the eligibility lab as three callers and explain both denials. |
+| 4. [Choosing an architecture for a greenfield .NET application](chapters/04-choosing-an-architecture-for-a-greenfield-dotnet-application.md) | Compare three greenfield starting points and choose deployment boundaries. | Walk through worker extraction and transfer the decision to procurement. |
 
 ## Part II · Make approval a business decision
 
@@ -85,4 +85,4 @@ The final part compares runtime and workflow choices using distinct experiments.
 | 31. [Inject failure under load](chapters/31-failure-injection-under-load.md) | Explain recovery objectives and why averages hide backlogs. Draw the interruption and drain timeline. | Interrupt delivery, restore it and report time to drain and stranded operations. |
 | 32. [Turn results into a capacity decision](chapters/32-capacity-decision.md) | Explain throughput limits, uncertainty and what changes when model or cloud configuration changes. | Write a decision record citing data, assumptions and a review trigger. |
 
-All chapters are at **Draft**. Part I has a revised foundations manuscript. Chapters 5, 7 and 10 are expanded editorial exemplars. The [technical review guide](EXEMPLAR-REVIEW.md) gives commands and expected outcomes for those three chapters. The [reference architecture](REFERENCE-ARCHITECTURE.md) defines the shared design. The proposed eight-part edition is mapped in the publication plan. The Windows x64 eligibility executable checks already support chapters 2 and 26. End-to-end ServiceMind and cloud evidence are future milestones.
+All chapters are at **Draft**. Part I has a revised foundations manuscript. Chapters 5, 7 and 10 are expanded editorial exemplars. The [technical review guide](EXEMPLAR-REVIEW.md) gives commands and expected outcomes for those three chapters. The [reference architecture](REFERENCE-ARCHITECTURE.md) defines the shared design. The proposed eight-part edition is mapped in the publication plan. The Windows x64 eligibility executable checks already support chapters 3 and 26. End-to-end ServiceMind and cloud evidence are future milestones.

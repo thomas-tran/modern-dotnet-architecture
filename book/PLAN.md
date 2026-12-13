@@ -14,7 +14,7 @@ The book teaches developers to decide where a business rule belongs, which write
 | Reader | Suggested path |
 | --- | --- |
 | Application developer | Parts I–III in order. Use the later parts when adding AI, credentials or cloud hosting. |
-| Architect or reviewer | Start with ownership, dependency direction and workflow design in chapters 3, 4, 7, 9, 10 and 12. |
+| Architect or reviewer | Start with ownership, dependency direction and workflow design in chapters 2, 4, 7, 9, 10 and 12. |
 | AI or identity practitioner | Read chapters 1, 7 and 8 for the authority model, then Parts IV and V. |
 | Platform engineer | Read chapters 10–12 for failure semantics, then Parts VI and VII. |
 
@@ -41,12 +41,12 @@ The [annotated contents](CONTENTS.md) define each chapter's teaching question, d
 
 | Proposed part | Editorial sequence | Material in the present manuscript |
 | --- | --- | --- |
-| I · Foundations | The ticket, architectural forces, local ServiceMind tour, greenfield design choices | Introduction and chapters 1–4 |
-| II · Business capabilities | Layered organisation, vertical slices, Clean Architecture, modular boundaries, a Sinew feature, concurrent approval | Chapters 3–8. Develop the first two exemplary chapters here. |
+| I · Foundations | The architecture behind a simple request · Understanding the forces that shape software architecture · Introducing ServiceMind, our reference application · Choosing an architecture for a greenfield .NET application | Introduction and chapters 1–4 |
+| II · Business capabilities | Layered organisation, vertical slices, Clean Architecture, modular boundaries, a Sinew feature, concurrent approval | Chapters 2 and 4–8. Develop the first two exemplary chapters here. |
 | III · Events | Commands and facts, versioned contracts, asynchronous communication, transactional outbox, inbox, eventual consistency, compensation | Chapters 9–12, 23 and 29. Develop the third exemplary chapter here. |
 | IV · Intelligent applications | Where inference belongs, small local models, structured output, permitted retrieval, event-driven onboarding, governed agent tools | Chapters 13–16, 28 and 30 |
 | V · Digital trust | Authority boundaries, selective disclosure, contractor verification, evidence expiry in flight | Chapters 6, 7 and 17–20 |
-| VI · Operating the application | Local containers, Azure mapping, infrastructure as code, diagnosis and recovery, production qualification | Chapters 2 and 21–24 |
+| VI · Operating the application | Local containers, Azure mapping, infrastructure as code, diagnosis and recovery, production qualification | Chapters 3 and 21–24 |
 | VII · Performance | Cost of dispatch, Native AOT, measuring completion, scaling consumers and inference | Chapters 25–32. Move harness instructions and raw data to appendices. |
 | VIII · Applying the design | Evolving the monolith, extraction criteria, a second domain, lessons from the two onboarding journeys | New synthesis using the earlier experiments. Transfer exercise follows a purchase approval through delivery. |
 

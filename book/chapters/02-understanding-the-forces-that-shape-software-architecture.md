@@ -1,10 +1,24 @@
-# Chapter 3. Name the capability that owns the decision
+# Chapter 2. Understanding the forces that shape software architecture
 
 **Manuscript draft · Proposed design and exercise**
 
 The assistant suggests seven days. A manager later accepts three. A provider reports that a seven-day database exists. Which team can correct the decision? If each component can update the same status column, the last writer can make the other two records look consistent while hiding the actual disagreement.
 
-## The design
+## Turn architectural forces into observable scenarios
+
+At a design review someone asks for a system that is secure, scalable and easy to change. Everyone agrees. Nobody yet knows what the application should do at 09:12 when a manager approves a case while the broker is down. Turn each broad ambition into a situation a team can actually rehearse. Describe who acts, what has changed, what the application owes and which observation would settle a disagreement.
+
+| Force | Situation | Observable criterion for ServiceMind |
+| --- | --- | --- |
+| Changeability | The catalogue team changes the duration limit. | The acceptance rule has one owner. A historical decision still shows the terms its reviewer saw. |
+| Availability | The broker is unreachable while the Requests database is writable. | An authorised current approval can commit. The pending obligation remains discoverable after restart. |
+| Confidentiality | Two tenants use the same service code. | A caller in one tenant cannot retrieve the other tenant’s ticket by guessing its identifier. |
+| Operability | A provider times out after accepting O7. | An operator can find the case, operation and reconciliation state without reading private ticket text. |
+| Local developer experience | A contributor clones the repository on a laptop. | The first decision exercise runs without a cloud account or a model download. |
+
+These criteria compete. For example, a synchronous call from approval to a notification service gives Priya immediate feedback that an email was sent. It also makes the availability of that service part of the approval path. Decide whether sending email is a prerequisite for approval. In ServiceMind the manager’s decision is valid even if email is delayed. Recording the decision with its outgoing obligation and letting Notifications retry preserves that business meaning. If this were an emergency paging service, confirmation of delivery might itself be a required outcome. Copying the mechanism without asking the question would be a design error.
+
+## Decide which capability owns each fact
 
 A capability is business work with a vocabulary and an owner. Requests owns the requested service, its revisions and the approval decision. Analysis owns suggestions and their evidence. Fulfilment owns provider operations and results. Notifications owns delivery attempts. A provider reply can be evidence of an external effect even while Requests records that the case is cancelled.
 
@@ -28,7 +42,7 @@ sequenceDiagram
     D-->>B: Report outcome for O7
 ```
 
-*Figure 3.1. Requests owns business intent and authority. Analysis proposes terms. Fulfilment owns what the provider did.*
+*Figure 2.1. Requests owns business intent and authority. Analysis proposes terms. Fulfilment owns what the provider did.*
 
 ## Walk through the steps
 
@@ -46,20 +60,6 @@ sequenceDiagram
 
 The catalogue changes its maximum duration from seven days to five. Analysis has already produced a seven-day proposal and saved its evidence. Keep that proposal as history and let Requests evaluate the revision against the new catalogue rule according to the agreed review policy. A catalogue change cannot silently rewrite the model's output. A model rerun cannot silently revise the request after review. The operator can compare the original ticket, the proposal, the applied catalogue version and the decision. Keeping these facts together in a view is useful. Giving every producer a shared write path to that view loses the distinction when something changes.
 
-## Turn architectural forces into observable scenarios
-
-At a design review someone asks for a system that is secure, scalable and easy to change. Everyone agrees. Nobody yet knows what the application should do at 09:12 when a manager approves a case while the broker is down. Turn each broad ambition into a situation a team can actually rehearse. Describe who acts, what has changed, what the application owes and which observation would settle a disagreement.
-
-| Force | Situation | Observable criterion for ServiceMind |
-| --- | --- | --- |
-| Changeability | The catalogue team changes the duration limit. | The acceptance rule has one owner. A historical decision still shows the terms its reviewer saw. |
-| Availability | The broker is unreachable while the Requests database is writable. | An authorised current approval can commit. The pending obligation remains discoverable after restart. |
-| Confidentiality | Two tenants use the same service code. | A caller in one tenant cannot retrieve the other tenant’s ticket by guessing its identifier. |
-| Operability | A provider times out after accepting O7. | An operator can find the case, operation and reconciliation state without reading private ticket text. |
-| Local developer experience | A contributor clones the repository on a laptop. | The first decision exercise runs without a cloud account or a model download. |
-
-These criteria compete. For example, a synchronous call from approval to a notification service gives Priya immediate feedback that an email was sent. It also makes the availability of that service part of the approval path. Decide whether sending email is a prerequisite for approval. In ServiceMind the manager’s decision is valid even if email is delayed. Recording the decision with its outgoing obligation and letting Notifications retry preserves that business meaning. If this were an emergency paging service, confirmation of delivery might itself be a required outcome. Copying the mechanism without asking the question would be a design error.
-
 ### Draw the write boundary
 
 ```mermaid
@@ -71,7 +71,7 @@ flowchart LR
     R -->|Approval fact| T[Timeline]
 ```
 
-*Figure 3.2. Each arrow names information crossing an ownership boundary. Analysis may revise a suggestion. Requests owns the terms and decision. Fulfilment can report a real allocation even after the request is cancelled.*
+*Figure 2.2. Each arrow names information crossing an ownership boundary. Analysis may revise a suggestion. Requests owns the terms and decision. Fulfilment can report a real allocation even after the request is cancelled.*
 
 An ownership boundary becomes useful when two pieces of information disagree. Suppose Analysis still suggests seven days, Requests records a three-day approval and Fulfilment reports seven days from the provider. Overwriting one shared duration field would destroy the evidence needed to repair the allocation. Preserve the candidate, approved revision and provider result. Investigate the mapping between approved terms and the operation. The remedy may be to release an incorrect allocation and issue a new operation. Changing the wording of the model output would leave the external resource intact.
 
@@ -96,6 +96,6 @@ A module is useful when ownership changes with the behaviour. A single feature c
 
 ## Carry the decision forward
 
-Chapter 4 places those boundaries inside a modular monolith and shows what changes if a module leaves the process.
+In Chapter 3, run the same ticket through ServiceMind as three callers. Observe which parts of the authority model you can test before adding persistence or a broker.
 
-[Previous chapter](02-run-servicemind-on-a-laptop.md) · [Book contents](../CONTENTS.md) · [Next chapter](04-modular-monolith.md)
+[Previous chapter](01-the-architecture-behind-a-simple-request.md) · [Book contents](../CONTENTS.md) · [Next chapter](03-introducing-servicemind-our-reference-application.md)

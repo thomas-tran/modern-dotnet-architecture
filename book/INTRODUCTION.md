@@ -51,4 +51,4 @@ ServiceMind uses fictional organisations, synthetic tickets, simulated identitie
 
 This is an independent publication. References to Microsoft, Azure, Sinew and OpenWallet Foundation projects identify technologies or sources. Their inclusion does not imply endorsement. The companion repository carries the [Apache 2.0 licence](../LICENSE). The publication details and manuscript rights will be confirmed before distribution.
 
-[Continue to Chapter 1 · The ticket that claimed approval](chapters/01-the-ticket-that-claimed-approval.md)
+[Continue to Chapter 1 · The architecture behind a simple request](chapters/01-the-architecture-behind-a-simple-request.md)

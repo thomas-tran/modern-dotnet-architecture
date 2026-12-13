@@ -1,6 +1,21 @@
-# Chapter 2. Run ServiceMind on a laptop
+# Chapter 3. Introducing ServiceMind, our reference application
 
 **Manuscript draft · Existing Windows x64 lab**
+
+ServiceMind is the reference application for a service desk where employees request development resources. Maya supplies the ticket, Priya reviews the terms and the onboarding assistant can propose an interpretation. The platform team fulfils approved work. Each participant can answer a different question about the same case.
+
+The first runnable version fits in one .NET process. A browser form puts you in each caller's position, an ASP.NET Core endpoint accepts the ticket, Sinew dispatches a typed query and a plain C# rule evaluates a catalogue line. The caller selector supplies synthetic identities for the exercise. You can follow a real request through all four steps with the repository and the .NET 10 SDK.
+
+## Where the application grows from here
+
+| Stage | What the reader investigates |
+| --- | --- |
+| Local eligibility lab | The same ticket produces different outcomes depending on who asks and what duration they request. |
+| Durable request workflow | PostgreSQL records the decision and its outgoing messages. RabbitMQ delivers work and independent subscribers update their own records. |
+| Assisted onboarding | A local model proposes terms. A contractor can present selected training evidence. Requests checks authority before anyone approves. |
+| Deployment and measurement | The Azure track repeats the recovery scenarios. The Native AOT experiment measures the smaller eligibility host separately. |
+
+Start with the local eligibility lab. The other rows describe the design the book develops. If the current page reports that a seven-day database is eligible, you can inspect the code that produced the answer. Saving an approved case and allocating a database belong to later milestones.
 
 Maya's ticket is still on the screen. Before adding a database or a model, find out which part of the application decides whether the assistant can run the eligibility query. This lab gives you the same request and three caller identities. The two denials happen at different points in the pipeline.
 
@@ -32,7 +47,7 @@ sequenceDiagram
     B-->>A: HTTP status and decision
 ```
 
-*Figure 2.1. The agent is denied by caller kind, the employee by policy, and the manager reaches the same duration rule.*
+*Figure 3.1. The agent is denied by caller kind, the employee by policy, and the manager reaches the same duration rule.*
 
 ## Walk through the steps
 
@@ -74,7 +89,7 @@ flowchart TB
     Rule --> Answer[200 with advisory decision]
 ```
 
-*Figure 2.2. Input shape, route access and eligibility are successive checks. Reading the status and reason together identifies which check produced the response.*
+*Figure 3.2. Input shape, route access and eligibility are successive checks. Reading the status and reason together identifies which check produced the response.*
 
 ### Reproduce the browser result from PowerShell
 
@@ -114,6 +129,6 @@ The deliberate limitation is the synthetic identity adapter. Keep the app on loo
 
 ## Carry the decision forward
 
-Now that we can name the decision points, Chapter 3 assigns each of them an owner.
+Chapter 4 uses the local application as the starting point for choosing where those capabilities should run and when to split a worker.
 
-[Previous chapter](01-the-ticket-that-claimed-approval.md) · [Book contents](../CONTENTS.md) · [Next chapter](03-business-capability-ownership.md)
+[Previous chapter](02-understanding-the-forces-that-shape-software-architecture.md) · [Book contents](../CONTENTS.md) · [Next chapter](04-choosing-an-architecture-for-a-greenfield-dotnet-application.md)
