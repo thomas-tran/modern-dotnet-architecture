@@ -148,6 +148,44 @@ Record the model and prompt versions that produced the candidate, while keeping 
 
 This separation supports targeted investigation. A wrong suggestion caught by review differs from a wrong approved parameter that reached a provider. The recovery action follows the actual accepted state and external effect.
 
+## Model task identity before counting completion
+
+The five-task plan needs identities at several levels. The case groups the journey. The accepted plan revision names the approved set of terms. Each required task has a stable logical key in that revision. Each external intention has an operation key used through retries.
+
+A delivery attempt is another identity. Three database delivery attempts for one task still represent one intended database. Conversely, one successful workspace task cannot stand in for a missing repository task. Count required outcomes by their business identity.
+
+A useful coordinator record maps each required task to its accepted terms, owner, current state and original operation. Keep blocked or uncertain outcomes visible. A response count tells the reader how much communication occurred. It does not establish that every required business effect exists.
+
+## Explain the dependency graph
+
+A **dependency graph** describes which tasks require outcomes from other tasks. In the teaching plan, current training evidence can be a prerequisite for access work. A training assignment is different from completed training. Treating the assignment as proof of completion would bypass the very prerequisite the graph represents.
+
+A graph can contain independent branches. Collaboration tools may proceed while a database waits for its provider, if the approved policy allows that partial state. The coordinator issues each ready task when its prerequisites and current authority are satisfied.
+
+Reject a cycle such as task A requiring B while B requires A. Neither can start under that graph. Validate dependencies before approval so Priya sees an executable plan rather than five individually plausible tasks that can never finish.
+
+## Walk a partial completion without losing intent
+
+1. **Approve one exact revision.** Record which five task keys are required and which can proceed independently.
+2. **Issue ready work.** Give each owner its original operation key and the terms needed for that task.
+3. **Record three successes.** Preserve their references without declaring the entire case complete.
+4. **Receive a duplicate success.** Match its task and operation. The required completion count remains three.
+5. **Receive a database timeout.** Record uncertainty and reconcile that operation. Do not silently create another database task.
+6. **Block workspace access on evidence.** Surface the missing prerequisite and the permitted next action.
+7. **Evaluate the plan.** It remains incomplete, with separate pending, uncertain and blocked reasons.
+
+The completion lesson earlier in the chapter models the identity accounting. The durable coordinator must add transactions, incoming-message deduplication, current-state guards and recovery after restart.
+
+## Keep the agent's value visible
+
+The assistant can turn an employee's narrative into a draft that a person can correct. It can identify missing details and explain the current state using a permitted status projection. Those are meaningful capabilities even when it cannot approve or administer providers.
+
+After a blocked task, the assistant might say that current training evidence is required before workspace access. That explanation should come from an authoritative reason code and permitted supporting context. It should not invent a training waiver to make the conversation appear complete.
+
+This design also supports a useful demonstration. Show the candidate plan, a human correction, approval of that revision, independent task progress, an injected provider failure and recovery under the original operation identity. Measure successful plans and time to useful status. A polished generated plan alone demonstrates only the interpretation stage.
+
+The flagship scenario joins the book's pillars because each has a distinct job. Slices implement understandable task intentions. Events carry established outcomes across time. Deterministic policy and human authority govern acceptance. The agent helps people navigate that system without replacing its ownership.
+
 ## Exercise and worked reasoning
 
 Add one optional welcome notification. Should its failure prevent completion? State whether it is a required business task or a best-effort observer. Encode that choice in the completion rule rather than inferring it from the number of messages received.

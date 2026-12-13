@@ -99,7 +99,7 @@ Policy evolution adds a time question. Which version of the catalogue did Priya 
 
 Three plausible approaches exist. The UI can disable an old button after observing an update. That helps the reviewer but leaves a gap between the last browser check and the server write.
 
-The application could hold a lock while Priya reviews. Human review may take minutes or be abandoned. A database transaction is an inappropriate session mechanism for that wait. An explicit review lease could be designed, but it would need expiry, ownership and recovery rules.
+The application could hold a lock while Priya reviews. Human review may take minutes or be abandoned. A database transaction is an inappropriate session mechanism for that wait. An explicit **review lease**, a time-bounded claim to perform a review, could be designed. It would need expiry, ownership and recovery rules.
 
 ServiceMind instead sends an expected revision with approval. The database accepts the change only while the case remains in the reviewable state at that revision. This is **optimistic concurrency**. Readers do not reserve the record. Conflicting writers discover at the final transition that the state has moved.
 
@@ -315,6 +315,14 @@ Priya may need to explain her decision after Maya has left the team. Preserve th
 History also assists recovery. When a provider reports a seven-day allocation for a three-day approval, the operator needs the original accepted terms and the exact operation sent. Rewriting the historical decision to match the provider’s output would make the current screen appear consistent while concealing the defect.
 
 Retention and privacy introduce their own requirements. Keep only the evidence needed for the business and operating purpose, and control who may read it. A raw external credential may reveal substantially more than a minimal verified training receipt. The digital trust chapters examine that choice. The concurrency model must preserve the reference to the evidence used without making every record a copy of the original presentation.
+
+## Read a concurrency result as a history
+
+Concurrency means operations overlap, so a test must establish which writes could compete. Opening two connections matters because two sequential method calls in one transaction cannot demonstrate competing approval attempts. Synchronising the threads before their write attempts makes the intended overlap explicit.
+
+After the experiment, inspect the committed state rather than relying only on exceptions. One accepted decision should refer to the expected revision and reviewer. The losing attempt should leave no second decision and no independent outgoing allocation. If the test checks only that one caller saw a conflict, an accidental partial insert can remain undetected.
+
+The SQLite lesson models conditional acceptance and rollback. PostgreSQL has different locking and isolation behaviour, so the durable application must repeat the relevant cases with its actual adapter. Keep the invariant constant while changing the mechanism. That is how an executable teaching model contributes useful evidence without claiming to qualify a different database implementation.
 
 ## Review the complete acceptance set
 

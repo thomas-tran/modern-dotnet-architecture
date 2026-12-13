@@ -4,6 +4,16 @@ A **local model runner** loads a model and serves inference on a machine the dev
 
 These settings influence quality, memory and latency. Running locally removes the need for an initial cloud account, but it does not remove operational or licensing decisions. This chapter specifies a reproducible local experiment using Ollama as the proposed runner. The book has not selected or measured a final model.
 
+## Understand what smaller means before selecting a model
+
+A model's **parameters** are numerical values learned during training. Parameter count is one rough indication of model size, but it does not establish task quality or the memory needed for a particular run. The stored representation, input length and serving configuration also matter.
+
+**Quantisation** represents some model values with fewer bits to reduce storage or computation requirements. It can change resource use and output quality. Two artifacts with the same model family name but different quantisation are different evaluation candidates. Record the actual artifact rather than only the advertised family.
+
+The **context window** bounds the amount of material a model can consider in an invocation. Ticket text, instructions, examples and retrieved passages all consume context. A small extraction task can often use a tightly bounded input. Passing an entire knowledge base increases cost and can introduce unrelated material without improving the task.
+
+These definitions explain the local-first choice. The reference task needs a short structured interpretation, not broad autonomous reasoning. Start with candidates that fit the reader's hardware and license requirements, then evaluate the task. No parameter count guarantees that a candidate handles corrections or negation correctly.
+
 ## Choose the task and candidate together
 
 Use the structured extraction task from Chapter 18. Candidates such as a small Qwen family model can be evaluated, but select an exact artifact only after checking availability, licence, hardware and structured-output support. A mutable model tag alone is an incomplete experiment record.
@@ -121,6 +131,35 @@ An accelerator's reported free memory is not the whole host budget. The web proc
 A useful record includes the exact artifact identity, licence reference, runner version, prompt and schema hashes, catalogue revision, data revision, generation settings and the machine description. Store aggregate scores with representative synthetic failures.
 
 If a later tag points to new weights, the old result remains meaningful only for the old digest. Re-run the comparison before updating the candidate record. This prevents an apparently unchanged model name from silently changing the book's example behaviour.
+
+## Walk one response through the adapter
+
+The HTTP response from the runner is an outer transport response. Within it, the generated response field contains text intended to satisfy the extraction schema. Parse the outer response first, check transport success, then validate the generated content through Chapter 20's boundary.
+
+1. **Load the intended artifact.** Record its digest, runner version and generation settings.
+2. **Send one bounded ticket.** Include a known catalogue and an explicit representation for missing duration.
+3. **Inspect transport outcome.** Distinguish refusal, timeout, connection failure and successful response.
+4. **Parse generated content.** JSON within a response string still needs its own parse and validation.
+5. **Check the suggestion against the input.** A well-formed number can remain the wrong number.
+6. **Retain the application attempt.** Associate the outcome with the job's trusted input version.
+
+The connectivity command earlier in this chapter exercises the runner interface. It does not persist a case or establish model quality. Its expected result is evidence that the chosen runner and artifact can answer this request shape.
+
+## Explain the local security boundary
+
+Local inference keeps this invocation within the selected local environment. That is useful when the developer wants to experiment without a cloud model account. It does not automatically establish that every tool, telemetry path or document source stays local.
+
+Identify the process that owns the listening port and which interfaces it binds. A runner exposed to another machine needs a deliberate network and access design. Prompts can contain sensitive tickets even when there is no production data in the book's synthetic exercise.
+
+The model artifact also has provenance and usage terms. An openly downloadable model can have a license with conditions. Record the chosen license and permitted use in the eventual distribution plan. Avoid describing all small downloadable models as interchangeable open-source components.
+
+## Make failure cost part of the comparison
+
+A loaded model may answer quickly while its first invocation needs substantial loading work. A process restart during evaluation can therefore change the observed distribution. Separate artifact acquisition, runner startup, model loading and warmed requests.
+
+When a call times out, record whether the runner may still be working. An application retry can overlap the first computation and increase overload. Limit outstanding inference work and choose a bounded retry policy. The durable case permits later analysis or manual triage without unbounded concurrent calls.
+
+The final selection should combine task outcomes, resource requirements, startup behaviour and failure recovery. The book deliberately leaves the winner open until a reproducible candidate evaluation supplies that evidence.
 
 ## Exercise and worked reasoning
 

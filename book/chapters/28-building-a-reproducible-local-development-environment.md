@@ -149,6 +149,49 @@ Use a dedicated synthetic data boundary. Export the intended case and operation 
 
 The same discipline applies to optional model files and generated outputs. They can be large and platform-specific. Keep their acquisition and cleanup separate from the source checkout so a contributor understands what the exercise changes locally.
 
+## Explain addresses from the caller's location
+
+**Loopback** identifies the current machine or network namespace. A host process using localhost reaches the host's loopback interface. A process inside a container using localhost reaches that container. Those are different places.
+
+A **published port** maps a host port to a container port. The Compose recipe publishes PostgreSQL on the host's loopback port 5432. A .NET process running on the host uses that address. An application container on the Compose network normally reaches the postgres service name and container port instead.
+
+The same distinction applies to Ollama. A host-only model runner is not automatically available as localhost from an application container. Choose and document the supported host-to-container route for the platform, or run the model adapter on the host. Diagnose the address before changing credentials or disabling access controls.
+
+A network diagram should therefore identify where the caller runs. The topology in Figure 28.1 is logical. When implementing it, add host and container boundaries so every configured address has a clear interpretation.
+
+## Trace startup across four readiness questions
+
+The process can exist while the application remains unusable. Separate these observations.
+
+| Question | Evidence | What it still leaves open |
+| --- | --- | --- |
+| Did the container start? | Container state | Whether the service accepts connections |
+| Does the dependency answer? | Its health probe | Whether application credentials and schema work |
+| Can the application use it? | Connection and schema checks | Whether the intended business transaction works |
+| Does the journey recover? | Fault exercise and reconciled operations | Other untested failures and workloads |
+
+A readiness probe reports a chosen condition for accepting work. A liveness probe reports whether a process should be treated as running according to the platform's policy. Restarting a process because a remote dependency is temporarily unavailable can create unnecessary churn. Define probe behaviour for the host's responsibility.
+
+## Walk a failed local connection in order
+
+1. **Locate the client process.** Establish whether it runs on the host or inside a container.
+2. **Check the selected address and port.** Compare them with the Compose service and published mapping.
+3. **Check dependency state.** Use the named project's service status and bounded logs.
+4. **Check credentials.** Confirm the synthetic configured account matches the retained dependency state.
+5. **Check schema.** A successful connection with missing application tables needs migration diagnosis.
+6. **Run the narrowest application operation.** Distinguish a connection success from a committed case or consumer effect.
+7. **Preserve the result.** Record configuration without secrets and the first boundary that failed.
+
+A volume can retain the database created under an earlier password or schema. Changing an environment variable does not necessarily recreate existing data. Investigate the retained state rather than assuming each up command creates a new database.
+
+## Make reset semantics visible to the reader
+
+Stopping a process, removing a container and removing a volume are different actions. A normal restart should preserve accepted work. A deliberate reset of synthetic data creates a new experiment boundary. Name that boundary in the run record.
+
+Do not use broad cleanup commands to diagnose an unexplained failure. A reset can make the next run pass while erasing the evidence needed to understand the previous one. Export the synthetic identities and relevant classified records first.
+
+These practices make local-first development useful for architecture. The developer can repeat failures without a cloud account, understand where data survives and carry the same acceptance questions into Azure. The complete durable host still needs implementation before this infrastructure recipe can establish that journey.
+
 ## Exercise and worked reasoning
 
 Start the dependencies, create synthetic data through the eventual application, stop the application and restart it without resetting volumes. The cases and pending operations should remain discoverable.

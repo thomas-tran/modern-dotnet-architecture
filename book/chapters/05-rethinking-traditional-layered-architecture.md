@@ -95,7 +95,7 @@ sequenceDiagram
 
 *Figure 5.2. The use case coordinates an approval while the domain rule evaluates facts. The repository must preserve the expected revision at the final write. A layered call sequence can express the complete operation correctly.*
 
-There is a useful distinction between the interfaces in this sequence and the guarantee the business needs. A repository method named Save may hide the expected revision in a change tracker or omit it entirely. The code reviewer needs to inspect its actual semantics. An interface alone establishes neither atomicity nor optimistic concurrency.
+There is a useful distinction between the interfaces in this sequence and the guarantee the business needs. A repository method named Save may hide the expected revision in a change tracker or omit it entirely. The code reviewer needs to inspect its actual semantics. **Atomicity** means related changes are accepted together or none are accepted. **Optimistic concurrency** accepts a write only when the expected version or condition still holds. An interface alone establishes neither guarantee.
 
 Equally, a RequestService can contain a small set of cohesive operations or grow into a coordinator for every part of onboarding. Its name tells us little about that distinction. Follow the responsibilities, data and tests.
 
@@ -234,6 +234,14 @@ Before changing the example layout, write a short note a reviewer can use.
 | Troubleshooting | A case can be traced to its decision | Stable case and decision identities |
 
 With that note, the pull request can explain a structural improvement in terms of behaviour the team is preserving. A successful migration makes the next change easier to locate while keeping those outcomes intact.
+
+## Walk a change from its requirement to its tests
+
+Priya asks for the requester’s team on the review page. Begin by identifying the read operation that produces the page. Add the field to that projection and verify its permitted data source. The approval input can continue carrying the case and expected revision. It does not need a team string supplied by the browser.
+
+Now change the rule so a reviewer must hold a current team assignment. That affects the authoritative decision path. A display field is insufficient because it may be stale or modified by the client. Add the trusted assignment to the policy facts and preserve the required validity through commit. Test an allowed assignment, a different team and removal before acceptance.
+
+Both changes mention a team, but they have different owners and evidence requirements. This is why tracing a use case matters more than counting layers. A layered design can express those boundaries well. The warning sign is a shared object or service that forces unrelated read and write changes to travel together.
 
 ## Exercise and worked reasoning
 

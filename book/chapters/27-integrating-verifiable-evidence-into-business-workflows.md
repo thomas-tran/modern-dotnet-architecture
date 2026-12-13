@@ -90,6 +90,42 @@ State which promise the example chooses and which residual window exists. A requ
 
 This discussion keeps security and operational cost connected. The goal is an explainable policy with tested boundaries rather than a claim that a cryptographic token removes all future uncertainty.
 
+## Read evidence as a time-bounded input
+
+A credential can be genuine and no longer acceptable. An evidence receipt records what the verifier established at a particular time under a particular policy. Approval records what Priya decided about a revision. Neither guarantees that an execution prerequisite remains current indefinitely.
+
+For the reference rule, the valid interval ends when the current instant reaches expiry. A receipt expiring at 10:00 is no longer current at 10:00. Use an explicit instant representation and a controllable clock in the test. A local calendar display should not change the acceptance boundary.
+
+**Clock skew** is disagreement between clocks. If the verifier allows a tolerance under its protocol profile, document which checks it affects. Do not let an undocumented tolerance turn an expired training assertion into open-ended authority. The business validity rule and protocol timestamp policy both need a defined meaning.
+
+## Walk the expiry-during-allocation case
+
+1. **Accept current evidence.** At 09:50 the receipt supports revision 2 and remains valid until 10:00.
+2. **Record approval.** Priya's decision is accepted under the review policy and creates O7.
+3. **Check before initiation.** At 09:59 Fulfilment obtains the required current prerequisite verdict.
+4. **Start the external call.** The provider works independently of the local database.
+5. **Receive success after expiry.** At 10:01 Ref7 proves the provider created a resource. It does not establish permission to expose it now.
+6. **Reject readiness under the example rule.** Requests keeps the case blocked or closing and records the reason.
+7. **Arrange targeted release.** Preserve Ref7 and O7 so compensation affects the original allocation only.
+
+The outcome contains both a real resource creation and a correct refusal to make it available. Dropping the late success would leave the external effect unmanaged. Marking Ready merely because the provider succeeded would ignore the current prerequisite.
+
+## Make renewal an explicit new decision
+
+The first reference policy closes the blocked attempt and creates a linked replacement when new evidence and terms are ready. This avoids silently attaching a later credential to an already authorised operation whose review context has changed.
+
+A different product can introduce an amendment workflow. It must define which changes need renewed approval, which completed tasks can be retained and how evidence attaches to the amended revision. A fresh credential cannot automatically authorise every old operation with the same employee name.
+
+The linked replacement keeps the original decision explainable. O7 and any cleanup remain associated with the old case. O8 represents new intended work. The release of Ref7 must never use a generic resource name that could identify O8's replacement.
+
+## State the residual race honestly
+
+A prerequisite check occurs at a boundary. The provider call occurs later and outside the local transaction. Evidence can change between those moments. Rechecking before readiness narrows the accepted exposure under this example, while targeted compensation handles an unusable late allocation.
+
+If the business requires stronger atomic enforcement at the provider, the provider must participate in an appropriate authorization protocol or enforce its own current entitlement. A local database lock cannot freeze an external issuer's status service or a provider's world.
+
+The reference architecture therefore makes a scoped promise. It checks current evidence before initiation and before readiness, retains uncertain outcomes, and compensates known effects that cannot be accepted. It does not claim continuous entitlement after readiness. That extension needs its own monitored revocation workflow and acceptance evidence.
+
 ## Exercise and worked reasoning
 
 A course is revoked while a resource is already ready. Does this chapter's pre-readiness check remove access immediately? It does not establish such a continuing policy. If continuous entitlement is required, design a new event or polling path, revocation authority and release workflow.

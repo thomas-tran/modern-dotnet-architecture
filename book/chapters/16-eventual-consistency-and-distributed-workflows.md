@@ -109,6 +109,43 @@ Pause Timeline, publish a known set of approvals and cancellations, then restore
 
 If the subscriber had no bound queue during publication, resuming it cannot recover messages that were never retained for it. That is a topology/backfill failure rather than ordinary consumer lag. If it has a retained queue but rejects a contract, it needs repair and replay. The same empty screen can arise from different causes, so the test must inspect the actual boundary.
 
+## Read a mixed-age page without making a mixed-age decision
+
+A **projection** is a view derived from information owned elsewhere. A page can combine an authoritative case status with a delayed activity projection. That is useful when each field's meaning remains clear. It becomes unsafe when the page silently uses an old display value to authorise a new effect.
+
+Suppose the header says Cancelled because it reads Requests, while Timeline still ends with Approved. The facts are compatible. Approval happened, and cancellation happened later. Label the activity view as history and expose its refresh position. Do not overwrite the header with the last activity simply to make the page look uniform.
+
+A status query should also return allowed next actions derived from current policy where appropriate. The client still cannot use a cached allowed action as a permanent grant. When the action is invoked, the owning write checks current state again. A stale button can produce a safe conflict and a refreshed explanation.
+
+## Choose between snapshots and changes
+
+A **snapshot message** describes a selected state at one source version. A **change message** describes a transition or delta. A consumer's out-of-order strategy depends on which contract it receives.
+
+If version 7 contains a complete permitted status snapshot, the projection can replace version 5 and later ignore version 6 for current status. If version 7 says only duration decreased by one day, skipping version 6 may compute the wrong result. The consumer must buffer, recover the gap or query the owner under the agreed contract.
+
+A sequence number therefore needs an owner, scope and interpretation. Is it per case or per tenant? Does every change receive a number? Are all those changes visible to this subscriber? Waiting for a number that belongs to a private change can leave a public projection stuck forever.
+
+ServiceMind can keep immutable activities keyed by fact identity while choosing a separate current-state projection strategy. Historical activities and current status answer different questions. One does not need to be forced into the other's ordering model.
+
+## Establish the conditions for convergence
+
+Eventual consistency requires progress conditions. The producer must retain or recover accepted work. The intended destination must exist. The consumer must become available, understand the contract and successfully commit its effect. Permanent validation failures require repair or an explicit terminal outcome.
+
+The word eventual supplies no deadline. A business requirement can add one, such as an agreed maximum age for an actionable projection under a defined workload. That objective needs measurement and response ownership. Retries alone do not establish it.
+
+Use a **checkpoint** to record the position a projection has safely processed when the source supports such a position. A checkpoint must advance with its committed effect. Advancing it first can skip work after a crash. If the source has only message identities, define catch-up through the available delivery and replay mechanism instead of inventing a global position.
+
+## Walk the cancellation race from both observations
+
+1. **Read current readiness.** Requests has accepted O7 and shows Ready.
+2. **Commit cancellation.** Requests withdraws availability and stages the targeted cancellation instruction.
+3. **Pause the activity consumer.** Its last visible entry can still say resource ready.
+4. **Read the authoritative case again.** It must show cancellation and cleanup progress according to policy.
+5. **Resume projection delivery.** The activity history acquires the cancellation without erasing the earlier allocation.
+6. **Repeat an older outcome.** It must not revive Ready because the owning state guard still rejects it.
+
+The design preserves historical truth and current intention together. That combination is more useful than forcing all records to have one immediately identical label.
+
 ## Exercise and worked reasoning
 
 Support asks for a button that marks every old pending request as failed. Consider a case whose provider succeeded but whose outcome event is delayed. Setting failed could prompt a replacement allocation and duplicate cost.

@@ -1,0 +1,102 @@
+# Whole-book editorial review
+
+Reviewed on 14 December 2026 against the authoritative [proposal](PROPOSAL.md), the [publication plan](PLAN.md) and the [canonical reference design](REFERENCE-ARCHITECTURE.md).
+
+## Editorial judgement
+
+The draft had complete coverage but uneven depth. The strongest implementation chapters developed their decisions through code and failure cases. Many later chapters introduced a subject and listed a target design without enough explanation of the mechanisms, acceptance records or alternatives. Supporting vocabulary also appeared too late in places.
+
+This revision changes all forty chapters. It preserves the exact eight parts, chapter titles and reading order. The chapter manuscripts now contain approximately 90,000 whitespace-delimited words, including code and diagrams, compared with approximately 70,900 before this review. Word count is a scope indicator rather than a publication gate.
+
+The main architectural argument is now more explicit. Vertical slices organise intentions. Selective dependency inversion protects stable rules. Modules own state. Commands assign required work and events expose established facts. AI proposes bounded interpretations. SD-JWT contributes selected external evidence under a verification policy. Neither AI output nor a signed claim replaces human approval or current execution authority.
+
+## Chapter-level findings and revisions
+
+| Chapter | Weakness addressed | Revision |
+| --- | --- | --- |
+| 1 | Foundational storage and identity vocabulary arrived after the story needed it. | Defined account, tenant, record, database, transaction and commit before the request. |
+| 2 | Quality scenarios relied on unexplained endpoint and execution terms. | Added HTTP, endpoint, process, worker and dependency context. |
+| 3 | Synthetic callers could be mistaken for real authentication. | Explained the lab boundary, tools and the three independent response checks. |
+| 4 | Architectural styles could read as competing templates. | Separated slice organisation, module ownership, deployment and dependency direction. |
+| 5 | Change analysis lacked a compact worked comparison. | Traced a team display field and a current-assignment rule to different owners and tests. |
+| 6 | Slice structure could be reduced to folder layout. | Added observable contract review and a duplicated-policy counterexample. |
+| 7 | The three architectural approaches needed an explicit fit assessment. | Explained their distinct responsibilities and the conflicts caused by mechanical templates. |
+| 8 | Shared infrastructure could imply shared authority. | Worked through direct table access and an invalid readiness shortcut. |
+| 9 | Access denial and unfavourable business results needed firmer separation. | Traced caller-kind denial, policy denial and the duration verdict as separate decisions. |
+| 10 | Concurrency results needed interpretation beyond an exception. | Explained independent writers, committed-history inspection and the SQLite evidence boundary. |
+| 11 | CQRS and command/event ownership were insufficiently developed. | Added a five-step effect trace, local CQRS, and failed-command audit reasoning. |
+| 12 | Schema compatibility could hide a change in meaning. | Worked different input/review versions, envelope identity, producer trust and semantic fixtures. |
+| 13 | Deferred work omitted a detailed lost-response history. | Added receipts, commit uncertainty, actionable status and three recovery histories. |
+| 14 | Relay recovery and retention were too compressed. | Explained claims, lease expiry, guarded completion, backfill and the distinction from event sourcing. |
+| 15 | Duplicate protection needed clearer scope at each boundary. | Developed canonical input comparison, payload conflicts, business uniqueness and provider limits. |
+| 16 | Convergence and mixed-age views could seem automatic. | Added snapshots versus changes, checkpoints, progress conditions and a cancellation walkthrough. |
+| 17 | Compensation lacked a full transition and restart analysis. | Corrected the general saga definition, distinguished its orchestrated form, and added guarded transitions, timeout/success races and cleanup recovery. |
+| 18 | Model evaluation stopped short of a complete admission decision. | Traced a wrong interpretation, critical-error classes, the adoption decision and user correction. |
+| 19 | Small-model terminology and local operation needed context. | Defined parameters, quantisation and context, then traced transport, artifact provenance and retry cost. |
+| 20 | Determinism could be inferred from generation settings. | Separated model variation from fixed-rule decisions, then worked stale acceptance and schema authority. |
+| 21 | Retrieval mechanisms, source lifecycle and citations were underexplained. | Added embeddings and reranking, revocation propagation, prompt injection and citation-support checks. |
+| 22 | Task counts could be confused with plan completion. | Developed identity levels, dependency cycles, partial outcomes and a complete agent demonstration. |
+| 23 | Delegation and retained sessions needed sharper authority boundaries. | Added scoped grants, current revocation, direct server tests and distinct recovery capabilities. |
+| 24 | Identity facts and caches lacked an end-to-end review. | Defined claims and principals, developed three guards and traced authorization across adapters. |
+| 25 | The cryptographic mental model was too abbreviated. | Explained encoding, hashing, signing and encryption, then separated disclosure, binding and business trust. |
+| 26 | One-time acceptance needed a concrete persistence explanation. | Added illustrative guarded SQL, row-count requirements, rollback, concurrent acceptance and trust configuration. |
+| 27 | Evidence expiry during a provider call needed a complete history. | Added precise time semantics, late success, targeted release, renewal and the residual external race. |
+| 28 | Local setup could obscure network namespaces and retained state. | Explained loopback and ports, four readiness levels, ordered diagnosis and reset semantics. |
+| 29 | Cloud products appeared before enough privilege and network reasoning. | Developed control/data planes, role scopes, DNS, relay wake-up and staged Azure qualification. |
+| 30 | Deployment stages lacked a sufficiently detailed compatibility example. | Added declarative limits, release manifests, an expand-and-contract walkthrough and partial-release recovery. |
+| 31 | Telemetry lacked a worked diagnostic record. | Added span/metric/log roles, cardinality, a synthetic record and stage-by-stage obligation diagnosis. |
+| 32 | Readiness terminology and recovery objectives were compressed. | Defined RPO/RTO and SLI/SLO, then developed external-effect restore and threat review. |
+| 33 | Benchmark boundaries and costs needed more explanation. | Defined allocation and DI setup, separated comparison questions and explained percentile composition. |
+| 34 | The compilation chain and AOT evidence needed fuller context. | Explained JIT, source generation, trimming and reflection, then traced a new response branch. |
+| 35 | Measurements lacked enough statistical and workload context. | Developed cold-start boundaries, percentiles, open/closed-loop load and operation conservation. |
+| 36 | Scaling needed more detail about work held outside queues. | Explained prefetch, in-flight limits, shared quotas, jitter, ordering and controlled saturation. |
+| 37 | Evolution remained a high-level decision list. | Worked bounded experiments, fitness checks, online projection migration and single-writer ownership. |
+| 38 | Extraction needed a concrete cutover and authority analysis. | Separated host/service boundaries, current-prerequisite dependency and transfer of outstanding O7. |
+| 39 | Architectural transfer risked copying the original domain policy. | Developed money semantics, mandatory reservation, late outcomes and bounded AI procurement tasks. |
+| 40 | The conclusion needed stronger synthesis and review guidance. | Connected the six architectural questions, added a final design review and explicit evidence boundaries. |
+
+## Concept order and reader support
+
+Earlier definitions now cover tenant boundaries, database acceptance, HTTP entry points, model size, search mechanisms, identity facts, recovery objectives and runtime costs. Later chapters recap concepts at the boundary where their detailed application matters.
+
+The [reading guide](READING-GUIDE.md) explains figure views, abbreviated identities, prerequisites and the three kinds of walkthrough. The [glossary](GLOSSARY.md) supplies chapter links for recurring terms. These support the definitions in the prose rather than requiring the reader to infer a mechanism from code.
+
+The introduction now distinguishes the existing parity checks from future runtime measurements and describes Azure work as a target qualification path. It no longer implies that a complete cloud workflow or model comparison has already run.
+
+## Diagram corrections
+
+The chapter figures keep their existing numbering. Corrections include the following.
+
+- The agent tool sequence now routes permitted facts and denials through the trusted adapter.
+- The identity sequence returns the public response through its authentication adapter.
+- The retrieval sequence explicitly checks generated citation membership and support.
+- The credential sequence includes the current-case guard in atomic challenge acceptance.
+- The Azure topology labels committed outgoing work so a data-flow arrow cannot be mistaken for an implemented push mechanism.
+
+The reading guide explains that arrow semantics depend on the declared view. A sequence illustrates one history. A logical ownership view does not establish a separate host. A rendered figure does not prove delivery or transaction guarantees.
+
+## Walkthrough improvements
+
+Expanded walkthroughs identify the input, trusted context, committed records, losing condition and expected user-visible result. Failure cases now trace ambiguous commits, stale suggestions, mixed-age views, compensation, revocation, evidence expiry, cloud permission failures, partial releases and restored databases with surviving provider effects.
+
+The existing runnable listings retain their scope. New SQL and diagnostic JSON are explicitly illustrative specifications. They are not presented as a complete runnable verifier or telemetry implementation.
+
+## Verification record
+
+The verification results for this revision are recorded in the [roadmap](../ROADMAP.md). Checks cover proposal order, chapter headings, local links, figure numbering, code fences, sequence coverage and numbered walkthroughs. Rendering and executable lessons require separate runs. A mechanical check cannot certify that every concept is understandable or that every architectural decision is correct.
+
+For this revision, the outline and structure check passed for all forty chapters, all seventy-eight Mermaid figures rendered to SVG, and the corrected agent, credential and Azure figures passed visual inspection. The executable manuscript lessons and both existing JIT/AOT HTTP artifacts passed. The two deliberate mutations still reproduced the intended missing-effect and stale-review failures. No live integration or performance qualification was added.
+
+## Remaining publication gates
+
+| Gate | Remaining evidence |
+| --- | --- |
+| Complete companion integration | Real PostgreSQL transaction races, relay claims, broker recovery, provider reconciliation and cancellation drills |
+| AI qualification | Selected model artifacts, labelled evaluation runs, resource observations and direct server authority tests |
+| Credential qualification | Exact library snapshot and protocol profile, issuer/holder verification, replay races, account mapping and expiry boundaries |
+| Azure qualification | Reviewed deployable artifacts, real workload identities, network paths, managed-service faults and cleanup |
+| Performance | Raw measurements from the declared harness and complete operation accounting |
+| Independent review | .NET, distributed-systems, AI and identity review, plus a reader unfamiliar with the design |
+| Publication layout | Web, PDF and EPUB navigation, figure size, accessible descriptions, code wrapping and copy-editing |
+
+All chapters remain marked Draft. This revision is a substantial editorial pass. It does not certify a production system or a final publication edition.

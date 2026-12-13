@@ -37,6 +37,22 @@ def main():
         title = chapters[n]
         if n in seen or read(path).splitlines()[0] != f"# Chapter {n}. {title}":
             raise ValueError(f"Unexpected chapter heading or number in {path}")
+        manuscript = read(path)
+        fences = re.findall(r"^```[^\n]*$", manuscript, re.M)
+        if len(fences) % 2:
+            raise ValueError(f"Unclosed code fence in {path}")
+        figures = re.findall(r"^```mermaid\n(.*?)^```$", manuscript, re.M | re.S)
+        captions = re.findall(r"^\*Figure (\d+)\.(\d+)\. .+\*$", manuscript, re.M)
+        expected = [(str(n), str(i)) for i in range(1, len(figures) + 1)]
+        if not figures or captions != expected:
+            raise ValueError(f"Missing or inconsistent figure numbering in {path}")
+        if not any(f.lstrip().startswith("sequenceDiagram") for f in figures):
+            raise ValueError(f"Missing sequence walkthrough in {path}")
+        if not re.search(r"^1\. \*\*", manuscript, re.M):
+            raise ValueError(f"Missing numbered walkthrough in {path}")
+        headings = re.findall(r"^## (.+)$", manuscript, re.M)
+        if len(set(headings)) != len(headings):
+            raise ValueError(f"Repeated section heading in {path}")
         seen.add(n)
         if f"| {n} | [{title}](chapters/{path.name}) | Draft" not in contents:
             raise ValueError(f"Chapter missing from its contents row: {path}")

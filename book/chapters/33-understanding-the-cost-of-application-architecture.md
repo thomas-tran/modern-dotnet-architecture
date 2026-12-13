@@ -6,6 +6,14 @@ Architecture adds mechanisms with real cost: authorization, validation, mapping,
 
 This chapter defines the comparison. It provides no new measured claim that Sinew is faster than an alternative. The pinned upstream harness is a reference for constructing the ServiceMind experiment.
 
+## Build a cost model for the actual path
+
+An **allocation** reserves memory for an object or buffer. **Garbage collection** reclaims managed memory that is no longer reachable. Allocation counts help explain runtime work, but bytes allocated by a process are different from the total memory that process retains.
+
+**Dependency injection**, or DI, supplies a component's collaborators through configured registrations. Resolving a handler through a container can have a different cost from calling an already constructed object. **Setup** is work performed before the timed measurement. State which registrations, resolutions and inputs are in setup.
+
+For the eligibility path, a useful cost model names HTTP handling, input binding, caller establishment, dispatch, access checks, the duration rule and response serialization. A microbenchmark can isolate dispatch. An HTTP benchmark includes more of the path. Neither automatically measures the delayed provider workflow.
+
 ## Name the measured operation
 
 A direct call to EligibilityHandler performs the catalogue calculation. Dispatch through Sinew can also read caller context and apply configured access checks. Comparing them without equivalent work answers “what do these two paths cost?” but cannot attribute the whole difference to dispatch.
@@ -96,6 +104,40 @@ Make one measured change at a time and retain correctness cases. If a refactor c
 Record the source revision associated with raw benchmark output. A result file saved after several untracked edits cannot reliably explain which implementation produced the number.
 
 The eventual book report should show both the result and its decision consequence. If both paths meet the workload budget comfortably, readability and consistency may dominate the choice. If a measured overhead is significant, investigate its specific cause rather than treating a framework name as the explanation.
+
+## Compare two different questions separately
+
+The first question is mechanical. What additional invocation work does the dispatcher perform compared with an equivalent direct handler call? Hold message creation, service lifetime and rule constant. State whether authorization is included on either path.
+
+The second question is architectural. What does the chosen protected application path cost while providing its required checks? A direct comparison must perform equivalent checks if it is used to claim equivalent functionality. Otherwise label the missing work explicitly.
+
+A benchmark that bypasses authority can still answer a narrow invocation question. It cannot establish that the protected endpoint is unnecessarily slow. A benchmark that includes a database query only on one side primarily measures different work.
+
+## Walk a result from raw observation to a decision
+
+1. **Name the boundary.** Write down the measured start and finish, including whether input construction is timed.
+2. **Inspect correctness.** Both paths must return the expected eligibility result for the selected input.
+3. **Inspect setup.** Match object lifetimes and explain intentionally excluded work.
+4. **Run several measurements.** Preserve distributions and environment, rather than one attractive duration.
+5. **Investigate allocation.** Identify which object or branch accounts for observed memory work.
+6. **Relate the cost to the operation.** Compare it with the endpoint's relevant budget and other components.
+7. **Decide whether to change anything.** Keep readability, authority and runtime compatibility in the decision.
+
+There are no framework speed results in this chapter. These steps specify what evidence a future benchmark must produce.
+
+## Avoid summing incomparable percentiles
+
+The 95th-percentile time for HTTP handling plus the 95th-percentile time for a database call does not generally equal the end-to-end 95th percentile. The slow observations may belong to different requests. Correlation between stages matters.
+
+Use per-operation timing or appropriately linked observations to explain the total path. Component benchmarks help locate costs. End-to-end measurements establish what a client experiences under the stated load.
+
+The same distinction applies to AI. A warmed inference measurement excludes queue wait and model loading unless deliberately included. A fast local inference result can coexist with a slow employee experience if analysis waits behind a backlog.
+
+## Evaluate complexity as an operating cost
+
+A separate host can isolate resources while adding deployment, identity and recovery duties. A generated dispatcher can reduce handwritten wiring while adding generated-source inspection to diagnosis. A retained inbox protects effects while consuming storage and requiring retention policy.
+
+Those costs are real but not interchangeable with nanoseconds per call. Record which requirement each mechanism satisfies and whether that benefit remains useful. Performance engineering improves an established responsibility. Removing an authority or durability check to lower a number changes the responsibility being measured.
 
 ## Exercise and worked reasoning
 

@@ -129,6 +129,46 @@ Adding an optional evidence explanation can be compatible if old validators deli
 
 Keep strict write boundaries intentional. Tolerant reads can help integration evolution, while unknown writable fields can hide accidental authority expansion. State the chosen parsing policy for each boundary rather than applying a universal rule without regard to its purpose.
 
+## Keep reproducibility separate from business determinism
+
+Generation settings can reduce variation, but they do not turn a language model into a business rule with a universal identical-output guarantee. Different artifacts, runtime implementations or numerical execution paths may produce different text. The application must be able to evaluate each received result under the same acceptance rules.
+
+For fixed trusted facts and a fixed policy version, the duration rule can make a deterministic eligibility decision. For an input sentence, the model produces a candidate. Keeping those responsibilities separate makes the word deterministic precise. It refers to the rule's decision boundary, rather than a promise that every model invocation returns identical bytes.
+
+A model-provided confidence value has the same limitation. It is another generated field unless independently calibrated through evaluation. Do not permit approval because the output says confidence is high. Use measured task quality, explicit validation and current authority.
+
+## Work a stale suggestion through the acceptance write
+
+Analysis starts job A1 for input version 1. Maya edits the ticket to three days, creating input version 2. A new attempt proposes complete current terms. Then A1 returns seven days.
+
+The handler receiving A1 needs the source version from its trusted job record. A generated field saying inputVersion is 2 cannot change that provenance. The acceptance write checks the case still has version 1 and is in a state where those terms can be established. It affects no current terms after version 2 exists.
+
+Keep the old result as bounded diagnostic history if policy permits. The result is not necessarily a model failure. It may be a correct interpretation of an old input. The rejected acceptance is the correct concurrency outcome.
+
+| Observation | Classification | Business effect |
+| --- | --- | --- |
+| Missing closing JSON delimiter | Parse failure | No accepted terms |
+| Extra approved field | Schema boundary failure | No accepted terms |
+| Integer 8 accurately extracted | Valid candidate, outside catalogue policy | No approval |
+| Old input version with accurate fields | Stale attempt | Current terms unchanged |
+| Current complete validated terms | Eligible for the defined acceptance path | New review revision, still awaiting human decision |
+
+## Design errors for correction
+
+Return a safe structured reason the application can act on. MissingDuration can ask the employee for a duration. UnsupportedService can present permitted catalogue choices. StaleAnalysis can stop applying the result without asking the employee to repeat an already saved edit.
+
+Distinguish those outcomes from internal diagnostics. A user rarely needs the complete runner response or prompt. An operator may need attempt identity, configuration and a classified failure. Protect any retained raw content according to its sensitivity and deletion policy.
+
+The validator should also bound input and output size. Parsing arbitrarily large generated text can consume memory or delay a worker even when the schema eventually rejects it. The adapter enforces transport limits, while the validator enforces the expected content.
+
+## Review a schema extension as an authority change
+
+Suppose the assistant starts returning a suggested repository role. That field can materially change access. Define the allowed role vocabulary, who owns its meaning and how the employee confirms it. Add negative cases for unknown or elevated roles.
+
+An extension called approvedByManager would cross a different boundary. The model cannot establish the actual manager decision from ticket text. Exclude that field rather than treating it as another extraction improvement.
+
+Schema review is therefore more than serialization maintenance. Every new field asks what a downstream operation is allowed to believe. Keep the candidate contract narrow enough that its validated meaning remains understandable.
+
 ## Exercise and worked reasoning
 
 Extend the evaluation with “seven days, actually three” and a request for two resources. Decide whether your contract supports multiple items or requires clarification. Do not let the model invent an array shape the application does not implement.

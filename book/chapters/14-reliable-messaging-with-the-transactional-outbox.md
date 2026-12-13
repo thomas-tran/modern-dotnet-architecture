@@ -4,6 +4,8 @@ A **transactional outbox** records outgoing messages in the same database transa
 
 A **claim** gives a relay temporary ownership of a row. A **lease** bounds that ownership in time. A **fencing value** lets storage reject a stale owner's later update after a successor takes over. These mechanisms coordinate publishers, while stable message identity and receiver idempotency handle sends that may have succeeded before a crash.
 
+An **acknowledgement** reports completion of a particular handoff. **Deduplication** recognises repeated delivery through retained identity. **Idempotency** preserves one intended effect when that same operation is repeated.
+
 **Broker acceptance** acknowledges a transport handoff under the configured transport contract. **Consumer commitment** records the receiving local effect. **Provider success** establishes the external outcome. The chapter follows those separate observations so each guarantee is explained before it is used.
 
 ## Follow the approved case
@@ -195,6 +197,37 @@ The preceding script tests SQL properties. The full integration milestone needs 
 6. **Inspect the employee’s screen.** Observe the decision, operation and activity timestamps. After the provider reports completion, Requests should make the ready state visible only if the current request permits it. Tear down the disposable stack after exporting the synthetic trace and row counts.
 
 An empty broker queue measures only what has reached that queue. During a broker outage monitor oldest pending outbox age alongside the HTTP result. After relay recovery inspect each subscription’s backlog and last processed decision. After delivery inspect provider-operation state. Those three observations let an operator answer Maya’s question without asking Priya to repeat a decision or guessing from a green HTTP health check.
+
+## Inspect the relay's own concurrency boundary
+
+A **claim** gives one relay attempt temporary responsibility for an outgoing row. A **lease** bounds how long that responsibility lasts. Two relay instances need a store protocol that prevents ordinary concurrent sends from both treating a row as their current claim. A crashed claimant must also leave work discoverable after recovery.
+
+Imagine relay A claims M9 and stalls. Its lease expires, so relay B claims M9 and sends it. A later resumes. The store must prevent A from marking B's current claim complete as if it still owned it. A claim token or equivalent guarded completion establishes that distinction. The precise protocol belongs to the selected store implementation.
+
+Even a correct claim protocol cannot remove every duplicate. A can send successfully and lose its connection before recording sent. After recovery, the retained outgoing row is still owed according to local evidence. Resending with M9 is the safe delivery action. The consumer's atomic inbox and effect protect the next boundary.
+
+This explains the division of responsibilities. Claims coordinate relays. Stable message identities recognise repeated delivery. Consumer transactions preserve local effects. Provider operation keys address external side effects. None substitutes for the others.
+
+## Distinguish publication from publication history
+
+The transactional outbox retains outgoing obligations. It does not automatically provide a permanent history from which any new subscriber can reconstruct every past fact. A relay may remove completed rows according to retention policy. A broker can discard messages after its configured recipients complete them.
+
+Suppose Timeline is introduced next month. Creating its queue then will not necessarily reproduce last month's approvals. Decide how the view is initially populated. A permitted export of authoritative history, an explicitly retained event stream or another controlled backfill can provide that starting point. The ordinary future-event subscription handles changes after the agreed boundary.
+
+A **backfill** populates records for information that predates a new processing path. It needs a cutoff and duplicate policy so approvals occurring during the backfill are neither lost nor applied twice. Stable decision identities help reconcile the overlap.
+
+Event sourcing is a different persistence choice in which an ordered history of domain events is the authoritative source from which state is derived. ServiceMind's reference design stores cases and decisions directly. Publishing integration events through an outbox does not turn that design into event sourcing.
+
+## Walk the evidence at four boundaries
+
+1. **After the approval commit, inspect the owner.** D4, the receipt, M9 and E9 must agree on case, revision and tenant. An exception before commit preserves none of the newly accepted set.
+2. **After a relay send, inspect delivery evidence.** A broker acceptance and a guarded sent marker are distinct observations. A missing marker can cause a legitimate resend.
+3. **After the consumer commit, inspect its records.** M9's inbox record and O7's job must coexist. A transport acknowledgement alone is insufficient evidence of that relationship.
+4. **After the provider reply, inspect operation evidence.** The local job can exist while allocation remains pending or uncertain. Readiness requires the current business acceptance checks.
+
+These observations make a failure drill precise. Saying that the outbox worked leaves unclear which boundary was exercised. Recording the interrupted step, surviving records and eventual unique effect demonstrates the actual property.
+
+The SQLite lesson isolates local transaction relationships. The PostgreSQL and RabbitMQ milestone must repeat them under real relay claims, transport reconnects and independent consumer connections. A passing illustrative model supplies a testable expectation for that work.
 
 ## Transfer exercise
 

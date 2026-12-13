@@ -16,7 +16,15 @@ A **worker** executes tasks outside the immediate interaction with a user. A **p
 
 An **HTTP endpoint** is an application address that accepts a request and returns a response using the web protocol HTTP. A **tenant** is an organisation or partition whose data and permitted users the application keeps distinct. A **projection** is a view containing selected information for a particular reader or screen.
 
-With those terms established, consider how the ServiceMind team would review an apparently straightforward approval operation.
+The next distinction concerns where those responsibilities execute.
+
+## Place a request in its running environment
+
+A **client** asks an application to perform an operation through an endpoint. The browser is one client. A **process** is a running program. The web process handles HTTP interactions, while background work can execute in that process or another host.
+
+A dependency can therefore be a code reference, another process or an external system. Those relationships have different failure modes. A duration calculation within a process cannot suffer a network disconnection halfway through that calculation. A provider call can. A database commit can succeed even if the response to the client disappears.
+
+The review scenarios below use those distinctions. When somebody asks whether the application remains available, ask which endpoint they mean and which dependencies it needs. When they ask whether information is safe, ask which tenant, actor and operation define the boundary. The answers turn broad quality goals into design choices.
 
 ## Bring the design to review
 
@@ -55,7 +63,7 @@ Now suppose the review page needs an extra display column. Reusing the same obje
 
 The design goal is to make expected changes understandable. ServiceMind shares catalogue policy where several operations must agree on it. A review projection can own the fields its screen needs. A model suggestion has its own version and history because it can change without altering an accepted approval.
 
-These decisions require judgement. A new interface for every method can make navigation harder without protecting a meaningful boundary. Equally, placing every operation in one service can hide dependencies until a small change breaks unrelated work. Vertical slices and dependency boundaries give us tools for managing those situations in Part II.
+These decisions require judgement. A new interface for every method can make navigation harder without protecting a meaningful boundary. Equally, placing every operation in one service can hide dependencies until a small change breaks unrelated work. **Vertical slices** group code around individual application operations. They and explicit dependency boundaries give us tools for managing those situations in Part II.
 
 ## Reliability changes the meaning of success
 

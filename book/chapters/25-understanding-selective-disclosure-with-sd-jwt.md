@@ -2,9 +2,19 @@
 
 A **JSON Web Token**, or JWT, carries claims in a compact representation. In a signed JWT, the issuer signs a header and payload so a verifier can detect changes and verify the signing key under its trust policy. The payload is encoded; ordinary decoding can reveal it.
 
-**Selective Disclosure JWT**, or SD-JWT, allows an issuer to make selected claims disclosable through separate pieces called **disclosures**. The holder chooses which disclosures to present. The verifier checks their digests against the issuer-signed material. The mechanism is specified in RFC 9901. [SD-JWT standard](https://www.rfc-editor.org/rfc/rfc9901.html)
+**Selective Disclosure JWT**, or SD-JWT, allows an issuer to make selected claims disclosable through separate pieces called **disclosures**. The holder chooses which disclosures to present. The verifier checks their **digests**, computed fingerprints of the encoded disclosures, against the issuer-signed material. The mechanism is specified in RFC 9901. [SD-JWT standard](https://www.rfc-editor.org/rfc/rfc9901.html)
 
 ServiceMind uses this capability for Daniel's external training evidence. The intended result is a verified completion assertion without receiving an examination score. The protocol integration remains to be implemented against a selected library snapshot. The small Python lesson below illustrates only disclosure digest matching.
+
+## Build the mechanism from encoding, hashing and signing
+
+**Encoding** changes a representation so it can be carried in a particular format. Base64url encoding is reversible and supplies no secrecy. **Hashing** computes a fixed-size digest from input. A digest can detect a changed input when compared with a trusted expected digest. It does not establish who supplied that expectation.
+
+A **digital signature** binds signed bytes to a signing key under the chosen algorithm. The verifier also needs a policy that trusts the relevant key for the stated issuer and purpose. A mathematically valid signature from an unknown issuer does not establish accepted training.
+
+SD-JWT combines these mechanisms. The issuer signs material containing digests for selectively disclosable values. The holder sends selected encoded disclosures. The verifier computes their digests and checks the relationship to the signed material it has verified. The issuer's signature makes the expected digests meaningful.
+
+The salt in a disclosure makes guessing a hidden small value harder. A score has few possible values compared with arbitrary text. Hashing a score alone could allow an observer to compute every likely digest. Use the protocol's salt requirements and a maintained implementation rather than building an ad hoc credential format from this lesson.
 
 ## Understand the three participants
 
@@ -118,6 +128,30 @@ The issuer needs correct claim meaning, appropriate selectively disclosable stru
 No single role can repair every mistake later. If the issuer exposes a sensitive value in signed visible material, the holder cannot make it private by omitting a separate disclosure. If the verifier accepts arbitrary issuer keys, valid digest matching does not establish accepted evidence.
 
 This division is worth drawing before introducing library APIs. It helps a developer identify whether a failure belongs to issuance, presentation construction, protocol verification or application policy.
+
+## Distinguish disclosure from encryption
+
+Selective disclosure lets the holder omit selected values from a presentation. **Encryption** limits who can read protected content by requiring a decryption key. A signed SD-JWT presentation is not automatically encrypted. Use the appropriate protected transport and storage controls for whatever information is actually disclosed.
+
+The issuer also determines what can be omitted. If the examination score is in an always-visible signed field, ServiceMind receives it with the credential even if the holder hides the score in a wallet screen. Inspect the transmitted representation and decoded content.
+
+Omitting a value does not prove every privacy property. A stable subject identifier or repeated issuer-signed object can support correlation between presentations. The reference claim is narrower and testable. ServiceMind avoids receiving the unnecessary score when the credential structure and selected presentation support that omission.
+
+## Walk the three trust questions
+
+| Question | Evidence involved | Remaining application decision |
+| --- | --- | --- |
+| Did an accepted issuer sign these assertions? | Signature and configured issuer trust | Is this issuer accepted for this course? |
+| Do selected disclosures match the signed digests? | Disclosure encoding and digest checks | Are the required claims present and meaningful? |
+| Is this presentation bound as required here? | Holder proof, challenge, audience and presentation hash | Does this holder correspond to the authenticated contractor and case? |
+
+Key binding is optional in the base protocol and required by this example's verifier policy. A holder proof must cover the intended presentation according to the protocol. Merely adding a second signed token does not establish that relationship. [RFC 9901 verification requirements](https://www.rfc-editor.org/rfc/rfc9901.html#section-7)
+
+## Decide where the .NET library belongs
+
+Place the selected SD-JWT implementation behind the verifier boundary. Its output should be verified claims and protocol evidence, or a classified failure. Requests then applies account association, accepted course, timing and revision policy. Avoid letting a parser result flow directly into approval.
+
+The digest lesson helps a reader understand one internal relationship. It deliberately omits issuer signing, holder proof, challenge storage and account association. A production verifier must use the complete selected protocol profile and its qualified library configuration. Chapter 26 specifies those acceptance boundaries.
 
 ## Exercise and worked reasoning
 

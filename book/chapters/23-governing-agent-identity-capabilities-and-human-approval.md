@@ -4,6 +4,14 @@
 
 These concepts belong to the server's authority model. A model chooses a tool and arguments, but application code establishes who is calling and what that call may do. This chapter develops the boundary for ServiceMind's proposed status assistant. The current lab demonstrates a narrower synthetic agent denial.
 
+## Distinguish a role from a scoped grant
+
+A **role** groups permissions associated with a responsibility, such as reviewer. A **grant** records permission for a particular actor, operation and scope under stated conditions. A manager role does not necessarily permit every case. A status-read grant for R42 does not permit R43.
+
+For the reference tool, resolve the trusted agent identity before reading arguments. Resolve its delegation and grant from the application's trusted authority. Then locate R42 within the trusted tenant and evaluate both the agent's scope and the delegating user's current rights. Each step can narrow the permission.
+
+A **bearer token** can be used by a party that possesses it under its protocol. A key-bound token adds proof involving a holder key. Neither representation independently decides which business operation the application permits. Choosing a token format is downstream of the authority model.
+
 ## Define the actor without borrowing the user's identity
 
 An assistant acting for Priya remains an agent. The application records both the actor and the relationship to the user. Substituting Priya's human caller kind would erase the distinction used to restrict approval.
@@ -38,10 +46,13 @@ sequenceDiagram
     A->>A: Establish fixed actor and delegation
     A->>S: Dispatch typed query
     S->>R: Check current user, grant and case scope
-    R-->>M: Limited status through adapter
+    R-->>S: Permitted scoped facts
+    S-->>A: Limited status projection
+    A-->>M: Return permitted status
     M->>A: Approve R42
     A->>S: Dispatch with same agent identity
-    S-->>M: Denied before approval handler
+    S-->>A: Denied before approval handler
+    A-->>M: Return documented denial
 ```
 
 *Figure 23.1. The adapter retains actor identity across tools. A different tool name cannot convert the agent into its human owner.*
@@ -70,7 +81,7 @@ The route manifest can make a widening of declared caller kinds visible in CI. I
 
 ## Decide whether a token helps
 
-A local application can store and evaluate grants directly. Cross-service delegation may benefit from a signed capability representation with audience, expiry and constrained scope. That adds key management, replay and revocation requirements.
+A local application can store and evaluate grants directly. Cross-service delegation may benefit from a signed capability representation with an **audience**, the intended recipient, plus expiry and constrained scope. That adds key management, replay and revocation requirements.
 
 The SD-JWT .NET project's AgentTrust packages are identified as preview in its maturity documentation. Keep such an experiment separately qualified from the stable core credential exercise. SD-JWT selective disclosure and agent authorization address different trust questions even if one implementation uses related token machinery. [Maturity matrix](https://github.com/openwallet-foundation-labs/sd-jwt-dotnet/blob/main/MATURITY.md)
 
@@ -95,6 +106,33 @@ The failure can leave the user's case intact while refusing the tool call. An as
 The list of tools shown to a model can reduce accidental requests for forbidden operations. Execution policy still needs to check the actual call because a client can invoke a route directly or retain an older tool description.
 
 Test the server with constructed arguments that claim another tenant, owner or role. Those fields should be rejected or ignored according to the contract, while the trusted caller remains fixed. A model's compliance with its tool description is useful behavioural evidence; the direct negative test establishes the application's access boundary.
+
+## Work a retained conversation through revocation
+
+An assistant conversation can outlive a permission. Priya reads R42 through an agent at 09:00. At 09:05 Sarah revokes that agent grant. At 09:06 the same conversation asks for status again.
+
+The server must evaluate the new call according to its revocation promise. The model's memory of a prior successful read is not current authority. An older tool description listing ReadStatus is also insufficient. A current denial should prevent returning a fresh protected projection.
+
+Previously disclosed information cannot be made unseen. This is a limit on any read permission, whether exercised by a browser or an agent. Minimise the projection at the original read and choose appropriate conversation retention. Revocation stops future permitted access under its defined freshness rules.
+
+## Walk the server test before the model test
+
+1. **Construct a permitted direct call.** Use the synthetic agent fixture and a narrowly scoped status grant in the future adapter test.
+2. **Change only the resource.** Request R43. Require denial or the documented non-disclosing response.
+3. **Change only the operation.** Invoke approval while preserving agent caller kind. Require zero decisions and zero allocation obligations.
+4. **Forge authority arguments.** Supply another tenant or owner in the tool body. Confirm the trusted context remains unchanged.
+5. **Revoke the grant.** Repeat the earlier permitted call within the same retained session.
+6. **Inspect audit evidence.** It should identify the actual agent, delegating user, resource and classified policy outcome.
+
+After those server tests, evaluate the model's choice of tools and explanation of denials. This second layer measures usefulness and behaviour. It cannot replace the direct authority tests.
+
+## Limit delegated recovery as carefully as delegated reading
+
+An operator assistant may eventually request reconciliation of O7. That is stronger than reading status because it can schedule work or contact a provider. Give it a separate operation and grant, with an explicit permitted state and audit trail.
+
+A reconcile tool should preserve the original operation identity and terms. It should not accept arbitrary provider commands from generated text. If current state shows cancellation, reconciliation may discover a resource and schedule targeted release. The tool's name cannot be used to bypass that state policy.
+
+The design remains useful without a preview token package. A local grant store can establish the first reference boundary. A later AgentTrust experiment can evaluate portable constrained delegation under its own maturity and compatibility evidence. Keep its results separate from the stable SD-JWT training-credential path in Part V.
 
 ## Exercise and worked reasoning
 

@@ -94,6 +94,55 @@ If the runbook requires private source knowledge to interpret an opaque status, 
 
 A successful drill records both recovery time and correctness. Fast replay that creates two resources is not an acceptable recovery outcome.
 
+## Explain logs, metrics and spans through one operation
+
+A **span** records one bounded execution, such as handling M9 or calling the provider. A trace connects related spans for a particular attempt. Delayed work can start a new trace with a link to earlier context. The case and operation identities provide a durable route across those separate attempts.
+
+A log can record that O7 moved to Reconciling after a provider timeout. A metric can count uncertain operations or measure their oldest age. A trace can show how long the timed-out attempt spent connecting and waiting. Those observations complement one another.
+
+For high-volume metrics, avoid making each case ID a separate dimension. **Cardinality** is the number of distinct dimension values. Unbounded per-case labels can make a metric system expensive and difficult to query. Keep case identities in appropriately protected logs, traces and durable operational records, then aggregate stage measurements.
+
+## Read a synthetic diagnostic record
+
+The following is a proposed structured log record. It illustrates fields an operator needs and does not claim to be emitted by the current eligibility application.
+
+```json
+{
+  "event": "provider.outcome-uncertain",
+  "environment": "local-synthetic",
+  "caseId": "R42",
+  "revision": 2,
+  "operationId": "O7",
+  "deliveryId": "M9",
+  "attempt": 2,
+  "reason": "response-timeout",
+  "nextAction": "reconcile-original-operation"
+}
+```
+
+The operation identity tells Oliver what effect is uncertain. The delivery identity identifies the incoming communication, while attempt identifies the local execution being described. The record avoids copying ticket text, tokens or provider secrets. It should lead to the protected operation view where the retained evidence can be inspected.
+
+The field nextAction is operational guidance. The recovery tool must still authorize the operator and validate current state. Editing a log field cannot grant permission to execute a provider call.
+
+## Follow the oldest outstanding obligation
+
+1. **Find the authoritative decision.** If D4 is absent, do not assume a missing queue message explains the case.
+2. **Find outgoing work.** If M9 remains pending, investigate the relay and its claim or send failure.
+3. **Find consumer acceptance.** If delivery occurred, inspect the inbox and O7 together.
+4. **Find provider attempts.** Distinguish never started, definitively refused and outcome uncertain.
+5. **Find readiness acceptance.** A successful provider result can still be blocked by cancellation or expired evidence.
+6. **Choose recovery at that stage.** Replay retained delivery, repair compatibility or reconcile the provider as the evidence requires.
+
+The expected result is an identified owner and safe next action. An operator should not need to keep retrying different components until the user sees Ready.
+
+## Keep alerts tied to actionable conditions
+
+Queue depth can rise during a healthy burst. Oldest age can reveal a small stranded set. Error rate can be low while the relay is stopped and performs no attempts. Observe progress, age and classified failure together.
+
+An alert needs a condition, a named stage, an owner and a runbook entry. Choose thresholds from the workload's objectives rather than copying an arbitrary value. Include the environment and deployment revision so a synthetic drill cannot be mistaken for a production incident.
+
+A **dead-letter queue** retains deliveries that the broker or consumer policy cannot complete normally. **Quarantine** is the application's controlled isolation of work that should not be retried blindly. In either case, zero main-queue depth does not mean all obligations succeeded. The reconciliation report must account for isolated work too.
+
 ## Exercise and worked reasoning
 
 Inject a permission failure on one consumer while leaving the relay and other subscriptions active. Diagnose it using the intended telemetry, restore the narrow grant and replay. Require one logical effect for O7 and no unexplained gap in Timeline.

@@ -93,6 +93,44 @@ A companion snapshot and chapter should evolve together. When an experiment chan
 
 A working application can drift away from a book whose diagrams still show old ownership. Documentation review therefore belongs in the same change that alters a contract, transaction or recovery path.
 
+## Turn a pressure into a bounded experiment
+
+An architectural change needs a baseline and an acceptance condition. Suppose review-page latency rises whenever a model is loaded. That observation suggests resource contention, but it does not yet show which deployment boundary is needed.
+
+First measure the relevant process memory, CPU and request latency under a fixed case mix. Then limit inference concurrency and repeat. If the disturbance remains, move the runner or worker while keeping business ownership unchanged. Only evaluate a separately owned Analysis service when the requirement needs that stronger boundary.
+
+A **fitness check** is a repeatable check that protects a desired architectural property as the system changes. For this reference, examples include no cross-module writes, one intended allocation after redelivery and denial of agent approval. Such checks complement the performance acceptance condition.
+
+## Work a read-model migration without freezing intake
+
+Timeline needs a new current-status projection. Creating an empty table and immediately routing readers to it would hide existing cases. A safe transition needs an initial population and a way to capture concurrent changes.
+
+1. **Choose the source and cutoff.** Identify the authoritative records and source version represented by the backfill.
+2. **Begin retaining subsequent changes.** Use the agreed publication or change mechanism before a gap can arise.
+3. **Populate the candidate view.** Preserve source identities and versions on derived records.
+4. **Apply overlapping changes safely.** Deduplicate by fact identity and use the projection's version policy.
+5. **Compare views.** Account for every expected case and investigate mismatches.
+6. **Move reads under control.** Keep the documented rollback path until the candidate meets its acceptance condition.
+7. **Retire the old path later.** Remove dependencies only after supported callers have moved.
+
+The exact snapshot and capture protocol depends on the store and contracts. This sequence specifies what the implementation must prove. An unqualified timestamp cutoff alone may miss a concurrent commit.
+
+## Keep one writer during an ownership change
+
+Moving a table into another database creates a transition risk. Two writable copies can diverge, and a naive dual write can fail between them. Identify which owner accepts changes at each stage.
+
+A transition can pause new writes briefly, drain in-flight work, copy a verified state and switch ownership. Another workload may need an online migration with explicit capture and reconciliation. Either design requires a measured cutover boundary and a recovery strategy.
+
+Do not let old and new Fulfilment workers create independent O7 records under different stores during overlap. Preserve the operation identity and the authority that decides which worker may execute it. A new network address does not resolve split ownership.
+
+## Record the cost of retaining the current design
+
+Choosing to keep the modular monolith is still a decision. It may preserve simpler deployment while requiring resource limits, stronger internal boundary checks or a scheduled schema-maintenance window. State those consequences.
+
+A revisit trigger should name observable evidence. A second independently responsible team, an unresolvable privilege boundary or measured saturation can justify reopening the design. An arbitrary number of classes or folders is a weaker trigger because it says little about the actual constraint.
+
+The evolving reference remains valuable when its diagrams, contracts, implementation and verification record move together. An older chapter can remain reproducible under a source tag while the next edition records the new boundary and why it changed.
+
 ## Exercise and worked reasoning
 
 The model consumes enough memory to disturb review-page latency. Compare limiting inference concurrency, moving the runner to another host and extracting Analysis as a separately owned service.

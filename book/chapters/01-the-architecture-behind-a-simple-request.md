@@ -10,9 +10,17 @@ A **service desk** receives requests for help or resources. A **catalogue** list
 
 A **case** is the application’s record of a submitted request. Its **terms** describe what is being requested, such as the resource and duration. An **external effect** changes something outside the application’s own records, such as creating a database through the provider. A **boundary** marks where information or responsibility passes between participants. We will use the request to identify those boundaries.
 
-A **business rule** determines whether terms or an action are acceptable. An **application operation**, also called a use case, carries out one intention, such as checking eligibility or recording approval.
+A **business rule** determines whether terms or an action are acceptable. A **policy** groups the rules used for a defined decision. An **application operation**, also called a use case, carries out one intention, such as checking eligibility or recording approval.
 
 **Eligibility** means the requested terms satisfy the applicable conditions. **Approval** records an authorised person's decision to proceed. **Fulfilment** obtains the approved resource. A **status** tells the reader which part has happened and what remains.
+
+## Separate a person, an account and a tenant
+
+A person uses an **account**, the identity the application recognises. A **tenant** is an organisational partition whose records and permissions must remain separated from other partitions. Inventory is the teaching example's tenant. A company can choose a different partition, such as a customer organisation. A team name entered into a ticket does not establish that partition.
+
+A **record** is stored information about an identifiable thing. A **database** organises records and supports reading or changing them. Saving a case gives ServiceMind something it can find after the browser closes. A **transaction** groups changes that must become durable together. A successful **commit** is the transaction's acceptance boundary. Chapter 10 develops its guarantees and limitations.
+
+These words let us distinguish the person requesting work, the account making an operation, the records affected and the organisation entitled to see them. The later security mechanisms enforce those distinctions. Start by making their meaning explicit in the business story.
 
 ## Introduce the request
 
@@ -124,7 +132,7 @@ The seven-day database gives us a manageable first journey. An onboarding reques
 
 Artificial intelligence (AI) can assist interpretation. A **language model** generates an answer from text supplied to it and can make a plausible suggestion from an ambiguous ticket. The application must validate that suggestion and associate it with the text it analysed. An old suggestion arriving after an edit should leave the current review intact.
 
-External contractors introduce evidence from outside the organisation. Daniel may need to demonstrate completed training without sharing an examination score. **Selective disclosure** lets a holder present selected claims from an issuer’s signed credential. It can reduce the information ServiceMind collects. The digital trust chapters define the participants and verification steps before showing the implementation. The application still determines whether the evidence meets its policy and who may approve the resulting request.
+External contractors introduce evidence from outside the organisation. Daniel may need to demonstrate completed training without sharing an examination score. A **credential** contains assertions, called **claims**, about a subject. Its **issuer** attests to those assertions. Its **holder** presents the credential. A **digital signature** lets a verifier check integrity against a signing key under its trust policy. **Selective disclosure** lets the holder present selected issuer-protected claims. It can reduce the information ServiceMind collects. The digital trust chapters define the participants and verification steps before showing the implementation. The application still determines whether the evidence meets its policy and who may approve the resulting request.
 
 Each extension adds a requirement to the same journey. We will introduce its mechanisms when we can explain the decision they serve.
 

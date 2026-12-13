@@ -106,6 +106,40 @@ Imagine M9 is replayed after its inbox row has been removed, while O7 still exis
 
 If O7 was also deleted while the provider allocation remains, the application has lost the evidence needed to prevent another effect. Recovery and retention policy must consider the external lifetime, not just database storage costs. The exercise should therefore include an old replay and a documented answer for whether automatic handling, rejection or operator reconciliation is appropriate.
 
+## Specify what it means for two requests to be the same
+
+An idempotency key is useful only when its scope and input comparison are defined. For approval, a meaningful scope includes tenant, authenticated caller, operation name and retry key. The stored request fingerprint should cover the validated intention, including case, expected revision and decision choice.
+
+A **fingerprint** is a reproducible representation or digest used to compare those inputs. Computing it over arbitrary incoming JSON bytes can classify harmless property ordering as a new input. Conversely, excluding the reviewed revision can treat approval of different terms as identical. Choose canonical validated fields and document their encoding.
+
+The retained result should refer to the original accepted decision. It should not rerun the policy and manufacture a new decision under today's clock while claiming to return yesterday's receipt. Current access governs disclosure of the retained result. Historical decision data explains the accepted action.
+
+Two simultaneous first attempts with the same key need a database uniqueness rule and transaction protocol. A process-local dictionary protects only one process and disappears on restart. The losing insert should resolve the committed receipt or produce a documented conflict, rather than leave a second partial decision.
+
+## Work a collision through the consumer boundary
+
+Suppose M9 originally contains O7 for three days. A later delivery also uses M9 but requests seven days. This is more than ordinary duplicate delivery. The same identity has been associated with a different intention.
+
+A consumer must follow its documented payload-mismatch policy. In the pinned Sinew consumer design, retained identity and payload checks can expose that conflict. Do not silently acknowledge it as an ordinary replay while hiding the changed terms. Investigate the publisher, operator replay tooling or envelope construction.
+
+Now give the changed payload a new message identity M10 but retain O7. The inbox correctly sees a new message. The operation's uniqueness and terms comparison must still reject a conflicting second intention. This is why the consumer needs both delivery identity and business identity.
+
+Finally, send a new approved replacement with O8 and a linked case. That can be legitimate new work. Deduplicating only by employee and resource type would incorrectly suppress it. The business decides when a new intention exists.
+
+## Follow the provider's actual contract
+
+Provider idempotency is scoped and time-bounded according to that provider's contract. Ask whether the key covers account, operation and region, how long it is retained, and what happens if arguments differ. Ask whether lookup can establish the result after a timeout.
+
+If the provider has no suitable key or lookup, the application cannot promise exactly one external effect under every ambiguous failure. It can retain Uncertain, stop blind automatic retries and ask an authorised operator to reconcile. That is a useful recovery design when stronger proof is unavailable.
+
+A transactional inbox can still guarantee one committed local job for a message. Keep that claim separate from the unresolved external effect. The operator should be able to see the job, attempts, last known response and original intended terms.
+
+## Use a worked retention boundary
+
+Assume a transport can replay messages older than the consumer's retained inbox entries. Deleting those entries allows an old delivery to look new. A permanent uniqueness rule on O7 may still protect allocation, while an activity table keyed only by a new local identifier could duplicate its entry.
+
+Review retention for each effect rather than choosing one universal number. Store original decision identity on activities. Keep operation constraints for the lifetime of the obligation. Retain enough receipt evidence for the supported client retry period. Where deletion is required, document which replay paths remain safe and which must be refused or migrated.
+
 ## Exercise and worked reasoning
 
 An operator exports E9, edits a recipient address and republishes it with the same message ID. What should happen? Under a strict contract the message identity refers to the original payload. A changed payload under the same ID is a conflict. A corrected notification should be a new authorised operation with its own identity and a link to the original decision.

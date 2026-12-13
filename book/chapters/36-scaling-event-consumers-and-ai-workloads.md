@@ -96,6 +96,50 @@ Use the evidence to redesign the contested ownership or query where appropriate.
 
 Then repeat the same workload and failure drill. A successful scaling change improves the relevant outcome while retaining one intended effect and valid case transitions.
 
+## Explain the work already held by a consumer
+
+**Prefetch** allows a transport client to receive deliveries before a handler is ready to process each one. It can reduce delivery wait, but prefetched work may remain assigned to a busy consumer. A large value can increase memory use or delay redistribution when processing slows.
+
+**In-flight work** includes accepted deliveries that have not completed the required acknowledgement or settlement. Handler concurrency is only one contributor. A provider worker can also hold pending calls, database connections and local jobs. Bound each resource according to its actual lifecycle.
+
+Increasing concurrency can therefore move waiting from the broker into a less visible place. Measure pending age across queue, local job and provider stages. A smaller broker depth is not necessarily improved useful throughput if all work now waits inside overloaded workers.
+
+## Work a rate limit through two replicas
+
+Assume the provider permits a fixed operation rate for one account. Two replicas each configured with that full limit can exceed the shared allowance. A process-local limiter coordinates only its process.
+
+Choose a strategy that matches the quota scope. Options include a shared coordination mechanism, partitioning a known quota across replicas, or a provider-aware admission service. The reference design leaves the mechanism to a qualified adapter, but the quota scope must be explicit.
+
+A provider refusal due to rate limits can invite retries that increase traffic further. Use bounded delay and avoid synchronising every retry at the same instant. **Jitter** varies retry timing to reduce aligned retry bursts. It does not create additional provider capacity.
+
+## Walk an ordering requirement through the transports
+
+If cancellation and allocation affect the same case, per-key ordered processing can simplify normal execution. It still cannot prevent a provider reply from arriving after cancellation. Preserve the operation and state guards independently.
+
+The pinned RabbitMQ guide's ordering mechanisms differ from Service Bus sessions. A single active consumer can constrain a queue, while a session-aware configuration can group work under a session key where supported. Neither label establishes that the desired case key is configured correctly.
+
+Test a hot case alongside many unrelated cases. If one stalled case prevents every other case from progressing, the ordering scope may be broader than the business requires. If concurrent outcomes revive cancelled state, the application guard is incomplete even when aggregate throughput looks good.
+
+## Walk the saturation experiment
+
+1. **Establish one-worker behaviour.** Fix workload, provider delay and inference settings.
+2. **Measure stage waits.** Include database connections, locks, queued jobs and active provider calls.
+3. **Increase one limit.** Change replica count or handler concurrency, keeping other settings fixed.
+4. **Observe useful completion.** Reconcile operations as well as delivered messages.
+5. **Inject one slow dependency.** Verify bounded in-flight work and an honest pending state.
+6. **Restore capacity.** Measure backlog drain without creating duplicate effects.
+7. **Identify the new limit.** Record whether the constraint moved to memory, database, quota or another stage.
+
+The result may show improvement, a plateau or deterioration. All three can be useful evidence. Stop treating additional replicas as progress when the bottleneck is unchanged.
+
+## Isolate inference admission from lightweight queries
+
+A status read and model inference have different resource profiles. Letting unlimited inference requests compete for memory can disturb otherwise inexpensive HTTP work. The application can preserve case intake while deferring analysis under a bounded queue.
+
+Give manual triage an explicit state instead of silently switching interpretations. Record which analysis method produced accepted terms. If a cheaper rules path is used for known phrases, evaluate that path and its precedence.
+
+The goal is useful completed onboarding under declared quality and authority constraints. More generated suggestions per second is an intermediate observation whose value depends on how many become correct, accepted terms.
+
 ## Exercise and worked reasoning
 
 One request receives cancellation and two late provider outcomes while a thousand unrelated cases arrive. Compare a single global lock with per-key processing plus state guards. Explain which cases can proceed and which evidence proves the cancelled operation never becomes ready.

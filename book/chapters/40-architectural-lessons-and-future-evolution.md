@@ -99,6 +99,44 @@ The release should identify its source tag, runtime and package matrix, verified
 
 When later implementation completes a proposed path, add the observed results and recovery evidence. If it changes a design decision, update the chapter and decision record together. This makes the publication a reference that can be checked and revised as the ecosystem evolves.
 
+## Revisit the architecture through six questions
+
+The book's approaches fit together when each answers a different question. Vertical slices answer where an operation's code belongs. Clean Architecture asks which source dependencies should point towards stable policy. Modules identify business ownership. Event-driven collaboration coordinates independent reactions across time. AI supplies bounded proposals and explanations. Digital evidence contributes verified assertions under a trust policy.
+
+Their boundaries can still be applied badly. A universal abstraction hierarchy can obscure a slice. Unrestricted table access can dissolve module ownership. Publishing a fact without retaining its obligation can lose work. Trusting generated identity can bypass authority. Treating a signed claim as permanent permission can ignore expiry.
+
+For each extension, ask what the application now promises, who owns the decision, which facts support it, what commits together, what remains uncertain and how an operator resolves that uncertainty. Those questions connect the mechanisms into a coherent architecture.
+
+## Walk the final design review
+
+1. **Start with the user's intention.** Maya wants a usable database. Daniel wants to demonstrate accepted training with less unnecessary disclosure.
+2. **Identify candidate information.** Text interpretation and selected assertions contribute different kinds of input.
+3. **Find the authoritative acceptance.** Requests establishes complete current terms and applies its evidence and eligibility policy.
+4. **Find the human decision.** Priya's action refers to the exact accepted revision and current authority.
+5. **Find the durable consequence.** The decision and outgoing obligations survive together.
+6. **Follow the external effect.** Fulfilment retains the original operation, reconciles uncertainty and reports an identifiable result.
+7. **Challenge the current result.** Cancellation, expiry or a replacement must not be defeated by a late success.
+
+A complete explanation names the records and guards at each step. A diagram with all the expected technology logos but no acceptance boundaries cannot supply that explanation.
+
+## Decide what evidence would change the design
+
+The modular monolith is a starting decision supported by the example's ownership and deployment needs. A measured resource conflict may justify another host. Independent operating responsibility may justify a service. A provider constraint may require a different reconciliation protocol.
+
+A local model can be rejected if it adds clarification work without improving useful interpretations. SD-JWT can be unnecessary where a trusted first-party directory already supplies the assertion. Native AOT can be unsuitable for a composition whose dependencies cannot be qualified economically.
+
+These are valid architectural outcomes. The reference remains useful when it helps a reader make an explicit choice, including choosing a simpler mechanism. Its purpose is to develop judgement through a connected set of examples.
+
+## Keep the publication's claims inspectable
+
+The runnable eligibility slice, printed standalone lessons, durable workflow design and Azure qualification plan provide different evidence. The reader should be able to tell which statement comes from an executed example and which specifies an acceptance case still to be implemented.
+
+The next edition can strengthen those claims by adding the durable hosts, simulator fault drills, selected model evaluation and real cloud identity tests. Each addition should preserve the exact source revision and publish the observations that support it. Independent technical review and rendered-page review remain separate publication checks.
+
+This evidence boundary matters to reuse. A team can adopt the decision model and acceptance tests today while qualifying its own implementation. It should not inherit an unmeasured capacity claim or assume that a local synthetic caller is a production identity design.
+
+The lasting reference is the chain from requirement to decision, from decision to guarded state, and from state to recoverable effect. The following exercise asks the reader to build that chain in a domain whose policies they can explain.
+
 ## Final transfer exercise
 
 Design an application in your own domain with one human decision and one delayed external effect. Define the terms reviewed, the authority needed and the outcome the external system can establish.

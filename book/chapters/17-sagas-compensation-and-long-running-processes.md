@@ -1,6 +1,6 @@
 # Chapter 17. Sagas, compensation and long-running processes
 
-A **saga** is a durable coordinator for a process composed of several local transactions. It records progress, sends commands and reacts to outcomes. A **compensating action** is a new business operation intended to counter an earlier effect, such as releasing a database that was created before cancellation.
+A **saga** coordinates a business process across several local transactions, with an explicit policy for partial completion and failure. An **orchestrated saga** uses a durable coordinator that records progress, sends commands and reacts to outcomes. A **compensating action** is a new business operation intended to counter an earlier effect, such as releasing a database that was created before cancellation.
 
 Compensation has its own rules and failure paths. A release can fail, a provider may retain audit history, and some actions cannot be reversed. The coordinator therefore needs an explicit state model, stable identities and an operator path for unresolved work.
 
@@ -120,6 +120,43 @@ Suppose the first edition has five required tasks and a later release adds a sec
 Store the approved plan and process definition identity. The new host can support both old and new definitions while pending work drains. If migration is required, specify its mapping, affected states and rollback consequences. A process upgrade that silently injects a new required task can leave every old plan incomplete without a user decision explaining why.
 
 This is one reason to begin with the smallest guarded state machine that expresses the workflow. A saga library provides durable mechanics, but its stored process remains a long-lived application contract.
+
+## Define a transition as guarded local work
+
+A **state machine** names the states an operation can occupy and the transitions allowed between them. A transition has a current state, an input, a guard and committed consequences. A guard is the condition that must hold before the transition is accepted.
+
+For O7, late success while cancellation is recorded has a specific transition. The input contains the original operation and Ref7. The guard confirms they belong to that operation. The consequences record the reference and create one release obligation K7. The case remains unavailable. Save those local consequences together.
+
+The provider release occurs after that commit. It must not run inside a long-held database transaction in an attempt to make the network call atomic with local storage. A database rollback cannot make a remote provider forget a completed release. The release job instead retains a stable identity and reconciliation policy.
+
+This transition can be implemented with a small operation record before a general saga framework is justified. A framework can help with persistence, correlation and scheduling. It cannot determine the correct business guard or which resource a compensation is allowed to touch.
+
+## Handle a timeout and a late success together
+
+A **deadline** is the instant after which the workflow changes its intended behaviour. A timeout notification tells the coordinator that its wait budget has elapsed. It does not prove the provider failed.
+
+Suppose the deadline fires while the success message is in transit. Both messages can be legitimate. If success commits first under current authority, the timeout becomes a no-op or follows the policy for an already allocated resource. If cancellation commits first, late success supplies the reference for cleanup. A guarded transaction makes the accepted ordering inspectable.
+
+Retain the outcome even when it does not advance the happy path. Dropping a late success loses the evidence needed to remove the resource. Returning the operation to Pending because a timeout handler ran later can also erase the recovery decision. Each handler must classify the current state.
+
+## Decide compensation policy task by task
+
+The onboarding plan contains effects with different reversal properties. A temporary database may be released. Repository access may be removed. A welcome notification cannot be unsent. A training assignment may remain as a useful record even after the wider plan is cancelled.
+
+Define whether the business requires all-or-nothing access, partial useful completion or explicit manual review. Then identify the action for each completed task. Compensation is a new authorised operation with its own identity, owner and outcome. Its success criteria may differ from restoring every byte of the previous world.
+
+If a release fails repeatedly, the coordinator can retain CleanupRequired and surface the resource reference to the authorised operator. That state is operationally meaningful even though the user's request is already cancelled. Business cancellation and completed cleanup are separate milestones.
+
+## Walk a restart while cleanup is pending
+
+1. **Record cancellation and Ref7.** Confirm that K7 is retained as owed work.
+2. **Stop the coordinator before sending release.** Restart it with no process memory.
+3. **Discover K7 from storage.** The workflow should not require a user to repeat cancellation.
+4. **Lose the release response deliberately in the simulator.** Keep the original release key on recovery.
+5. **Reconcile the release.** Establish the provider's recorded result or retain explicit uncertainty.
+6. **Close only the matching operation.** A replacement O8 and its resource remain unaffected.
+
+This is a design acceptance walkthrough until the companion simulator and durable coordinator exist. The expected records and assertions should guide their implementation. A framework sample passing in another domain does not substitute for these application-specific cases.
 
 ## Exercise and worked reasoning
 

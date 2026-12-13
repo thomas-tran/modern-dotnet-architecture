@@ -118,6 +118,36 @@ Requests should know that it owes a fulfilment operation. It need not know how m
 
 The deployment still needs to provision and monitor the observer paths. Decoupling the producer's business code does not remove responsibility for configuring the complete environment. A missing Timeline binding can lose future activities even though approval and Fulfilment work correctly. Contract and topology verification therefore belong beside the message classification exercise.
 
+## Walk from a browser action to three owned effects
+
+Take a blank page and write the promise made by each participant. Priya asks Requests to approve displayed revision 2. Requests either refuses that attempt or commits D4 for those terms. Fulfilment owes one allocation identified by O7. Notifications owes a delivery attempt under its notification policy. Timeline owes an activity entry. There are four distinct effects after the browser intention, with different owners.
+
+1. **Classify the incoming intention.** ApproveRequest is a command because it asks Requests to change business state. The command can be refused, including when the revision is stale.
+2. **Identify the accepted fact.** After commit, RequestApproved describes D4. Its past-tense name is meaningful because the producer can establish that decision.
+3. **Name required work.** FulfilRequest is a directed command because one logical owner must undertake O7. Its contract states the required terms and identity.
+4. **Separate optional reactions.** Notifications and Timeline interpret the fact according to their own responsibilities. Neither becomes the allocation owner by observing approval.
+5. **Inspect completion evidence.** A consumer receiving a message establishes less than its transaction committing. The provider creating a resource establishes another, later effect.
+
+The command can be delivered through a queue and still have one logical recipient. Several worker instances may cooperate for that recipient. The event can have two recipients even if the producer makes one publication. Delivery topology implements those meanings. It should not leave ownership to whichever worker happens to receive first.
+
+## Distinguish CQRS from a distributed deployment
+
+**Command Query Responsibility Segregation**, abbreviated CQRS, separates operations that change state from operations that return information. A command can return a receipt or identifier, so the distinction concerns its purpose and responsibility. It does not require a rule that every write return nothing.
+
+At the smallest scale, ServiceMind can use separate command and query types over the same relational database and deployment. A review query returns the fields Priya may see. An approval command checks current authority and expected revision. They can use different shapes without introducing a second database.
+
+A separate read model is a further choice. It can simplify a costly reporting query or let a view evolve independently. It also introduces a refresh or delivery path. If that path is asynchronous, the view can lag. Chapter 16 examines the consequences. Do not infer a distributed data architecture merely from the existence of two message interfaces.
+
+The distinction improves the AI boundary too. Asking for status is a query. Asking an assistant to propose terms creates a candidate analysis result, with its own attempt history. Asking Requests to accept those terms changes the authoritative case. Giving those operations explicit contracts makes accidental authority easier to find.
+
+## Resolve a failed command without inventing an event
+
+Suppose Priya attempts revision 1 after revision 2 has been saved. The command is validly formed, but the attempt cannot be accepted. Return the documented conflict through the authorised operation. Do not publish RequestApproved because no such fact exists.
+
+An audit record can describe an attempted action. Its contract and visibility differ from the business event for a committed decision. Timeline may show accepted business changes while a protected security audit records denied attempts. Combining those records without a distinction can make a failed attempt appear to have changed the case.
+
+This is a general naming test. Ask what a consumer is entitled to believe after reading the message. If the answer depends on consulting logs to discover whether the producer actually committed, the contract needs a clearer meaning.
+
 ## Exercise and worked reasoning
 
 Classify the following proposals before choosing a transport.

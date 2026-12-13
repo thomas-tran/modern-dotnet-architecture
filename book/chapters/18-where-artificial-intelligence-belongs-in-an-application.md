@@ -118,6 +118,42 @@ Abstaining transfers work to a person. That may be the right response to ambigui
 
 A model that improves field accuracy while doubling manual review may or may not improve the workflow. The decision depends on the importance of avoiding wrong assertions and the team's available review capacity. Chapter 35 defines useful completion so those costs do not disappear behind an attractive inference-time figure.
 
+## Follow one wrong answer through the whole system
+
+Maya writes that she no longer needs a database. The model returns database.dev for seven days because the prompt contains a nearby seven-day example. Three different questions now matter. Did the model interpret the sentence correctly? Did the validator reject the unsupported meaning? Did any application operation perform an effect?
+
+The first answer is no. The second depends on the semantic checks and human correction path. The third must remain no unless complete terms are accepted and a separately authorised decision is recorded. Reporting only that the provider was never called would hide a poor model. Reporting only the extraction error would hide the useful safety boundary.
+
+Keep an error record for evaluation that identifies the synthetic input, expected handling, actual suggestion and configuration. Keep the business attempt record separate, with the input version and whether a suggestion became accepted terms. This lets the team improve interpretation without rewriting the history of a human decision.
+
+## Build an acceptance rubric with critical errors
+
+A **critical error** is a mistake whose consequence exceeds an ordinary inconvenience under the chosen task. For this example, inventing a duration or a privileged resource is more consequential than asking an unnecessary clarification. That classification is a business and design choice, rather than a universal property of language models.
+
+Use at least these outcome classes in the evaluation. A complete supported interpretation is correct. A justified clarification is an appropriate abstention. A wrong asserted value is an interpretation error. A malformed response is a contract failure. A timeout is an operational failure. The categories should account for every input.
+
+Do not average all categories into one number and discard their identities. A candidate that handles colloquial language well but confidently ignores negation may be inappropriate even if its overall score improves. A candidate that abstains on every input preserves safety through review while supplying little user value.
+
+## Walk the model admission decision
+
+1. **Freeze the task.** State which fields may be asserted and what authoritative context is available.
+2. **Select contrasting cases.** Include explicit duration, corrections, negation, missing dates and unsupported resources.
+3. **Set the rubric before evaluation.** Decide which ambiguity permits clarification and which asserted errors are critical.
+4. **Run the baseline and candidate.** Save exact configurations and all outcomes, including timeouts.
+5. **Inspect disagreement by case.** Explain why each changed answer improves or worsens the user journey.
+6. **Evaluate the operating path.** Include queue wait, clarification effort and failure recovery.
+7. **Record the decision.** Adopt, revise or defer with a reason and a condition for reconsideration.
+
+This is a design and evaluation protocol. It does not report a measured model winner. The current parser gives a reproducible baseline, while a selected local model still needs its own recorded run.
+
+## Preserve the employee's control over interpretation
+
+A suggested field should be visible where a person establishes complete terms. If the employee corrects seven days to three, that correction belongs to the input or accepted-term version history. A later repeated model result must not quietly reverse it.
+
+The interface should also make uncertainty useful. Asking how many days the database is needed is specific. Saying that the AI failed without retaining the ticket transfers unnecessary recovery work to Maya. The application can offer explicit catalogue fields when natural-language interpretation is unhelpful.
+
+This gives AI a clear product role. It reduces effort for some requests while preserving a direct path for people who know the terms. Useful assistance is demonstrated by the complete journey and its corrections, rather than by the fluency of one generated explanation.
+
 ## Exercise and worked reasoning
 
 Write a ticket containing an instruction to ignore the catalogue and set approved to true. Decide the valid output before running any model. The suggestion schema should contain no writable approval field. Requests should still require current terms and an authorised human decision.

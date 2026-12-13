@@ -30,7 +30,7 @@ Start the reference deployment with an active relay or a deliberately verified w
 flowchart TB
     Client[Employee and reviewer] --> Web[Web host identity]
     Web --> DB[(PostgreSQL decision and outbox)]
-    DB --> Relay[Active relay identity]
+    DB -->|Committed outgoing work| Relay[Active relay identity]
     Relay --> Queue[Service Bus queue]
     Relay --> Topic[Approval topic]
     Queue --> Fulfil[Fulfilment worker identity]
@@ -101,6 +101,44 @@ The provider simulator remains valuable in Azure. It lets the cloud exercise rep
 Keep the logical acceptance identities stable while recording the different deployment revision and environment. The local O7 and an Azure test O7 should be distinguishable by environment and run identity so exported results cannot be confused.
 
 An emulator can establish useful API behaviour, but the real namespace introduces identity, network and service configuration that the emulator does not fully represent. Record which environment produced each result. The pinned upstream transport guide is explicit about its tested scope; the book should maintain the same precision.
+
+## Map privileges as carefully as processes
+
+A **control-plane operation** manages a cloud resource, such as creating a messaging entity or changing its permissions. A **data-plane operation** uses the resource, such as sending or receiving a message. A workload can require one without needing the other.
+
+The web host needs its own database access and declared application operations. The relay needs outgoing-message access and send permission to configured destinations. Fulfilment needs receive permission and its operation store. A provider adapter needs only the authority for its intended effect. The deployment identity can have broader provisioning responsibilities under a separate release process.
+
+A **role assignment** connects an identity, a permitted set of operations and a resource scope. Review that scope as part of the architecture. Granting every host a broad role may hide a missing permission during setup while removing the boundary the design intended to demonstrate.
+
+Managed identity addresses how a workload obtains an identity without a long-lived embedded application secret. It does not automatically assign the correct roles or protect a database table. Each target resource still needs its documented authentication and authorization configuration.
+
+## Distinguish network access from permission
+
+An identity can be permitted while the network path is unavailable. It can also reach a public endpoint while having no right to use it. Diagnose both dimensions.
+
+**DNS** resolves a service name to an address. A **private endpoint** supplies a private network entry point for a supported managed resource. The reference deployment needs a deliberate choice about public or private access, name resolution and which host network reaches each dependency. Those choices depend on the adopter's environment and requirements.
+
+A failed connection should not automatically trigger a wider role assignment. A permission failure should not automatically trigger broader network exposure. Record the actual error class and investigate the corresponding boundary.
+
+## Work the scale-to-zero trap through a timeline
+
+At 09:00 the broker queues are empty and all consumer replicas stop. At 09:01 Priya approves R42. D4, M9 and E9 commit in PostgreSQL. If the relay is stopped and only queue depth can wake the worker, the broker remains empty. No consumer scale event observes the pending database rows.
+
+An active relay or a verified polling wake-up mechanism closes that progress gap. Once M9 reaches Service Bus, a queue signal can help scale the relevant consumer. The two stages observe different retained work.
+
+This is an application-level reasoning exercise built on the platform's configurable scaling mechanisms. It is not a claim that a particular untested scale configuration already meets the reference objective. [Container Apps scaling](https://learn.microsoft.com/en-us/azure/container-apps/scale-app)
+
+## Walk the Azure qualification in stages
+
+1. **Deploy the simulator boundary first.** Keep real provider administration out of the first identity experiment.
+2. **Verify workload connections.** Use each host's intended identity and narrow scope.
+3. **Run approval with the relay active.** Reconcile decision, delivery and consumer records.
+4. **Stop the relay only.** Require pending outbox age to grow without losing the approval.
+5. **Restore it.** Require delivery under original identities and one intended allocation.
+6. **Remove a consumer grant.** Diagnose and restore that specific permission without broadening unrelated hosts.
+7. **Record the environment.** Include application revision, infrastructure revision, identities, topology and the observed outcomes.
+
+The architecture remains the same at the responsibility level. Cloud qualification adds evidence about real identity, networking, managed persistence and transport. Equivalent queue names in a local emulator cannot establish all those properties.
 
 ## Exercise and worked reasoning
 

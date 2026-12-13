@@ -26,6 +26,16 @@ A **simulator** is a controlled substitute used in an exercise. ServiceMind’s 
 
 We can now state the example’s design conditions and compare alternatives. These conditions are choices for the teaching scenario. A reader applying the design to another organisation needs to establish their own team structure, workload and authority requirements.
 
+## Distinguish the three axes of the decision
+
+Consider changing the maximum database duration. A slice groups the code for an operation so the developer can follow that change. A module identifies who owns the shared duration rule. A deployment boundary identifies which running units must be released or restarted. The same change has a location along all three axes.
+
+A **modular monolith** combines deliberate internal ownership boundaries with a common application deployment. A **microservice** has an independent deployment and capability boundary. Moving a class into a different folder establishes neither an independent release nor a protected data store.
+
+Clean Architecture contributes another question about the direction of source dependencies. It can keep a business rule independent of a provider driver. That dependency choice can be applied within slices and modules. It need not replace them. Chapter 7 explores the practical balance, including when introducing another abstraction would make a simple feature harder to read.
+
+A **queue** retains messages for one logical recipient until its delivery policy completes them. Several worker instances can share that recipient's work. The detailed transport and acknowledgement behaviour is introduced in Part III.
+
 ## State the example conditions
 
 The eligibility lab gives the ServiceMind team a working starting point. An endpoint accepts a ticket, Sinew checks access and dispatches the query, and a policy returns an answer. The next requirements add persistence, manager decisions and resource allocation.
@@ -151,7 +161,7 @@ These are acceptance steps for the later implementation. In Part I they demonstr
 
 A purchasing team wants to approve supplier quotes. Identify the quote and its reviewed revision, the person allowed to approve it, and the operation that reserves funds. Then decide what a successful approval promises to the buyer.
 
-If reservation happens later, the interface needs a truthful state for an approved quote awaiting funds. If the business requires confirmed funds before treating a quote as approved, the state machine must reflect that requirement. The structure can still group purchasing features within one module and protect the decision with a revision check.
+If reservation happens later, the interface needs a truthful state for an approved quote awaiting funds. If the business requires confirmed funds before treating a quote as approved, the **state machine**, which defines allowed states and transitions, must reflect that requirement. The structure can still group purchasing features within one module and protect the decision with a revision check.
 
 Write a short decision record for the purchasing application. Include one reason to retain a single deployment and one concrete reason to extract a worker. The reasoning should follow from authority, transaction boundaries and operating requirements.
 

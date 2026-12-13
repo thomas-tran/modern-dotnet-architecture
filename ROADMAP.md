@@ -21,7 +21,7 @@ The previous “complete” phase labels described delivered documents and examp
 
 ## Complete manuscript and next verification
 
-All forty chapters now have draft text in the exact proposal order. Chapters 11–40 define their subjects before the ServiceMind scenario and include a numbered walkthrough, sequence diagram and worked exercise. The manuscript contains approximately 70,900 whitespace-delimited words including code and diagrams. Further depth editing is needed against the proposal's 90,000–120,000-word planning range, alongside independent technical and readability review.
+All forty chapters now have draft text in the exact proposal order. Chapters 11–40 define their subjects before the ServiceMind scenario and include a numbered walkthrough, sequence diagram and worked exercise. The whole-book revision contains approximately 90,000 whitespace-delimited words across the forty chapters, including code and diagrams. It is within the proposal's 90,000–120,000-word planning range. The [editorial review](book/EDITORIAL-REVIEW.md) records the chapter-level changes. Independent technical review, integration qualification and publication layout review remain required.
 
 The next implementation remains the drafted local lifecycle and durable-delivery milestones below. Planned model, credential, cloud and performance experiments must acquire their own evidence before being described as observed results. Full chapter coverage does not establish publication readiness.
 
@@ -53,3 +53,13 @@ The proposal calls for dispatch, Native AOT and end-to-end workflow measurements
 ## Remaining-parts verification on 14 December 2026
 
 The complete edition-order and local-link check passed for eight parts and forty chapter drafts. All seventy-eight chapter diagrams rendered to SVG. The printed Python lessons for contract evolution, suggestion validation, onboarding task accounting, disclosure digests and backlog arithmetic executed successfully. Existing eligibility, policy, concurrency and messaging exercises also passed. The printed Compose configuration passed Docker Compose validation without starting its services. Live inference, protocol integration, PostgreSQL races, Azure deployment and benchmark results remain unverified application milestones.
+
+## Whole-book editorial verification on 14 December 2026
+
+All forty chapters were revised while preserving the exact proposal titles, part names and sequence. The chapter-level [editorial review](book/EDITORIAL-REVIEW.md), [reading guide](book/READING-GUIDE.md) and [glossary](book/GLOSSARY.md) record the conceptual and teaching improvements.
+
+The expanded outline check passed proposal order, forty headings, local links, sequential figure captions, balanced code fences, sequence-diagram coverage, numbered walkthroughs and unique section headings. All seventy-eight chapter figures rendered to SVG in a fresh local browser proof. The corrected agent, credential and Azure views were also inspected visually.
+
+The manuscript exercise runner passed the seven-case C# policy, SQLite messaging and concurrency lessons, both deliberate failure mutations and the five standard-library lessons. Both existing Windows x64 artifacts passed the home page and ten HTTP scenarios with matching decision bodies. Application source was unchanged in this editorial pass. No new live model, protocol, PostgreSQL, broker, Azure or benchmark results are claimed.
+
+The chapters remain Draft pending integration qualification, independent technical review, copy-editing and web/PDF/EPUB layout checks.

@@ -75,7 +75,7 @@ A deferred message needs tenant and business identity, correlation and contract 
 
 The receiver runs under its own workload identity and uses the trusted message scope to locate the business operation. If it needs a current eligibility verdict, it asks the owner through a permitted boundary. The original approval is historical evidence. It does not bypass current execution policy.
 
-This also affects tracing. The HTTP span can end after approval. Later delivery attempts have their own spans connected by message and operation identities. Keeping the web trace artificially open until a provider finishes hides the fact that separate attempts can occur.
+**Tracing** connects observations of related execution. A **span** records one bounded part of that execution, with a start and finish. The HTTP span can end after approval. Later delivery attempts have their own spans connected by message and operation identities. Keeping the web trace artificially open until a provider finishes hides the fact that separate attempts can occur.
 
 ## Design failure responses
 
@@ -120,6 +120,42 @@ Suppose a developer replaces the direct provider call with Task.Run and returns 
 Now add a durable job row but save it after approval in a second commit. Stop between commits. The approval survives without the job. Move the job insert into the approval transaction and repeat. The local dual-write gap is closed, although the external provider outcome still needs reconciliation.
 
 This sequence is a useful teaching progression because each change answers a demonstrated failure. The broker is introduced only after the durable local obligation is understood.
+
+## Follow a lost approval response
+
+The database can commit while the HTTP response disappears. Priya sees a timeout even though the server has accepted her decision. A durable workflow needs to answer that ambiguity at the browser boundary as well as at the provider.
+
+Associate the approval attempt with a client retry key in its documented scope. A **receipt** retains the result of an accepted attempt. Save the receipt with D4 and the outgoing obligations. If the browser repeats the same intention with the same key and validated input, return the authorised retained result. If the key is reused with different terms, return a conflict.
+
+The receipt does not eliminate access checks. Priya may lose permission between the first attempt and the later lookup. The receipt lookup must follow the application's current disclosure policy. A key is an identifier for work, rather than proof that whoever possesses it may read the result.
+
+The result should distinguish confirmed acceptance from unresolved commit uncertainty. If the database connection fails during commit, the process may need to investigate using the retry key on a new connection. It cannot reliably classify every lost connection as rollback.
+
+## Design the status response around the next action
+
+A deferred workflow is easier to understand when its statuses answer a practical question. AwaitingReview means a permitted reviewer must act. AwaitingFulfilment means a durable obligation exists. Reconciling means the provider may have acted and the application is establishing what happened. Blocked means a known prerequisite prevents progress.
+
+These states should not all display a button called Retry. A new attempt can be inappropriate while an original allocation already exists. The UI can offer refresh, provide missing evidence or contact an operator according to the state. The server rechecks the relevant policy when the user invokes that action.
+
+A **status resource** is an addressable representation the client can query for this progress. A design may use HTTP 202 Accepted with a status location for deferred work. The code itself does not establish durability. The committed obligation makes the acceptance promise true. Choose exact status codes as part of the application contract and test them with the corresponding records.
+
+## Compare three recovery histories
+
+| History | What survives | Safe next investigation |
+| --- | --- | --- |
+| Process stops before approval commit | No confirmed decision or obligation | Query the retry receipt, then reattempt if absence is established. |
+| Process stops after local commit | D4, receipt and outgoing work | Return the permitted receipt and resume delivery. |
+| Process stops after provider acceptance | Local obligation plus possibly an external resource | Reconcile O7 using the provider's supported lookup or idempotency contract. |
+
+The same public symptom, a timeout, appears in all three. That is why the recovery policy follows retained evidence.
+
+1. **Select one interruption point.** Write it on the sequence before starting the experiment.
+2. **List committed records.** Include the receipt, decision, outgoing message and any consumer operation.
+3. **List possible external effects.** Mark uncertainty explicitly where no reply was recorded.
+4. **Choose the next owner.** The web adapter resolves the receipt. The relay resolves delivery. Fulfilment resolves the provider operation.
+5. **Predict the user response.** Preserve truthful pending or uncertain status until the relevant evidence exists.
+
+This design walkthrough can be completed before a broker is installed. Its purpose is to derive the state and ownership requirements that implementation must satisfy. Later fault injection establishes whether the actual host meets those requirements.
 
 ## Exercise and worked reasoning
 

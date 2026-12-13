@@ -4,9 +4,17 @@ ServiceMind is a teaching application for requesting and approving development r
 
 We will define the tools and request path before running them. The browser exercise does not require reading C# source. The source tour explains the responsibilities represented by each file, and the detailed implementation follows in Chapter 9.
 
+## Read the lab as a controlled experiment
+
+A **lab** is a deliberately limited environment in which we can vary one input and observe its effect. Here the caller identities are synthetic, meaning they are created for the exercise. Choosing manager in the page selects a fixture. It supplies no real proof that the person using the browser is a manager.
+
+An **SDK**, or software development kit, supplies commands for building and running an application. The .NET SDK compiles the C# source. A **runtime** executes the compiled program. **Native ahead-of-time compilation**, or Native AOT, compiles the application into a native executable before execution. Chapter 34 explains that publishing process. We begin with the ordinary development command so the reader can inspect the full request path.
+
+Keep three observations separate while using the page. Did the endpoint accept the input? Did the application permit this caller? Did the duration rule find the requested terms eligible? A different answer to any one produces a different result. None records a human approval or creates a database.
+
 ## Understand what runs on your computer
 
-**.NET** supplies tools, libraries and a runtime for building and executing applications. The **runtime** executes compiled application code. The **software development kit**, or SDK, adds tools to restore packages, compile the source and start the application. The command-line tool used here is named dotnet. [The .NET SDK](https://learn.microsoft.com/en-us/dotnet/core/sdk)
+**.NET** supplies the tools, libraries and runtime for this application. The SDK's command-line tool, named dotnet, restores packages, compiles the source and starts the application. [The .NET SDK](https://learn.microsoft.com/en-us/dotnet/core/sdk)
 
 A **project** groups source files and build settings. In this repository, ServiceMind.Eligibility.csproj describes the eligibility web application. A **package** is a versioned dependency obtained through the configured package source. The project references Sinew 1.0.0-rc.2 and targets .NET 10.
 
@@ -50,6 +58,8 @@ The first runnable version fits in one .NET process. A browser form puts you in 
 Start with the local eligibility lab. The other rows describe the design the book develops. If the current page reports that a seven-day database is eligible, you can inspect the code that produced the answer. Saving an approved case and allocating a database belong to later milestones.
 
 ## Understand the running application
+
+An **application programming interface**, or API, defines how other software asks for an operation and receives its result. The web framework's **Minimal API** style registers HTTP endpoints directly in the host.
 
 An **entry adapter** translates input from outside the application. In this lab the Minimal API accepts a synthetic actor and ticket. It checks the payload, sets one caller in the request scope and sends a typed query. The actor selector represents a trusted adapter in the exercise. A deployed adapter would supply caller identity from authentication.
 

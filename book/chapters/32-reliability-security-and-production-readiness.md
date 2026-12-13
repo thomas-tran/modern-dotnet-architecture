@@ -4,6 +4,22 @@
 
 A successful sandbox establishes only the behaviours exercised there. ServiceMind's reference design must explain what else an adopting team needs to decide and verify. This chapter organises those questions around the approval-to-ready journey.
 
+## Define the recovery objectives precisely
+
+A **recovery point objective**, or RPO, states the acceptable data-loss interval for a defined failure. A **recovery time objective**, or RTO, states the acceptable time to restore a defined service. Both require an operation and failure scope.
+
+A database backup policy can support restoring records to a past point. It does not restore an external provider to that point. If the restored database lacks O7's recorded success while the provider still holds Ref7, the application must reconcile that divergence. Replaying every pending operation as new work can create duplicate resources.
+
+Define the service restored too. The ability to read cases may return before new allocations can be safely initiated. Separate those stages in the recovery plan. An objective saying the system is back online can conceal unresolved obligations.
+
+## Distinguish an SLI, an SLO and a business result
+
+A **service-level indicator**, or SLI, is a measured quantity describing a service outcome. A **service-level objective**, or SLO, is the target agreed for that quantity and scope. A business rejection can be correct application behaviour while still affecting the employee's journey.
+
+For the illustrative five-minute readiness objective, define the cohort and start time as approval commit. Keep outcomes that are blocked, refused or unresolved visible in the denominator and outcome report. If the objective instead concerns reaching an actionable state, say so before measuring.
+
+Human approval delay belongs to another interval. Excluding it from approval-to-ready timing is reasonable when the boundary is explicit. Calling that interval total onboarding time would misrepresent the journey.
+
 ## Start with service outcomes
 
 An objective needs a measured operation, interval, workload and success definition. For an illustrative objective, suppose the team wants 95% of approved simulator cases to reach Ready within five minutes at a stated arrival rate. This number is a teaching example, not a measured ServiceMind promise.
@@ -96,6 +112,26 @@ Every accepted service objective needs someone responsible for measurement and r
 Likewise, an estimate of monthly cost needs workload assumptions and a person who can revisit it after measured usage appears. A configuration that meets one synthetic cohort can exceed its budget or quota under a different burst.
 
 The readiness review should therefore end with specific decisions, evidence and unresolved work. A catalogue of product names or broad quality adjectives cannot replace that operating agreement.
+
+## Walk a restore with an existing external effect
+
+1. **Create one synthetic operation.** Record O7 and let the simulator create Ref7.
+2. **Retain the provider state.** The simulator stands for an independently surviving external system.
+3. **Restore an earlier application snapshot.** Record which decision, outgoing, inbox and operation records are now present.
+4. **Pause automatic ambiguous execution.** Avoid treating restored pending work as proof that no allocation exists.
+5. **Reconcile by original identity.** Discover Ref7 through the simulator's supported lookup.
+6. **Reapply current policy.** Accept readiness or arrange release according to the current authoritative case.
+7. **Account for every test operation.** Record confirmed, blocked, compensated and unresolved outcomes.
+
+This is a required future integration drill, not a reported restore result. It tests the interaction of backups, idempotency and business ownership.
+
+## Review the attack paths alongside the failure paths
+
+A **threat model** identifies assets, actors, trust boundaries and plausible ways those boundaries can be crossed. For ServiceMind, important assets include case privacy, decision integrity, provider authority and credential evidence.
+
+Review a forged tenant field, a retained agent grant, an altered disclosure and a replayed command. Identify the trusted fact and guard at each boundary. Then consider dependency unavailability. A permission service outage must follow the promised freshness policy, rather than silently becoming permission to proceed.
+
+No reference design can supply a universal production sign-off. An adopting team must choose identity providers, legal and retention requirements, capacity, recovery objectives and operating ownership. The useful output is a set of explicit decisions supported by tests and observed drills. Keep unresolved requirements visible instead of describing a successful sandbox as commercial assurance.
 
 ## Exercise and worked reasoning
 

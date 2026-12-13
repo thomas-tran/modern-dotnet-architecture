@@ -35,7 +35,7 @@ sequenceDiagram
     A->>S: Load expected context
     A->>V: Verify using configured trust and expectations
     V-->>A: Verified claims or failure
-    A->>S: Consume unused challenge and save evidence atomically
+    A->>S: Guard current case, consume challenge and save evidence atomically
     A-->>D: Evidence accepted for the intended revision
 ```
 
@@ -86,6 +86,62 @@ A challenge for verifying training on R42 should not be reusable to change accou
 The presentation channel also matters. Authenticate the application interaction and protect transport according to the deployment's requirements. Holder binding helps with the proof's context, but it does not by itself supply every property of a secure application session.
 
 For the local lab, make the synthetic accounts, trusted keys and expected verifier identifier explicit in setup. That lets a reader reproduce a wrong-account or wrong-audience failure without guessing what trust configuration the example silently assumed.
+
+## Walk a presentation through independent gates
+
+Verification is easier to explain as a series of gates whose results are not interchangeable. The endpoint first establishes the authenticated account and its permission to present evidence for the case. The server loads its own challenge expectations. The protocol verifier checks accepted algorithms, issuer signature, disclosure integrity and the required key-binding relationship.
+
+Only verified claims enter the business gate. That gate checks course meaning, accepted issuer, holder-to-account association and validity. It must also preserve the current case revision and one-time challenge use at the local acceptance boundary.
+
+A signature failure and a wrong-account failure therefore have different internal causes. Both may produce a suitably limited public rejection. Classified diagnostics let the operator repair configuration without weakening another gate.
+
+## Model the one-time write with ordinary database operations
+
+The following transaction shape is illustrative SQL. It is a design specification for the future persistence adapter. Parameter values come from the authenticated context and verified challenge record. The exact time function and locking behaviour must be qualified against that adapter.
+
+```sql
+BEGIN;
+
+UPDATE evidence_challenges
+SET used = TRUE
+WHERE nonce = :nonce
+  AND tenant_id = :tenant
+  AND account_id = :account
+  AND request_id = :request
+  AND review_revision = :revision
+  AND used = FALSE
+  AND expires_at > :acceptance_time;
+
+-- Continue only when exactly one challenge row was updated.
+-- Guard the current case revision and accepted case state as well.
+-- Insert the minimal evidence receipt in this same transaction.
+
+COMMIT;
+```
+
+The row-count condition is part of the algorithm. Executing the update and ignoring zero affected rows removes the one-time guarantee. The adapter must also protect the current case while inserting evidence, using a conditional write or appropriate locking in the same transaction.
+
+The acceptance time must reflect the promised boundary. If code captures a timestamp before waiting on a lock and checks it much later, an expired challenge could be accepted. Choose and test the clock and locking protocol. A comment saying that a check occurred is weaker than a test in which expiry passes during the wait.
+
+## Work two verified requests through the transaction
+
+1. **Issue one challenge.** Bind it to Daniel, Inventory, R42 and revision 2, with a short synthetic expiry.
+2. **Prepare two identical verified submissions.** Both can legitimately pass cryptographic checks before either write commits.
+3. **Accept the first submission.** Require one challenge consumption and one evidence receipt.
+4. **Attempt the second acceptance.** Its unused condition must fail. Require no additional receipt.
+5. **Repeat with an inserted failure.** Force receipt insertion to fail after the conditional update. Verify rollback leaves no accepted receipt and does not falsely consume the challenge.
+6. **Change the case revision.** A challenge for revision 2 must not establish evidence for revision 3.
+7. **Cross the expiry boundary.** Delay acceptance until after expiry and require rejection.
+
+These are acceptance cases for the real adapter. The earlier digest calculation establishes none of them. Recording that distinction helps readers connect protocol correctness to business consistency.
+
+## Define trust configuration as reviewed application input
+
+An issuer identifier, allowed algorithms, trusted keys, course vocabulary and accepted proof requirements form the verifier's configuration. A token cannot broaden those requirements by requesting a different algorithm or supplying a convenient key.
+
+Key rotation needs a rule for existing credentials and retained challenges. An issuer outage needs a rule for status checks where the chosen profile requires them. A library upgrade needs regression fixtures for valid, malformed, replayed and context-mismatched presentations.
+
+The resulting integration is useful because it reduces collected personal data while preserving explicit evidence. Its complexity is justified for external portable training. A first-party directory remains a credible simpler source when the organisation already owns the assertion.
 
 ## Exercise and worked reasoning
 

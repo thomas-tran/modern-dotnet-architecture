@@ -281,6 +281,14 @@ This walkthrough is the practical payoff of feature-oriented organisation. The c
 
 Ask the contributor to reproduce one denial and one unfavourable business verdict before modifying code. They should be able to identify whether the handler ran and which check produced the response. That understanding is a stronger starting point than changing a registration until the form displays a green result.
 
+## Compare access declaration with business policy
+
+The access declaration answers whether this caller may enter the eligibility operation. The duration rule answers whether the requested terms fit the catalogue. These are successive decisions with different evidence. An agent acting for the manager is denied at entry in the current lab. A manager asking for eight days reaches the handler and receives an unfavourable advisory result.
+
+Explain that distinction when reviewing response codes. A successful HTTP response can contain an ineligible verdict because the query itself completed correctly. A denied invocation must produce no handler effect. Neither case should be described as a failed database allocation because the feature performs none.
+
+This distinction also guides extension. Adding a real approval operation requires its own authority, revision guard, durable receipt and follow-up obligation. Reusing the eligibility result as approval would give a calculation responsibility it never claimed. The small feature is complete within its stated boundary, and its limits make the next architectural step visible.
+
 ## Exercise and worked reasoning
 
 Suppose an engineer proposes calling EligibilityHandler directly from a new endpoint to avoid dispatch overhead. Trace which responsibilities disappear. The rule still evaluates the ticket, but the caller-kind and named-policy checks in this feature would no longer run through the dispatcher.

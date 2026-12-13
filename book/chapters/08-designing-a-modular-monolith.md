@@ -130,6 +130,8 @@ This walkthrough makes the ownership test concrete. If Analysis can issue an UPD
 
 ## Keep transactions local to their promises
 
+An **inbox** is a consumer's retained evidence that handling of a particular message committed. It is saved with that message's local effect.
+
 A transaction groups writes that must succeed or fail together. In Requests, the approval state, decision record and outgoing instructions belong to one commit. In a consumer, the inbox record and local business effect belong to one commit. A provider call has a separate external outcome.
 
 One database makes a cross-module transaction technically possible. That convenience can be useful for tightly related changes with the same owner, but it can also couple two modules’ schemas and release assumptions. If every Requests transaction locks Fulfilment tables, extracting a worker will require redesigning the workflow.
@@ -241,6 +243,16 @@ Each module can expose a small operational view of its own outstanding work. Req
 A support action must enter through an authorised operation. Directly editing a job row to Ready can bypass the check that a provider resource actually exists. Replaying an instruction can be safe only when the operation identity and current case state still agree. The owner’s recovery operation is the place to express those conditions.
 
 This is a practical test of a module boundary. If the team can describe who investigates a failure, what evidence they inspect and which command repairs it, ownership extends beyond code navigation into operation. If every failure requires manually joining several tables and guessing which status to overwrite, the boundary needs more design.
+
+## Walk the boundary review with a proposed shortcut
+
+A contributor wants Timeline to read the Requests table directly because both modules use PostgreSQL. Ask which fields the view needs and whether their meaning is a published contract. A direct internal-table read makes Requests' schema an undocumented API, even if the query never writes.
+
+For the reference design, Timeline receives selected facts into its own view. It can lag and rebuild under its own recovery policy. A permitted synchronous query can serve a narrow current-state requirement when that delay is unacceptable. Either choice declares the collaboration. Database proximity alone does not decide it.
+
+Then review a second shortcut that lets Timeline set a case to Ready after observing allocation. This crosses a stronger boundary. Requests must compare the outcome with current revision, cancellation and evidence. Timeline lacks that authority. Keep the readiness decision with Requests and let the display consume its accepted outcome.
+
+A module boundary is useful when these everyday shortcuts have clear answers. Its value appears in preserved ownership, compatible change and an explainable failure response.
 
 ## Exercise and worked reasoning
 

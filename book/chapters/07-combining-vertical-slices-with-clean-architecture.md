@@ -4,7 +4,18 @@ Clean Architecture organises dependencies so business policy can be expressed in
 
 The central rule concerns **source dependencies**. Code representing important policy should be understandable without importing the web framework or database driver. A vertical slice provides a way to locate one operation. Clean Architecture provides guidance about the dependencies inside and around that operation.
 
+## Locate the three ideas in one approval
+
+Vertical slices group the code that carries out a particular intention. Clean Architecture directs source references towards stable application and business policies. Event-driven collaboration lets owners react to established facts across time. These describe different relationships, so they can coexist.
+
+They conflict in practice when applied as competing templates. Requiring every slice to pass through a universal service and repository hierarchy can recreate the coordination cost the slice was meant to reduce. Letting every slice update any table can erase the ownership that makes an event contract trustworthy. Treat each rule as a response to a specific maintenance or correctness problem.
+
+For approval, keep the typed input, coordination steps and result understandable as one operation. Share the invariant about who may approve. Hide database mechanics behind a boundary only where that boundary has a clear role and testable guarantee. Publish the accepted fact after the owner commits. This gives each architectural idea a concrete responsibility.
+
 ## Define policy, mechanism and boundary
+
+**SQL**, Structured Query Language, expresses operations over relational database records. A **conditional update** changes only rows satisfying its stated conditions. A **unique constraint** prevents more than one row from using the same constrained key. **Transaction isolation** governs what concurrent transactions can observe and how their operations interact. These terms describe database guarantees that a persistence boundary must preserve. Chapter 10 develops them through a runnable experiment.
+
 
 A **policy** expresses a decision the application must enforce. “A reviewer cannot approve their own request” is a policy. A **mechanism** carries out part of its implementation. Reading a row with Npgsql and returning HTTP 409 are mechanisms. We need both, and we want their relationship to be visible.
 

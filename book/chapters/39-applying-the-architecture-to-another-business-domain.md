@@ -105,6 +105,46 @@ A compensation command should identify the original reservation or order. A gene
 
 This exercise is the test of architectural transfer. The mechanisms carry over only where their promises fit the new business effects.
 
+## Compare the domains before copying the design
+
+Procurement introduces money, quantities and supplier commitments. A development database duration is an integer with a simple unit. A purchase amount needs a currency, rounding rule and definition of what the approval covers. Reusing the same duration-shaped model for those terms would hide important meaning.
+
+The human decision can authorise exact items and quantities, a spending ceiling, a supplier, or some combination. Establish that policy before choosing the concurrency token. A revision guards the recorded terms, while the business decides which changes require a new revision and renewed review.
+
+AI can extract candidate line items from a supplier document. It cannot establish the accepted quote, the available budget or the manager's authority. A credential can attest to a supplier qualification. Its accepted meaning and current status require a new trust policy.
+
+## Walk an amount through its authority boundaries
+
+Use a synthetic quote for ten units at 100 each in a stated currency. The arithmetic total is 1,000 before any specified tax or fees. Write those assumptions explicitly so a model or test does not fill missing price semantics.
+
+1. **Save the quote revision.** Include supplier identity, quantities, units, currency and the agreed total calculation.
+2. **Present the exact terms.** The manager reviews the same revision the command will name.
+3. **Accept the guarded decision.** Preserve current authority and expected quote revision.
+4. **Request the budget reservation.** Finance owns the authoritative available-funds decision and original reservation key.
+5. **Wait for reservation acceptance.** The ordering owner must not place the supplier order merely because approval occurred.
+6. **Place the intended order.** Use its stable supplier-operation identity and the accepted quote.
+7. **Reconcile the outcome.** A lost supplier response means uncertain order state, not proof of refusal.
+
+This sequence changes the ServiceMind task graph. Finance is a mandatory prerequisite, rather than an independent observer of approval.
+
+## Handle a reservation without an order
+
+Suppose Finance reserves funds, but the supplier definitively refuses the order. The reservation remains a real local or external effect. The workflow needs an explicit release command addressed to the original reservation.
+
+If the supplier response is uncertain, immediately releasing the funds can be premature because the order may exist. Retain uncertainty and investigate the original supplier operation. Compensation policy follows the known effect and business obligation.
+
+A shipped order may require a return or credit rather than cancellation. Fees, stock movement and financial reconciliation can survive the cancelled purchase intention. Model those outcomes instead of treating a generic rollback method as sufficient.
+
+## Choose a second AI use case by the same criteria
+
+Supplier-document extraction is useful when the candidate fields can be inspected and compared with accepted terms. A status assistant can explain that an order is awaiting budget reservation. A policy assistant can retrieve permitted purchasing guidance.
+
+Autonomous supplier selection is a different capability. It can change commercial terms and introduce new fairness, accountability and approval requirements. It should not be added simply because the application already has a language model.
+
+The transferable method remains concrete. Define the task, label examples, preserve candidates separately, establish authoritative terms, record a human decision and retain the next obligation. Then interrupt the external effect and explain recovery.
+
+A successful transfer changes the business vocabulary and invariants while preserving the reasoning about ownership, identity, time and evidence. That is stronger than renaming ServiceMind entities and keeping all its sample policies.
+
 ## Exercise and worked reasoning
 
 A supplier reduces the unit price but increases quantity. Is the new total still permitted by the old approval? Define whether the decision authorizes exact items, a ceiling or both. Include currency and supplier identity.

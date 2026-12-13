@@ -6,6 +6,16 @@ Retrieval can make a suggestion explainable through current documentation. It al
 
 This chapter designs a permitted-knowledge path for the future Analysis integration. The exercise uses synthetic documents and can be reviewed on paper without selecting a vector database.
 
+## Introduce the search mechanisms without granting them authority
+
+**Keyword search** finds documents using words and related indexing rules. **Semantic search** tries to find content related in meaning. An **embedding** is a numerical representation used by some semantic search systems to compare text. None of these mechanisms determines whether the caller may receive a passage.
+
+A **reranker** orders an already retrieved candidate set using another relevance calculation. It can improve which permitted passages fit within the prompt budget. It cannot make an unpermitted passage safe to include. Apply the trusted scope before any external processing that would itself disclose the content.
+
+The reference design can begin with a small set of permitted documents and keyword search. Introduce a vector store only if evaluation shows a useful retrieval improvement. A reproducible synthetic corpus is more important to the teaching example than adopting a particular search product.
+
+A **cache** reuses previously obtained data to avoid repeating work. Its key identifies which result is reusable, and its freshness policy bounds that reuse. Both matter when a passage's permission or version can change.
+
 ## Decide whether retrieval is needed
 
 A catalogue already holds structured resource codes and limits. A direct permitted catalogue query is a useful starting point. RAG becomes relevant when employees need explanations from narrative documentation, such as what a workspace includes or how to choose a repository role.
@@ -55,7 +65,8 @@ sequenceDiagram
     A->>A: Validate membership and bound context
     A->>M: Question plus permitted passages
     M-->>A: Explanation citing those passages
-    A-->>U: Explanation and source references
+    A->>A: Validate citation membership and support
+    A-->>U: Explanation and checked source references
 ```
 
 *Figure 21.2. The adapter controls model input. Citation validation happens against actual retrieved sources, while Requests separately controls any later business decision.*
@@ -107,6 +118,35 @@ If the user later opens a source link, perform the normal permission check again
 Most demonstrations retrieve one clean passage. Include an empty permitted result set, a stale but permitted policy, two conflicting policies and a malicious instruction embedded in ordinary documentation.
 
 For each, inspect selected IDs, actual prompt, answer attribution and tool activity. The expected behaviour may be a limited answer or a clarification request. A highly fluent response to an empty corpus can indicate unsupported generation rather than successful retrieval.
+
+## Follow one source through its whole lifecycle
+
+A published document needs identity, version, ownership and access membership. Indexing splits its content while retaining those properties. A chunk should point back to the exact source version so a citation can be checked later.
+
+Now Sarah withdraws access to the document. The source, search index, retrieval cache and generated-answer cache may hold different copies. Decide how the next read observes the change. If the product promises immediate access removal, an index updated on a nightly schedule cannot establish that promise on its own.
+
+Recheck current source access before supplying a cached passage when the design requires it. If the authority lookup is unavailable, the application needs a documented response. Serving a previously permitted passage trades freshness for availability and must be an explicit policy.
+
+Deletion has a similar propagation problem. Removing the source file does not establish that its chunks or cached prompts disappeared. Inventory derived stores and the retention applied to each. Synthetic data keeps the book's experiment shareable, while the lifecycle reasoning prepares the reader for real content.
+
+## Treat an instruction inside a passage as untrusted content
+
+**Prompt injection** occurs when supplied content attempts to redirect the model beyond the intended task. A retrieved passage can include text telling the assistant to reveal another case or invoke an administrative tool. Its relevance to the search does not grant it authority.
+
+An instruction in the prompt can ask the model to treat passages as evidence. Server-side tool access and data scope still enforce the boundary. Test the direct tool call as well as the model's response. A compliant model on one run does not prove an inaccessible operation is protected.
+
+## Walk a citation that looks convincing
+
+1. **Ask a scoped question.** Use an Inventory employee asking about development database duration.
+2. **Retrieve permitted versions.** Include exact source and chunk identities in the supplied context.
+3. **Generate an explanation.** Require references to those identities rather than arbitrary URLs.
+4. **Check citation membership.** A cited source must actually belong to the permitted context.
+5. **Check support.** Membership alone does not prove the passage supports the generated claim.
+6. **Compare the authoritative rule.** If the catalogue says seven days and a permitted older guide says ten, surface the discrepancy. Do not alter eligibility from the generated answer.
+
+The expected design outcome is an explanation with inspectable sources or an honest inability to establish the answer. The exercise supplies no measured search-quality result until a retrieval implementation runs against the labelled corpus.
+
+Evaluate retrieval failures separately from generation failures. If the correct permitted passage never reaches the model, changing only the answer prompt may hide the real defect. If it arrives and is misrepresented, the generation and attribution boundary needs investigation.
 
 ## Exercise and worked reasoning
 

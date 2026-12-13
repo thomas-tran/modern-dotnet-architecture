@@ -88,7 +88,7 @@ A useful slice follows one intention all the way to an observable outcome. That 
 
 The shape can vary with the work. A direct projection can serve a simple permitted read. A write with competing decisions benefits from an explicit domain rule and a conditional persistence operation. Applying the same repository and service sequence to every slice would hide those differences. Allow the implementation to fit the promise while retaining consistent rules for identity, errors and telemetry.
 
-Separating commands and queries at this level is a modest use of CQRS, or command-query responsibility segregation. A query returns information without intentionally changing business state. A command asks the owner to change state. That distinction does not require separate databases, event sourcing or independently deployed services. ServiceMind can express both in one application and one module.
+Separating commands and queries at this level is a modest use of CQRS, or command-query responsibility segregation. A query returns information without intentionally changing business state. A command asks the owner to change state. That distinction does not require separate databases or independently deployed services. **Event sourcing** is another persistence choice in which recorded domain events are the authoritative history from which state is derived. ServiceMind can express both in one application and one module.
 
 The boundary also has limits. Two slices writing the same request state must preserve the same lifecycle rules. Copying approval rules into each handler would permit divergence. Share the domain decision when its meaning is stable, then test each slice’s use of it. Chapter 7 examines that dependency direction.
 
@@ -99,6 +99,9 @@ Suppose GetRequest gains a field indicating whether review is available. Begin w
 A useful review distinguishes these two facts. The hint helps a user navigate. The final conditional transition decides whether the operation can commit. Persisting the hint and trusting it later can turn an old projection into authority. Exercise an edit between the read and the command to expose the gap.
 
 ## Read the smallest complete slice
+
+The listing uses C# records for typed data and an interface for the handler contract. A **ValueTask<T>** represents an operation that can return a value now or complete asynchronously. Here the value is already available because the rule performs no waiting. A **CancellationToken** carries a caller's request to stop cancellable work. Its presence does not undo any durable decision. Chapter 9 explains the full contract and registration.
+
 
 Here is the application code a reviewer needs to understand the operation itself. The declaration also identifies its access requirements. [Query and handler](../../src/ServiceMind.Eligibility/Features/CheckEligibility.cs)
 
@@ -195,7 +198,7 @@ sequenceDiagram
 ### Walk the durable design on paper
 
 1. **Accept the envelope.** Reject blank text or input exceeding the published limit. Authenticate Maya, resolve her tenant and check that she can submit in it. Bind the retry key to this caller, tenant and operation. An identical key from a different employee belongs to a different scope.
-2. **Decide whether this is a repeat.** Compare a fingerprint of the validated input with any stored receipt. Reusing a key with different terms is a conflict. Define the fingerprint over a stable representation so harmless JSON whitespace changes preserve the result.
+2. **Decide whether this is a repeat.** Compare a **fingerprint**, a reproducible representation of the validated input, with any stored receipt. Reusing a key with different terms is a conflict. Define the fingerprint over a stable representation so harmless JSON whitespace changes preserve the result.
 3. **Claim the key and write the case.** Use one transaction and a unique scoped key. Two concurrent first attempts can both see an empty lookup. The database constraint decides which attempt may create the case. Make the loser wait for the outcome or retry the lookup after rollback. An application-level dictionary loses this property on restart and across replicas.
 4. **Return the location after commit.** A database exception before commit should leave neither case nor receipt. A connection loss while acknowledging commit creates uncertainty at the client. On retry, a matching durable receipt resolves that uncertainty. Specify how long the server retains receipts in the API contract.
 5. **Read what Maya submitted.** At the location, verify the current caller may read the case before projecting it. A receipt and a predictable location convey no permission to another user. Chapter 24 develops the filtered read.
@@ -204,7 +207,7 @@ sequenceDiagram
 ### Compare two ways to lay out the change
 A conventional layered project might place the submission DTO under Contracts, a controller under Web, a service under Application and a repository under Data. That gives a developer responsible for storage one place to inspect database access. It can work particularly well when a small uniform application already has conventions the whole team understands. The cost appears during feature review. Which controller action pairs with which service method? Does changing a shared request DTO change both the submission and the review screen?
 
-In the proposed Requests module the submission endpoint, command, handler and result occupy one feature folder. The read feature has its own projection. A database migration still belongs to the module because several features rely on its schema. A module-level test can verify that a case created through one operation is readable through the other. Those shared concerns are visible even though the feature files sit apart.
+In the proposed Requests module the submission endpoint, command, handler and result occupy one feature folder. The read feature has its own projection. A **database schema** defines tables, fields and constraints. A **migration** is a versioned change to that structure. A database migration still belongs to the module because several features rely on its schema. A module-level test can verify that a case created through one operation is readable through the other. Those shared concerns are visible even though the feature files sit apart.
 
 ```text
 Requests/                       Proposed durable module
@@ -224,6 +227,14 @@ A useful code review starts by naming a change and tracing its consequences. Add
 Maya has a case number. Now suppose the local model takes forty seconds to interpret the ticket. Holding the submission transaction open during inference gives a slow and uncertain dependency control over a simple database write. The employee could close the browser while storage is still waiting for a suggestion. There is a smaller contract available. Commit the case with its current input version and acknowledge receipt. If automated analysis is part of the service promise, record that obligation in the same commit using the outbox technique in Chapter 14. The analysis worker can then retry independently.
 
 When it finishes, return the candidate terms together with the version of the text used for inference. Imagine an answer for input version 1 arriving after Maya has supplied explicit dates in version 2. Requests can preserve the candidate for diagnosis and decline to open a revision from stale input. A useful acceptance test delivers those results in reverse order and inspects the actual terms on the review screen. If the older suggestion changes what Priya can approve, the boundary between analysis and acceptance still needs work.
+
+## Check a slice through its observable contract
+
+A slice is easiest to review when its input, permitted callers, result and effects are visible together. For eligibility, the observable contract includes a valid ticket, a synthetic caller, an advisory verdict and no saved approval. Follow those four facts from the endpoint through the handler before adding more infrastructure.
+
+Suppose a developer copies the duration limit into a new submission handler. The folders still look like slices, but two operations now own competing versions of one rule. Extract the shared policy because both operations must agree on that business fact. Keep their transport inputs and results separate because they serve different intentions.
+
+Then ask what a contributor must read to explain one response. If the answer crosses a generic service, several repositories and an unrelated feature for no business reason, the organisation is hiding the operation. If it stays within one feature and a small explicit policy, the slice is doing useful work. Cohesion is demonstrated by understandable changes and tests, rather than by a directory name alone.
 
 ## Exercises for a design review
 

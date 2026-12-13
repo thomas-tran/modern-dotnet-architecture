@@ -26,9 +26,9 @@ The first two parts build the application from its use cases. A request is initi
 
 The third part gives an approval a durable consequence. We draw the transaction, interrupt the broker, redeliver a message and observe the local effects. Then we move one provider reply past a cancellation deadline. The diagrams in this part show both successful execution and the places where a single action becomes several attempts.
 
-Parts IV and V bring in local AI and external training credentials. We compare a deterministic rules baseline and small models against the same examples. An optional contractor exercise uses SD-JWT to disclose selected training claims. The application still has to associate those claims with the signed-in contractor and evaluate the request using its own rules.
+Parts IV and V bring in local AI and external training credentials. We define how to compare a deterministic rules baseline and small models against the same examples. An optional contractor exercise uses SD-JWT to disclose selected training claims. The application still has to associate those claims with the signed-in contractor and evaluate the request using its own rules.
 
-Parts VI and VII run the workflow on Azure and investigate performance. Workload tests measure recovery and completed operations. A controlled JIT and Native AOT comparison measures a much smaller API. The two experiments answer different questions. Part VIII revisits the deployment decision and transfers the design to another domain. See the [annotated contents](CONTENTS.md) for the full sequence.
+Parts VI and VII map the workflow to Azure and define its qualification and performance experiments. The proposed workload tests measure recovery and completed operations. The existing JIT and Native AOT checks establish behavioural parity for a much smaller API. Runtime performance remains a separate measurement. The two experiments answer different questions. Part VIII revisits the deployment decision and transfers the design to another domain. See the [annotated contents](CONTENTS.md) for the full sequence.
 
 ## Choose a path through the book
 
@@ -40,6 +40,9 @@ Parts VI and VII run the workflow on Azure and investigate performance. Workload
 | Prepare a workload for Azure | Start with the local failure exercises. Use the Azure chapters to confirm which guarantees still hold with real identities, hosting and messaging. |
 
 ## Read the diagrams and run the examples
+
+Use the [reading guide](READING-GUIDE.md) for figure conventions, the recurring example identities and the boundary between executed lessons and design walkthroughs. The [glossary](GLOSSARY.md) provides short definitions and links to the chapters that develop them.
+
 
 Each figure has a question. A context diagram names the people and systems involved. A dependency diagram shows which code can reference which other code. A sequence diagram follows a particular execution, and a state diagram shows the legal outcomes of competing actions. The caption identifies the view so that an arrow cannot be mistaken for both a code reference and a network call.
 

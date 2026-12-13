@@ -96,6 +96,44 @@ An extracted service needs logs, metrics, tracing, health policy, deployment cre
 
 Those obligations can be justified by meaningful isolation or ownership. They remain real even when the platform makes container deployment convenient. Compare the benefit against both infrastructure cost and the team's ability to operate the new boundary.
 
+## Separate extraction from merely adding a process
+
+A worker in another process can still belong to the same application release and data owner. That host split may be enough for provider privilege or resource isolation. A separately owned service adds a stronger contract and operating boundary.
+
+A **bounded context** defines the scope in which a model and its terms have a consistent meaning. It can guide a service boundary, but it is not automatically a container. Requests' meaning of approved terms and Fulfilment's meaning of a provider operation should already be explicit before extraction.
+
+A service that still writes another service's private tables has retained data coupling. A release that changes both sides' contracts simultaneously has retained release coupling. These conditions can undermine the independent ownership the extraction was meant to obtain.
+
+## Work the current-prerequisite dependency honestly
+
+The proposed Fulfilment service may ask Requests whether current evidence permits initiation. That dependency is purposeful. It affects availability because Fulfilment cannot establish the required verdict when Requests is unavailable under a strict current-check policy.
+
+A copied approval event can establish historical approval. It cannot automatically establish that training remains current now. If the team wants a portable execution grant, it must define scope, validity, revocation and the provider's enforcement boundary. Renaming an old event to a grant does not supply those properties.
+
+This illustrates an important extraction trade-off. A clear module boundary can become a real network dependency. Measure its latency, failure and freshness consequences. Keep the synchronous query if it is justified, or design a different authority protocol with explicit residual risk.
+
+## Walk the cutover with O7 already outstanding
+
+1. **Inventory retained operations.** Identify pending, uncertain and cleanup work, including O7.
+2. **Stop the old execution owner under control.** Allow or reconcile in-flight calls before another owner acts.
+3. **Transfer required state.** Preserve operation keys, provider references, attempts and contract versions.
+4. **Verify the new owner's data.** Compare the operation set and classified outcomes.
+5. **Switch routing.** New deliveries target the intended logical recipient and its shared deduplication scope.
+6. **Start the new owner.** It resumes or reconciles O7 instead of creating a replacement intention.
+7. **Test rollback conditions.** Decide which retained state the previous version can still read and what must be reconciled before reverting.
+
+A cutover that copies only pending jobs can lose late outcomes or cleanup records. Include every state that can still produce or reverse an external effect.
+
+## Evaluate independent operation after extraction
+
+Stop the new service and run a permitted approval. Requests should retain the obligation and expose pending fulfilment under the chosen availability policy. Restore the service and require progress without another approval.
+
+Then attempt provider administration from the web identity. A denied result supports the new privilege boundary. Run the test through the actual identity and network path, rather than assuming a diagram establishes isolation.
+
+Finally deploy a compatible new Fulfilment version while Requests remains unchanged. Process both current and retained contracts. That demonstrates the intended release independence more directly than showing two deployment pipelines.
+
+The extraction earns its cost when it improves the named requirement while retaining the approval, evidence and recovery invariants. Otherwise the simpler host or module arrangement remains a credible outcome.
+
 ## Exercise and worked reasoning
 
 The platform team wants a separate service solely because microservices are its default template. Ask for the requirement, expected benefit and acceptance observation. If those remain absent, the current modular layout may already meet the needs.

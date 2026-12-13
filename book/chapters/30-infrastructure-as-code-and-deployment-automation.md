@@ -101,6 +101,45 @@ The deployment policy must decide whether to leave intake available, roll back c
 
 Rehearse the failure with synthetic work. Confirm that restoring a compatible worker discovers existing obligations and does not require manually approving the same cases again.
 
+## Explain declarative deployment and its limits
+
+A declarative template describes the desired resources and configuration. The platform determines the operations needed to reconcile that declaration with the selected environment. The template is therefore a reviewable record of intended infrastructure.
+
+Declarative deployment is often described as idempotent when repeating the same desired state does not intentionally create unrelated resources. That property does not make the entire release a transaction. One resource can be created before a later operation fails. A data migration can commit changes that an image rollback cannot undo.
+
+A **parameter** supplies an environment-specific input. A **module** groups a reusable infrastructure declaration. An **output** exposes a resulting value to another stage. Keep each one's purpose narrow. A parameter for an image revision is appropriate. A secret copied into ordinary output is an avoidable disclosure.
+
+## Design a release manifest
+
+A **release manifest** associates the artifacts that must be understood together. For this application, it should identify the web and worker images, database schema, supported message contracts, infrastructure revision and configuration shape.
+
+The manifest helps answer an important rollback question. Can the previous worker understand the work the current web host has already accepted? An image tag alone cannot answer it. Compatibility applies to retained messages and process state as well as live endpoints.
+
+Do not embed private keys or connection secrets in the manifest. Record secret references and the workload identities expected to resolve them. Evidence should be shareable enough to diagnose a synthetic deployment without granting access to its resources.
+
+## Work an expand-and-contract migration
+
+Assume a new consumer needs a classified failure reason on allocation jobs. An **expand-and-contract migration** first introduces a compatible shape, then moves readers and writers, and finally removes the obsolete representation when it is safe.
+
+1. **Expand the schema.** Add the new field with a documented representation for existing records.
+2. **Deploy tolerant readers.** They handle old jobs without inventing a reason that was never recorded.
+3. **Deploy the new writer.** It populates the field for new attempts while compatible old readers can continue.
+4. **Backfill only supported facts.** Derive reasons from trustworthy retained evidence or mark them unknown.
+5. **Drain or migrate old work.** Verify which application revisions and job formats remain active.
+6. **Contract the schema later.** Remove obsolete fields only after no supported process relies on them.
+
+A blanket default such as ProviderRefused would change the meaning of old uncertain jobs. Unknown historical data should remain unknown unless evidence establishes it.
+
+## Stop safely after a partial release
+
+Suppose provisioning and migration succeed, but Fulfilment cannot receive messages under its new identity. The release has created real state. Reverting the web image can be safe only if that image understands the current schema and retained contracts.
+
+The operator can pause intake when the backlog or compatibility risk requires it, repair the narrow grant, or restore a compatible worker. The decision should follow a rehearsed policy. Resetting the database to make the deployment green would discard accepted obligations.
+
+A useful deployment report therefore contains the stage reached, created resources, schema version, running revisions and accepted work during the failure. The report also identifies the next owner. A failed pipeline is a signal to investigate those records.
+
+The chapter's command shape illustrates previewing a future template. It does not substitute for that release manifest or a deployable application stack. Completing the cloud milestone requires actual reviewed artifacts and the positive, denied and recovery tests described here.
+
 ## Exercise and worked reasoning
 
 A parameter change accidentally gives the web identity permission to provision resources. Functional tests still pass. Which check finds the regression? A denied-operation test performed as the web identity establishes the intended privilege boundary.

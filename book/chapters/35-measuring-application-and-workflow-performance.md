@@ -114,6 +114,48 @@ Use identities and outcome classes to distinguish successful completion, authori
 
 Raw measurements and reconciliation output belong together. A fast graph without an operation ledger can hide lost work.
 
+## Define cold start and useful completion
+
+A **cold-start experiment** begins from a deliberately specified unready state. For a process-only comparison, that can mean the application process is absent while its binaries and dependencies are already present. A cloud activation experiment can also include scheduling, image retrieval, network setup and dependency access.
+
+Do not combine those intervals under one unlabeled number. Native compilation can affect process behaviour without controlling every cloud activation stage. Record the experiment's starting state and the first useful response that ends the measurement.
+
+For the workflow, useful completion means the required business outcomes satisfy the approved policy. Receiving five responses is insufficient if one task responded twice and another never completed. Reconcile stable task and operation identities before calculating complete cases.
+
+## Understand a latency distribution
+
+A **median** is the middle observation in an ordered sample. A percentile such as p95 identifies a boundary below which a stated proportion of observations falls, under the chosen calculation. Report the sample count and calculation because small samples cannot establish a stable tail.
+
+Tail latency describes slower observations that an average can hide. A system with many quick responses and a few very long waits can have an acceptable average while frustrating some users. Timeouts and failures must remain visible in the report rather than disappearing from the timing set.
+
+A **closed-loop workload** waits for a response before sending more work from that client. An **open-loop workload** attempts arrivals according to a schedule independent of previous completion. They answer different capacity questions. When a slow server causes a closed-loop client to send less, the experiment may reduce offered load precisely when the system is overloaded.
+
+## Walk a fair runtime comparison
+
+1. **Fix the artifacts.** Use the same source revision, target architecture, configuration and contract checks.
+2. **Isolate the process-start interval.** Avoid including build or model download on only one side.
+3. **Repeat fresh starts.** Save each useful-response duration and any failed start.
+4. **Warm both applications.** Define the warmup condition before measuring steady requests.
+5. **Offer the same case mix.** Include denied, eligible, ineligible and malformed cases in the declared proportions.
+6. **Watch the generator.** Record scheduling misses and local resource saturation.
+7. **Publish the complete set.** Include raw timing, counts, environment and the limits of inference.
+
+These steps extend the existing functional parity evidence into a future measurement programme. No numeric JIT-versus-AOT result is claimed here.
+
+## Read backlog arithmetic as a model
+
+The executable lesson uses fixed arrival and completion rates. During a complete 60-second outage at 40 incoming operations per second, 2,400 operations accumulate. With continued arrivals of 40 per second and recovered completion capacity of 60, the spare drain rate is 20 per second. The idealised backlog therefore takes 120 seconds to clear.
+
+This arithmetic assumes stable rates, immediately available capacity and no permanently blocked work. It does not measure RabbitMQ, Service Bus or the provider. A real experiment can reveal variable service time, retry traffic, lock contention or a slower ramp-up.
+
+Use the model to predict the shape of a recovery curve, then compare actual observations. A discrepancy is evidence to investigate, not a reason to adjust the reported workload after the run.
+
+## Keep a conservation check beside the chart
+
+For each accepted operation, report confirmed completion, actionable block, cancellation or unresolved state according to the defined outcome model. Avoid double counting an operation in several current outcome classes. Historical attempts can be counted separately.
+
+A graph showing queue depth returning to zero can coexist with lost or quarantined work. The identity ledger exposes that gap. Performance and correctness become assessable together when the report accounts for the entire accepted workload.
+
 ## Exercise and worked reasoning
 
 A ten-case cohort requires five tasks each. Forty-nine tasks succeed and one is blocked. Report successful cases, blocked cases and task outcomes separately. A total of fifty responses cannot establish ten successful cases if one response duplicates another task.

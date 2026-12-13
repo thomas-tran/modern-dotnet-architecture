@@ -4,7 +4,7 @@
 
 Follow a seven-day development database request through ServiceMind, the reference application for this guide. The first lab lets you run one ticket as an employee, a manager and an assistant acting for the manager. Compare which callers Sinew permits to review the request and what the duration policy decides.
 
-The manuscript now has a draft for every chapter in the eight-part proposal. The chapters distinguish executable lessons from the target application and integrations that still require implementation and verification.
+The manuscript has revised drafts for all forty chapters in the exact eight-part proposal. The [whole-book editorial review](book/EDITORIAL-REVIEW.md) records the concept, walkthrough and diagram changes. The chapters distinguish executable lessons from the target application and integrations that still require implementation and verification.
 
 ## Start here
 
@@ -18,6 +18,6 @@ The manuscript now has a draft for every chapter in the eight-part proposal. The
 - [Read the book proposal](PLAN.md) and the [ServiceMind reference architecture](book/REFERENCE-ARCHITECTURE.md)
 - [Follow the implementation and chapter roadmap](ROADMAP.md)
 
-The current implementation is a stateless local exercise with synthetic callers. It has no real authentication, approval state, AI inference or provisioning. Use synthetic tickets and a loopback address. Later chapters add durable workflows, local model evaluation, selective disclosure and an Azure deployment.
+The current implementation is a stateless local exercise with synthetic callers. It has no real authentication, approval state, AI inference or provisioning. Use synthetic tickets and a loopback address. Later chapters design durable workflows, local model evaluation, selective disclosure and an Azure qualification path.
 
 Licensed under [Apache 2.0](LICENSE). ServiceMind is an independent educational reference. Qualify the design for your own workload before production use.
