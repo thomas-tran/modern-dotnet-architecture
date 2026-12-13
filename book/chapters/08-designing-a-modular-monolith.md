@@ -1,18 +1,55 @@
 # Chapter 8. Designing a modular monolith
 
+A **modular monolith** is an application deployed as one unit whose internal code is divided into modules with explicit responsibilities and controlled interactions. A module owns a coherent part of the business behaviour and the data needed to support it. Its public operations describe how other parts of the application may collaborate with it.
+
+A **monolith** describes the deployment arrangement. **Modularity** describes the internal boundaries. ServiceMind can therefore keep one application to run and release while making Requests, Analysis and Fulfilment distinct owners.
+
+## Understand the units inside the application
+
+A **business capability** is work the organisation performs, such as managing requests or allocating approved resources. A **module** gives that capability a boundary in code. A **vertical slice** implements one operation within the module. An **assembly** is a compiled .NET unit that can help enforce access restrictions. A **process** is a running application instance.
+
+For example, the Requests module contains SubmitRequest, GetRequest and ApproveRequest slices. It owns accepted terms and decisions. A Fulfilment module owns allocation jobs and provider outcomes. Both modules can initially execute in the same process. Their different ownership does not require separate servers.
+
+A **public contract** is the operation or message another module may rely on. A module’s internal classes and tables are implementation details. If another module updates those tables directly, it bypasses the owner’s contract and any invariants that contract preserves.
+
+## Introduce event-driven collaboration
+
+**Event-driven architecture** organises collaboration around facts that producers publish and consumers react to. An **event** records something that happened, such as RequestApproved. Its **producer** owns the fact. Each **consumer**, also called a subscriber, decides what reaction it is responsible for.
+
+For instance, Requests records a human approval and publishes RequestApproved. Notifications schedules an update. Timeline adds an activity entry. Each consumer has its own effect. The producer need not perform both effects inside the approval call.
+
+A **command** asks an owner to perform work. FulfilRequest asks Fulfilment to attempt one approved allocation. An event describes a fact; a command expresses an intention addressed to a responsible recipient. A **query** asks for information. These meanings matter even when the messages travel through the same infrastructure.
+
+A **message broker** receives messages and makes them available to configured recipients. A **queue** holds deliveries for a logical recipient. Multiple workers on one queue share its work. Independent event subscribers need independent delivery paths so each can process the event.
+
+```mermaid
+flowchart LR
+    R[Requests produces RequestApproved] --> B[Configured event delivery]
+    B --> N[Notifications consumes its copy]
+    B --> T[Timeline consumes its copy]
+    N --> E[Schedule notification]
+    T --> V[Append activity]
+```
+
+*Figure 8.1. A producer establishes one fact and two independent consumers react. This is a conceptual event-driven view. Later chapters define durable publication, queues and duplicate handling.*
+
+Deferred reactions introduce **eventual consistency**. Different views can reflect an approval at different times while consumers catch up. The authoritative decision may exist before the activity timeline shows it. The application must make that delay understandable and provide recovery for missing progress. [Event-driven architecture](https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/event-driven)
+
+A modular monolith can use direct local calls, local event handlers and durable messages for different needs. Introducing a module boundary does not by itself choose transport or durability. The following design assigns responsibility first, then chooses the interaction according to the promise that must survive failure.
+
+Synchronous collaboration keeps the caller waiting for the operation’s result. Asynchronous collaboration allows the caller to continue before a consumer finishes its reaction. Event-driven collaboration can use either local handlers or asynchronous delivery. If the application promises work will survive a restart, it must additionally record that work durably.
+
+**Event sourcing** is a persistence approach in which a sequence of events is the source from which state is derived. ServiceMind’s event-driven design stores its authoritative decision records in its database and publishes selected facts. Choosing event-driven reactions does not require reconstructing all application state from an event log.
+
+## Expand the design beyond approval
+
 The first approval feature is easy to follow. An endpoint accepts a decision, a handler coordinates the use case and a plain rule evaluates the reviewer. The next request from the product team changes the scale of the discussion.
 
 The assistant must interpret tickets. A platform worker must allocate resources. Employees need progress notifications. Support wants an activity history. If all four features receive permission to update the same case record, each can change what the others believe happened.
 
 Alex proposes separating the application into modules while retaining one deployment. This chapter turns that proposal into a design a team can enforce. We will assign write ownership, distinguish local calls from durable communication, and follow a cancellation across the boundaries. The module layout is the target for the durable companion milestone. The current eligibility project remains the runnable starting feature.
 
-## Define a capability before defining an assembly
-
-A business capability describes work an organisation performs. Requests manages cases and decisions. Analysis interprets text and produces suggestions. Fulfilment manages attempts to obtain or release resources. Notifications manages delivery of updates. Timeline maintains an activity view.
-
-A module gives one capability an explicit boundary in the code. It owns records, rules and operations. Other modules use its published operations or receive its published facts. A module can contain several vertical slices. SubmitRequest and ApproveRequest belong to Requests because both change the case lifecycle, even though they have different inputs and access requirements.
-
-An assembly is one possible enforcement tool. Internal types can hide implementation details from other assemblies. A folder provides navigation but allows every part of the same assembly to reference its contents. Starting with folders can be practical for a small application. As the team adds independently maintained capabilities, separate assemblies can make accidental dependencies harder to introduce.
+## Choose the capability boundaries
 
 Choose the granularity according to ownership. A module for every table would scatter one decision across several owners. A module containing the entire onboarding workflow would provide little protection against unrelated writes. In ServiceMind the boundaries follow distinct reasons for change and responsibility for recovery.
 
@@ -51,7 +88,7 @@ flowchart TB
     F --> FC[Provider adapters and operation store]
 ```
 
-*Figure 8.1. The proposed source dependencies let the host compose modules without giving one module access to another’s internal implementation. Integration contracts contain deliberately published messages. They evolve through reviewed compatibility changes.*
+*Figure 8.2. The proposed source dependencies let the host compose modules without giving one module access to another’s internal implementation. Integration contracts contain deliberately published messages. They evolve through reviewed compatibility changes.*
 
 A common Contracts assembly can simplify discovery at the beginning. It can also grow into a dependency every team must update. Keep its purpose narrow. Published wire contracts belong there or in small producer-owned contract packages. Persistence entities, internal enums and domain objects stay with their owners. A database entity is a poor event payload because schema changes then become subscriber changes.
 
@@ -68,7 +105,7 @@ flowchart LR
     F -->|ResourceProvisioned| R
 ```
 
-*Figure 8.2. Runtime collaboration has a different shape from source dependencies. Each arrow names information or intent passed between owners. Directed fulfilment and independent approval observers have separate responsibilities.*
+*Figure 8.3. Runtime collaboration has a different shape from source dependencies. Each arrow names information or intent passed between owners. Directed fulfilment and independent approval observers have separate responsibilities.*
 
 ## Decide when to call and when to record work
 
@@ -124,7 +161,7 @@ sequenceDiagram
     P-->>F: Confirm release
 ```
 
-*Figure 8.3. Cancellation and provider completion are separate facts. The arrows across module boundaries represent durable communication in the target design. Repeated or delayed deliveries require the guards developed in Part III.*
+*Figure 8.4. Cancellation and provider completion are separate facts. The arrows across module boundaries represent durable communication in the target design. Repeated or delayed deliveries require the guards developed in Part III.*
 
 Requests never changes Fulfilment’s operation row directly. It issues an instruction. Fulfilment never changes the case to Ready directly. It reports the outcome. Requests reconciles that outcome with the current case and stages release if necessary.
 

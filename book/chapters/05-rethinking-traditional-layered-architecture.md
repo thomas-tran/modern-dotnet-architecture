@@ -1,5 +1,35 @@
 # Chapter 5. Rethinking traditional layered architecture
 
+Layered architecture organises software by technical responsibility. Code concerned with HTTP belongs to a presentation layer. Code that coordinates an operation belongs to an application layer. Business rules belong to a domain layer, and database access belongs to a persistence layer. A layer gives related code a home and defines how that code may depend on other parts of the application.
+
+We will examine this structure before deciding what to change about it. First we need a vocabulary for following a request through the layers.
+
+## Understand the responsibilities
+
+A **use case** is an operation that achieves a caller’s goal. Checking whether seven days is permitted is one use case. Recording a manager’s approval is another. A use case describes behaviour, while a layer groups a particular kind of responsibility used to implement that behaviour.
+
+An **HTTP endpoint** receives a request at an address, translates its input and returns a response. In an MVC application a **controller** groups endpoint actions. A controller can establish the request’s identity and translate a result into an HTTP status without containing the business rule itself.
+
+An **application service** coordinates a use case. It can obtain the facts needed for approval, ask a rule for a decision and arrange the write. A **domain rule** expresses a condition the business requires, such as the maximum duration or the prohibition on approving one’s own request.
+
+A **repository** provides operations for reading or changing stored data. The name does not determine how broad its interface should be. A repository can expose a carefully defined conditional update or a general-purpose Save method. Its actual guarantee matters when we later consider competing changes.
+
+A **data transfer object**, often abbreviated to DTO, carries information across a boundary. It might represent fields accepted by an endpoint or columns returned to a page. A DTO’s fields describe the contract at that boundary. The fact that two operations contain DurationDays does not mean their callers should have equal permission to change it.
+
+Follow a simple example. A controller accepts a request to approve a case. An application service loads the case, asks the domain rule whether the reviewer may act and uses persistence to record a decision. That sequence crosses several layers while implementing one use case.
+
+## Understand dependencies before drawing arrows
+
+A **source dependency** exists when one piece of code references another type or API. If a domain rule accepts an ASP.NET Core request object, the rule depends on an HTTP representation. Changing that representation can affect the rule even if the business policy stays the same.
+
+**Runtime collaboration** describes which object calls which during execution. An application service may call a repository implementation through an interface. In source, it refers to the interface. At runtime, the host supplies a concrete object. Later diagrams identify which kind of dependency their arrows represent.
+
+Layers are logical boundaries. The application can compile into several assemblies and still deploy as one unit. An assembly is a compiled .NET library or executable. A separate process introduces communication and failure boundaries in addition to code organisation. [Application layers and deployment](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
+
+With these definitions, we can investigate a concrete maintenance problem. We will compare a display change with a business-policy change and ask whether the existing boundaries make each operation understandable.
+
+## Begin with the review queue
+
 Priya asks for a small change to the service desk. When she opens her review queue, she wants to see the proposed duration without opening every case. Alex finds the queue controller, follows its service call and discovers that the returned object is also used to submit requests and save approvals.
 
 Adding a property looks harmless. The shared object now has a field that a submitting employee can send, a reviewing manager can read and a repository can write. Which of those callers should control it? Alex must answer that question before making the requested display change.
@@ -7,8 +37,6 @@ Adding a property looks harmless. The shared object now has a field that a submi
 This chapter examines the familiar layered application on its own terms. We will trace two changes through a plausible implementation, identify where layering helps, and determine when another organisation would make those changes easier to review. The examples are proposed designs for the durable application. The running eligibility project supplies the concrete rule we will use in the comparison.
 
 ## What a layer promises
-
-A layer groups responsibilities of a similar technical kind. A presentation layer translates HTTP requests and responses. An application layer coordinates use cases. A domain layer expresses business rules. A persistence layer reads and writes durable state. Teams choose different names and numbers of layers, but the intention is consistent. Code that handles one technical concern should have a recognisable home.
 
 A simple ServiceMind implementation might use the following organisation.
 

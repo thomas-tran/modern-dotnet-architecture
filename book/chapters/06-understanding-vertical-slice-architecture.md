@@ -1,5 +1,49 @@
 # Chapter 6. Understanding Vertical Slice Architecture
 
+Vertical Slice Architecture organises application code around use cases. A **vertical slice** contains the behaviour needed to carry one operation from its entry point to its observable result. For example, SubmitRequest accepts input, checks the caller and data, creates a case and returns its identity. GetRequest reads a permitted view. ApproveRequest records a reviewer’s decision about particular terms.
+
+The word *vertical* refers to crossing the technical responsibilities needed for that operation. A slice can include an endpoint, input validation, application logic, persistence and response mapping. The code may occupy several files. Its organising principle is the operation a caller wants to perform.
+
+## Understand the boundary of a slice
+
+A **feature** is a piece of application behaviour. In this book we use a slice for a specific operation within a feature area, so its promise can be named and tested. “Manage requests” is broad enough to contain several slices. “Approve the displayed revision” is precise enough to describe an input, authority requirement, state change and result.
+
+A slice starts at the application entry boundary and ends with an observable outcome. The caller can receive an answer, a durable identifier or a conflict. Following the failure outcomes is part of understanding the slice. An implementation that explains only its favourable response leaves much of its contract unstated.
+
+The same technical responsibilities recur in several slices. Each operation may have input validation, an access check and a result. That does not require copying a business rule everywhere. Shared policy stays with the business capability that owns it. The slices call that policy when their promises require it.
+
+**Cohesion** describes how closely responsibilities belong together. A slice aims to keep the code for one operation cohesive. **Coupling** describes the dependencies between parts of the application. A shared mutable DTO can couple submission and approval because a field needed by one becomes something the other must interpret. An explicit shared rule can be useful coupling when two operations must make the same decision.
+
+## Compare the two organising directions
+
+A layered view groups all presentation code together, all application coordination together and all persistence code together. A slice view lets a reviewer find the input, behaviour and outcome of SubmitRequest together, then inspect its dependencies. A team can retain distinct technical responsibilities inside a slice.
+
+```mermaid
+flowchart TB
+    subgraph Submit[SubmitRequest slice]
+        S1[Input and caller] --> S2[Creation behaviour]
+        S2 --> S3[Persist case and return identity]
+    end
+    subgraph Read[GetRequest slice]
+        R1[Identity and caller] --> R2[Permitted projection]
+        R2 --> R3[Return visible fields]
+    end
+    subgraph Approve[ApproveRequest slice]
+        A1[Expected revision and reviewer] --> A2[Approval behaviour]
+        A2 --> A3[Conditional write and result]
+    end
+    A2 --> Policy[Shared Requests policy]
+    S2 --> Policy
+```
+
+*Figure 6.1. Three slices have distinct inputs and outcomes. Two behaviours may depend on policy owned by the same capability. The diagram shows logical organisation and execution within each operation.*
+
+Grouping by use case helps when changes tend to affect one operation’s input, rules and result together. It can also expose a rule used in several places. The team must still decide where that rule belongs. Naming folders after features does not automatically preserve the lifecycle or prevent unsafe data access. [Vertical Slice Architecture](https://www.jimmybogard.com/vertical-slice-architecture/)
+
+The remainder of this chapter applies this definition to the difference between checking eligibility and submitting a durable request. Chapter 7 explains how shared business rules can remain independent of the outer frameworks that invoke them.
+
+## Discover two operations in one screen
+
 Maya closes her laptop just after clicking Submit. When she returns, she expects to find her request for a development database. Yesterday the service desk could answer a narrower question. Given a catalogue line and a reviewer, it could say whether seven days fell within policy. A successful answer left nothing for Maya to find tomorrow.
 
 An engineer opens the eligibility handler and considers adding a database insert before it returns. There is already an endpoint, an input containing the ticket and a result the browser understands. It looks like a small change. Now imagine Priya opening three tabs to check three possible durations. Should those three checks create three requests in Maya’s queue? The difference between checking and submitting is a difference in what the application promises. It deserves two operations.
@@ -7,8 +51,6 @@ An engineer opens the eligibility handler and considers adding a database insert
 By the end of this chapter you can trace the running eligibility query, design the first durable submission and decide which code those features should share. You can run the first walkthrough from the companion repository with the .NET 10 SDK and a browser. The submission contract is the design for the next local milestone.
 
 ## Find the unit of change
-
-A **vertical slice** contains the code needed to deliver one application operation, from its entry point to its observable result. Begin with a verb and an outcome a caller can recognise. “Check eligibility” returns advice. “Submit request” creates a case that survives a restart. “Approve request” records a decision about particular terms. “Requests” names the business capability that owns those operations. It is too broad to be a single slice.
 
 Imagine receiving two work items on the same morning. The first asks for a link to the newly created case in the submission response. The second changes the maximum duration for a development database. A response link belongs to submission. A duration limit belongs to the business rule used wherever the application promises to enforce that limit. Putting both in a common request service makes two independent changes look related. Copying the duration rule into every endpoint creates the opposite problem. At the next policy change one route might permit eight days while another refuses them.
 
@@ -38,7 +80,7 @@ flowchart TB
     H --> G[Generated module registration]
 ```
 
-*Figure 6.1. The host wires the running feature. The endpoint constructs the query and sets the caller. The dotted arrow denotes generated dispatch. The handler calls the rule that computes the answer.*
+*Figure 6.2. The host wires the running feature. The endpoint constructs the query and sets the caller. The dotted arrow denotes generated dispatch. The handler calls the rule that computes the answer.*
 
 ## Recognise what a slice does and does not own
 
@@ -93,7 +135,7 @@ sequenceDiagram
     E-->>P: HTTP 200, outside-policy
 ```
 
-*Figure 6.2. A successful invocation can report an ineligible duration. If the caller fails the access check, execution stops before EligibilityHandler.*
+*Figure 6.3. A successful invocation can report an ineligible duration. If the caller fails the access check, execution stops before EligibilityHandler.*
 
 ### Walk the live path
 
@@ -148,7 +190,7 @@ sequenceDiagram
     H-->>M: Same case identity via endpoint
 ```
 
-*Figure 6.3. The proposed submission handler owns case creation. A receipt saved with the case lets Maya recover the original identity if the response disappears.*
+*Figure 6.4. The proposed submission handler owns case creation. A receipt saved with the case lets Maya recover the original identity if the response disappears.*
 
 ### Walk the durable design on paper
 

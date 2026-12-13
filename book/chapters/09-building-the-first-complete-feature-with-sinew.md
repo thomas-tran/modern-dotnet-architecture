@@ -1,5 +1,29 @@
 # Chapter 9. Building the first complete feature with Sinew
 
+Sinew connects typed application operations to their handlers and provides a dispatch pipeline in which the application can apply declared access requirements. To understand the code in this chapter, begin with the responsibilities involved in invoking one operation.
+
+An **application message** is a typed input describing an operation. A **handler** is the component that executes that operation. A **dispatcher** accepts the message, follows the configured pipeline and invokes the appropriate handler. **Registration** makes that relationship available to the running application.
+
+## Define the execution vocabulary
+
+A **query** asks for information. CheckEligibility takes ticket text and returns an advisory Decision. A **command** asks for a change, such as saving a submitted request. In this chapter we build the query path. The next chapter examines a command whose result must survive a restart.
+
+A **pipeline** is the ordered processing around handler execution. Access checks can stop a call before the handler runs. The handler remains responsible for its application behaviour. A **caller context** contains trusted information about the actor invoking the operation, such as caller kind, user identity and tenant.
+
+An **entry adapter** translates an incoming interaction into that application context and message. The HTTP endpoint is one adapter. An agent tool could be another. Each needs an appropriate way to establish identity before dispatching the operation.
+
+A **source generator** produces C# during compilation from declarations in the project. The generated module registration connects the known query and handler to the runtime. The host invokes that registration at startup. A later HTTP request uses the configured dispatcher. Compilation, startup and request execution are three different stages.
+
+## Understand the HTTP boundary
+
+An HTTP request supplies a body and metadata to an endpoint. **Binding** turns that body into the input object. **Serialization** turns the returned object into response bytes. The application must define both the shape it accepts and the meaning of the answer it returns.
+
+For the eligibility query, HTTP 200 means the application returned a business answer. That answer can be eligible, outside-policy or manual-review. HTTP 403 means the caller was denied access to the operation. HTTP 400 identifies the invalid-input paths the endpoint handles. Reading both the status and body tells us which boundary produced the result.
+
+The application already contains these pieces in a small, runnable project. We will assemble their meaning in execution order, inspect the actual source and run the feature through its public endpoint.
+
+## Follow the complete eligibility feature
+
 Maya’s request is now familiar. We have followed its business meaning, compared ways to organise its code and assigned responsibilities to modules. In this chapter we will trace a complete executable feature from an HTTP body to its returned decision.
 
 The operation is CheckEligibility. A simulated manager asks whether a catalogue line meets the duration rule. The feature has a deliberately small scope, which lets us inspect input handling, caller identity, generated dispatch, policy evaluation, business logic and response mapping without first operating a database.

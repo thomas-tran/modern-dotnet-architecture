@@ -1,5 +1,37 @@
 # Chapter 7. Combining vertical slices with Clean Architecture
 
+Clean Architecture organises dependencies so business policy can be expressed independently of delivery and infrastructure details. The domain contains the application’s business concepts and rules. The application’s use cases coordinate those rules. Outer adapters connect the use cases to mechanisms such as HTTP, a database or a resource provider.
+
+The central rule concerns **source dependencies**. Code representing important policy should be understandable without importing the web framework or database driver. A vertical slice provides a way to locate one operation. Clean Architecture provides guidance about the dependencies inside and around that operation.
+
+## Define policy, mechanism and boundary
+
+A **policy** expresses a decision the application must enforce. “A reviewer cannot approve their own request” is a policy. A **mechanism** carries out part of its implementation. Reading a row with Npgsql and returning HTTP 409 are mechanisms. We need both, and we want their relationship to be visible.
+
+A **domain model** expresses business concepts such as a request revision and an approval. It can include state and behaviour. A small rule can also be a plain function over trusted facts. An **application use case** obtains those facts, invokes the rule and arranges the necessary effect.
+
+An **adapter** translates between the application and an external mechanism. An HTTP adapter translates a request body and verified identity into an application operation. A persistence adapter translates a conditional approval attempt into database commands.
+
+A **port** is a contract the application uses at one of those boundaries. In .NET it is commonly expressed as an interface. An approval-store port can promise an atomic attempt to accept a particular pending revision. The database adapter implements that promise.
+
+## Explain dependency inversion
+
+Suppose the use case directly constructs an Npgsql command. Its source code now depends on that driver. If the use case instead refers to an approval-store contract it owns, the adapter can depend on and implement that contract. This arrangement is called **dependency inversion**.
+
+At runtime, the use case still calls an implementation that accesses the database. The source dependency points toward the application contract. The runtime call crosses into the adapter. This distinction explains why an architecture diagram can show an infrastructure arrow pointing inward while the application is executing a database operation.
+
+**Dependency injection** supplies the concrete implementation when objects are constructed. The **composition root** is the part of the host that selects and registers those implementations. Dependency injection is a construction mechanism. The decision about which component owns the contract determines the architectural dependency.
+
+This design makes a business rule easier to test with explicit facts. It also gives the persistence adapter a meaningful guarantee to verify against a real store. An interface only helps if its contract expresses the property the use case needs. [Clean Architecture and dependency direction](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
+
+## Combine the ideas within one operation
+
+For ApproveRequest, keep the operation’s input, handler and result easy to find as a slice. Let its handler use a plain approval rule and a narrow persistence contract. The rule evaluates reviewer and request facts. The adapter preserves the required state at the final write. The HTTP adapter maps the result for the caller.
+
+There is a practical cost. More boundaries mean more types, translation and contracts to understand. A simple permitted read may need only a scoped projection. A concurrent approval has a stronger invariant and deserves a more explicit boundary. The examples below make that choice for two operations within the same module.
+
+## Start with the reviewer’s decision
+
 Priya has two browser tabs open. In one she is the manager responsible for Maya’s request. In the other she is an engineer asking for a database of her own. Both tabs send an authenticated user with the reviewer role. Only one of those users’ actions should create an approval. On top of that, Maya has just shortened her request from seven days to three. Priya can be the right reviewer looking at the wrong terms.
 
 A team could solve this in an HTTP filter, a Sinew pipeline behaviour, a database trigger or a handler. Each can reject a call. Choosing a location determines which facts the code can see, which changes can bypass it and how another developer can test the rule. This chapter follows a single decision all the way from Priya’s click to the write that makes it true.
@@ -7,8 +39,6 @@ A team could solve this in an HTTP filter, a Sinew pipeline behaviour, a databas
 You will draw two different diagrams of the same feature, run a plain C# decision table and walk a race between a reviewer and an editor. The C# exercise is self-contained. The persistent approval path is the proposed design for ServiceMind’s next milestone.
 
 ## Two questions for one feature
-
-A vertical slice helps you find everything that changes when the approval operation changes. Clean Architecture contributes a rule about source dependencies. Business policy can be expressed in terms the business owns. Details of HTTP, database drivers and messaging can depend on that policy. This allows the author of a rule to test it without running those systems. Microsoft’s architecture guide illustrates this distinction by drawing the application core, infrastructure and running application from different perspectives. [Common web application architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
 
 For ServiceMind, group the approval contract, handler and response mapping around the use case. The handler loads the facts needed for that decision. A small function answers whether this reviewer can accept these terms. A persistence adapter applies a conditional transition. The host supplies authenticated identity and wires the pieces together. These responsibilities can start in one project. Splitting every class into a separate assembly on day one would increase build and navigation work without changing what happens when two users click.
 

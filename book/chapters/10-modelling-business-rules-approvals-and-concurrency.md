@@ -1,5 +1,37 @@
 # Chapter 10. Modelling business rules, approvals and concurrency
 
+A **business rule** states a condition the application must enforce. An **invariant** is a condition that must hold across every permitted change to its state. ServiceMind requires that a human approval refer to the current complete terms and an authorised reviewer. Preserving that requirement becomes harder when two users act at the same time.
+
+**Concurrency** means that operations overlap in time. Their reads, decisions and writes can interleave. A reviewer can read a case, an employee can edit it, and the reviewer can then attempt approval using the earlier view.
+
+## Understand state and version
+
+**State** describes the application’s recorded condition, such as pending review or approved. A **state transition** changes that condition through an allowed operation. A **revision** identifies a particular set of reviewable terms. A **guard** is a condition that must still hold when the transition is attempted.
+
+Approval therefore needs more than a check that the requested duration is permitted. It needs an expected revision and a pending-review state at the write. If another operation changed either, the application must decline that transition or follow a separately defined workflow.
+
+A **race condition** occurs when the outcome depends on an interleaving the implementation has not handled correctly. A classic example is reading revision 1, deciding it may be approved, then saving Approved after another connection has replaced the terms with revision 2.
+
+## Define transactions and concurrency control
+
+A **transaction** groups database changes into a unit of work. Atomicity means those changes commit together or roll back together. An approval’s state change and its decision record belong together, so a failure between them must leave neither partially accepted.
+
+A transaction also has an **isolation level** that affects how it interacts with other transactions. Atomicity alone does not ensure a previously read revision is still current. The update needs an appropriate condition, lock or other concurrency mechanism.
+
+**Optimistic concurrency** permits reads without reserving the record for the human reviewer. The later write supplies the version it expects. A conditional update succeeds only if the current record still meets that expectation. A losing operation receives a conflict and can refresh.
+
+**Pessimistic concurrency** reserves or locks relevant data while a short transaction completes. It can be appropriate for a local reviewer-grant row that must remain valid through commit. Holding a database transaction open while a person reads a page would create a much longer reservation with abandonment and contention costs.
+
+A **lost update** happens when one writer overwrites a change without detecting it. A **stale decision** accepts older knowledge as though it described the current terms. ServiceMind’s expected revision and state predicates protect the meaning of approval as well as the number of recorded decisions.
+
+## Distinguish concurrency from a retry
+
+A **retry** repeats an attempt after a failure or uncertain response. **Idempotency** means that repeating the same intended operation has the same business effect as performing it once. An idempotency key identifies that intention within a documented scope.
+
+The expected revision and the retry key serve different purposes. The revision identifies what Priya reviewed. The retry key lets an authorised caller recover the result of a particular completed HTTP operation. A repeat must preserve both meanings. We will first demonstrate the conditional write, then describe the receipt used for response recovery.
+
+## Follow an edit that overtakes a review
+
 At 09:02 Priya opens Maya’s request for a development database. The review page shows seven days. At 09:03 Maya changes the duration to three days. At 09:04 Priya clicks Approve on the page she already has open.
 
 Both durations meet the catalogue limit. Priya is still an authorised manager. Yet accepting the request without checking its revision would record approval of terms she never reviewed.
@@ -46,7 +78,7 @@ For the first reference workflow, material terms are the resource and duration. 
 
 ## State the invariant before writing the handler
 
-An **invariant** is a condition the system must preserve across allowed operations. “Approval requires an authorised human reviewing the current complete terms” is more precise than “the manager role can approve”.
+The approval invariant requires an authorised human reviewing the current complete terms. We can now expand that requirement into the facts the operation needs.
 
 Break it into facts a test can vary.
 
