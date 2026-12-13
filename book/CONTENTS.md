@@ -1,6 +1,6 @@
 # Annotated contents
 
-The [publication plan](PLAN.md) describes how each chapter moves from draft to verified manuscript. All 32 chapters now have a first manuscript draft. A verified companion exercise can exist before a chapter completes editorial review.
+The [publication plan](PLAN.md) describes how each chapter moves from draft to verified manuscript. The 32 working chapters include three expanded exemplars. A verified companion exercise can exist before a chapter completes editorial review.
 
 [Read the introduction](INTRODUCTION.md) for the running example, prerequisites and reading paths.
 
@@ -21,9 +21,9 @@ A form now saves a request. The approval rule must hold when a user changes the 
 
 | Chapter | Explanation and figure | Exercise or evidence |
 | --- | --- | --- |
-| 5. [Submit a request as a vertical slice](chapters/05-submit-request.md) | Trace endpoint, validation, command, handler and view. Diagram the request and its owning module. | Submit valid and invalid tickets and inspect the response. |
+| 5. [Understanding vertical slice architecture](chapters/05-submit-request.md) | Trace the running eligibility query and design a durable submission with a scoped retry receipt. | Run the actor and duration cases, then trace a lost submission response. |
 | 6. [Read across a tenant boundary safely](chapters/06-tenant-safe-reads.md) | Explain projections and why a resource check must use trusted tenant context. Diagram the query filter. | Attempt to read a request from a different tenant. |
-| 7. [Isolate the approval policy](chapters/07-approval-policy.md) | Compare a direct read with a write use case whose rules stay in plain C#. Show compile-time dependencies. | Exercise caller kind, reviewer scope and self-approval. |
+| 7. [Combining vertical slices with Clean Architecture](chapters/07-approval-policy.md) | Compare a direct read with a write use case whose rules stay in plain C#. Show compile-time dependencies. | Run the standalone C# decision table and follow a conditional write that loses a race. |
 | 8. [Approve the revision you reviewed](chapters/08-approval-revisions.md) | Explain optimistic concurrency, stale decisions and cancellation. Use a revision timeline. | Attempt approval on revision 1 after revision 2 is committed. |
 
 ## Part III · Carry the decision across a failure
@@ -33,7 +33,7 @@ Approval has to survive a process restart and trigger work with an independent o
 | Chapter | Explanation and figure | Exercise or evidence |
 | --- | --- | --- |
 | 9. [Ask for work or publish a fact](chapters/09-commands-and-facts.md) | Explain commands, internal events and integration events. Identify owners and consumers on a message map. | Decide who should consume `RequestApproved` and who should receive `FulfilRequest`. |
-| 10. [Approve while the broker is down](chapters/10-approve-during-broker-outage.md) | Explain the dual-write failure, transaction ownership and the relay. Draw the commit and delayed send. | Approve during a RabbitMQ outage and recover without repeating approval. |
+| 10. [From a business decision to reliable event-driven processing](chapters/10-approve-during-broker-outage.md) | Explain the dual-write failure, transaction ownership and the relay. Draw the commit and delayed send. | Run the SQLite rollback and inbox experiment. Rehearse the proposed two-subscriber RabbitMQ recovery drill. |
 | 11. [Receive the same message twice](chapters/11-duplicate-deliveries.md) | Distinguish client receipts, the consumer inbox and provider operation IDs. Show where each identifier is checked. | Replay one message and prove one local job commits. |
 | 12. [Recover a late provider reply](chapters/12-late-provider-reply.md) | Compare a guarded state transition with a persisted saga. Diagram cancellation, late success and targeted cleanup. | Cancel while provisioning and verify the delayed reply cannot activate access. |
 
@@ -85,4 +85,4 @@ The final part compares runtime and workflow choices using distinct experiments.
 | 31. [Inject failure under load](chapters/31-failure-injection-under-load.md) | Explain recovery objectives and why averages hide backlogs. Draw the interruption and drain timeline. | Interrupt delivery, restore it and report time to drain and stranded operations. |
 | 32. [Turn results into a capacity decision](chapters/32-capacity-decision.md) | Explain throughput limits, uncertainty and what changes when model or cloud configuration changes. | Write a decision record citing data, assumptions and a review trigger. |
 
-All chapters are at **Draft**. The Windows x64 eligibility executable checks already support chapters 2 and 26. End-to-end ServiceMind and cloud evidence are future milestones.
+All chapters are at **Draft**. Chapters 5, 7 and 10 are expanded editorial exemplars. The proposed eight-part edition is mapped in the publication plan. The Windows x64 eligibility executable checks already support chapters 2 and 26. End-to-end ServiceMind and cloud evidence are future milestones.

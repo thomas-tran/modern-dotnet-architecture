@@ -1,62 +1,177 @@
-# Chapter 7. Isolate the approval policy
+# Chapter 7. Combining vertical slices with Clean Architecture
 
-**Manuscript draft · Proposed design and exercise**
+Priya has two browser tabs open. In one she is the manager responsible for Maya’s request. In the other she is an engineer asking for a database of her own. Both tabs send an authenticated user with the reviewer role. Only one of those users’ actions should create an approval. On top of that, Maya has just shortened her request from seven days to three. Priya can be the right reviewer looking at the wrong terms.
 
-Priya belongs to the Inventory tenant and can review its requests. She also needs her own database. If her application role says “reviewer”, can she approve herself? This policy should be visible in one place and testable without launching a web server.
+A team could solve this in an HTTP filter, a Sinew pipeline behaviour, a database trigger or a handler. Each can reject a call. Choosing a location determines which facts the code can see, which changes can bypass it and how another developer can test the rule. This chapter follows a single decision all the way from Priya’s click to the write that makes it true.
 
-## The design
+You will draw two different diagrams of the same feature, run a plain C# decision table and walk a race between a reviewer and an editor. The C# exercise is self-contained. The persistent approval path is the proposed design for ServiceMind’s next milestone.
 
-Authorization begins with the caller kind and named policy at the dispatch boundary. That answers whether the caller may enter this operation. The request owner then evaluates the resource and business constraints. Is the caller the requester? Is the reviewer assigned to this team? Is the state pending? These facts depend on the resource and must remain true at the point of decision.
+## Two questions for one feature
 
-A plain rule can accept a small facts object and return a reasoned verdict. The persistence adapter loads facts from the right tenant and writes with a concurrency condition. The use case has an inward dependency toward policy. The outer adapters supply authentication and storage. A simple incoming read can still use a direct projection.
+A vertical slice helps you find everything that changes when the approval operation changes. Clean Architecture contributes a rule about source dependencies. Business policy can be expressed in terms the business owns. Details of HTTP, database drivers and messaging can depend on that policy. This allows the author of a rule to test it without running those systems. Microsoft’s architecture guide illustrates this distinction by drawing the application core, infrastructure and running application from different perspectives. [Common web application architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
 
-## Follow the request
+For ServiceMind, group the approval contract, handler and response mapping around the use case. The handler loads the facts needed for that decision. A small function answers whether this reviewer can accept these terms. A persistence adapter applies a conditional transition. The host supplies authenticated identity and wires the pieces together. These responsibilities can start in one project. Splitting every class into a separate assembly on day one would increase build and navigation work without changing what happens when two users click.
+
+```mermaid
+flowchart TB
+    Host[Host composition] --> Web[HTTP adapter]
+    Host --> Db[PostgreSQL adapter]
+    Web --> Use[ApproveRequest use case]
+    Use --> Policy[Approval policy and facts]
+    Use --> Port[Approval store contract]
+    Db --> Port
+    Db --> Driver[Npgsql]
+```
+
+*Figure 7.1. Arrows denote compile-time dependencies in the proposed design. The use case owns the store contract. The database adapter refers to that contract and supplies its implementation at runtime.*
+
+Follow the bottom two arrows carefully. At runtime the handler calls into the adapter. In source code the handler refers only to an operation such as “try to commit this authorised revision”. The adapter must implement that operation with the concurrency semantics promised by its contract. If the port simply exposes a collection of records and a generic Save method, the use case has gained an interface while losing a way to express the property it actually needs.
+
+A read feature can reasonably make a different choice. The review queue may execute a tenant-filtered projection in a query handler and return three display fields. Wrapping that query in the approval store contract would require the contract to change whenever the UI adds a column. Sharing the database does not require sharing that interface. Keep the projection scoped to an authorised view and give it a database integration test of its own.
+
+## Decide which layer has the evidence
+
+| Decision | Trusted evidence available | Owner |
+| --- | --- | --- |
+| Is the incoming user or agent authentic? | Verified session or service credentials | Entry adapter |
+| May this kind of caller enter approval? | Caller kind and declared route policy | Sinew dispatch and application access evaluator |
+| May Priya approve this request? | Tenant, requester, assignment, reviewer identity and business state | Requests use case and approval policy |
+| Are these still the terms she reviewed? | Expected revision and current committed row | Requests persistence boundary |
+| Did the decision create an obligation? | Decision record and staged work committed together | Requests transaction, expanded in Chapter 10 |
+
+An access declaration on the operation gives every caller through Sinew the same first check. An agent acting for a manager remains an agent. The running lab already demonstrates this distinction. Its synthetic named policy checks a lab user ID. Extending that evaluator with every rule about catalogue revisions, request ownership and fulfilment would force unrelated dispatch paths to acquire database and domain dependencies. Give the entry policy enough information to decide entry. Give the use case the resource it must protect. [Existing caller adapter and access evaluator](../../src/ServiceMind.Eligibility/LabCaller.cs)
+
+If a manager may approve only their assigned team’s requests, a single Boolean called “is manager” cannot express the rule. The server must derive the relationship between Priya and this particular request from trusted records. A browser can tell the server which revision it displayed. A browser assertion that Priya belongs to the right team cannot establish that relationship.
+
+## Run the decision table in plain C#
+
+Save the following complete teaching example as `ApprovalLesson.cs` in an empty directory outside another project. With .NET 10 run `dotnet run --file ApprovalLesson.cs`. The example begins after authentication. The two tenant values are independently obtained for the caller and the stored resource. The assignment flag represents the outcome of a trusted lookup. The integer revisions and short names keep the cases readable.
+
+```csharp
+var pending = new Review("Inventory", "Maya", 2, true);
+var priya = new Reviewer("Inventory", "Priya", true, true);
+
+var cases = new[]
+{
+    ("current terms", priya, pending, 2, Verdict.Allow),
+    ("manager as requester", priya, pending with { Owner = "Priya" }, 2, Verdict.Hidden),
+    ("different tenant", priya with { Tenant = "Finance" }, pending, 2, Verdict.Hidden),
+    ("unassigned manager", priya with { Assigned = false }, pending, 2, Verdict.Hidden),
+    ("agent acting for Priya", priya with { Human = false }, pending, 2, Verdict.Hidden),
+    ("old browser tab", priya, pending, 1, Verdict.Refresh),
+    ("decision already made", priya, pending with { Pending = false }, 2, Verdict.Refresh)
+};
+
+foreach (var (description, reviewer, request, seen, expected) in cases)
+{
+    var actual = Approval.Decide(reviewer, request, seen);
+    Console.WriteLine($"{description} -> {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException(description);
+}
+
+record Review(string Tenant, string Owner, int Revision, bool Pending);
+record Reviewer(string Tenant, string Id, bool Human, bool Assigned);
+enum Verdict { Allow, Hidden, Refresh }
+
+static class Approval
+{
+    public static Verdict Decide(Reviewer reviewer, Review request, int seen)
+    {
+        if (!reviewer.Human || reviewer.Tenant != request.Tenant ||
+            reviewer.Id == request.Owner || !reviewer.Assigned)
+            return Verdict.Hidden;
+
+        if (!request.Pending || request.Revision != seen)
+            return Verdict.Refresh;
+
+        return Verdict.Allow;
+    }
+}
+```
+
+### Walk a decision through the function
+
+1. **Read the control case.** Maya owns revision 2 in Inventory. Priya is a human reviewer assigned to that resource. The first case prints `current terms -> Allow`. That result means the proposed transition may be attempted with the facts supplied.
+2. **Change the relationship.** The second case changes only the owner. Priya still holds her role and assignment. The conflict of interest comes from comparing two identities, so authenticating Priya again would give the same outcome.
+3. **Change the tenant.** The third case produces `Hidden`. A deployed handler should already have scoped its lookup to the authenticated tenant. Checking this property in the rule makes an improperly assembled set of facts visible to a unit test. The function sees synthetic values in this exercise.
+4. **Examine the order of checks.** Set the different-tenant case’s expected revision to 1 while keeping its expected verdict. It should still pass. Returning “refresh to revision 2” to a caller who cannot review this resource discloses its existence and current state.
+5. **Move time forward.** The stale tab and the closed request return `Refresh`. Only after access succeeds can the use case explain this conflict. The external HTTP contract can give an authorised reviewer a 409 and an invitation to reopen the case.
+6. **Find the boundary of the experiment.** Run it twice. Both runs allow the control case because no state is stored. This table tests decision logic. A test that expects only one of two real approvals to succeed must exercise the database.
+
+A production route might reject an agent with HTTP 403 earlier, at dispatch. The plain rule uses a single hidden verdict for callers outside its review scope. A team may choose a more informative response for a signed-in requester looking at their own case. In that version, separate the right to read the case from the right to decide it and test both response bodies. The table deliberately withholds detailed conflict information until the caller has review access.
+
+## Make the decision hold at commit
+
+At 09:02 Priya obtains revision 1. At 09:03 Maya edits the duration to three days. Requests saves revision 2. Priya clicks Approve at 09:04. Even if both durations fall inside the seven-day catalogue limit, accepting revision 2 would record a decision about terms Priya never reviewed. The browser sends the expected revision as part of the command.
 
 ```mermaid
 sequenceDiagram
-    participant A as Manager
-    participant B as Sinew pipeline
-    participant C as ApproveRequest slice
-    participant D as Approval policy
-    participant E as Owned store
-    A->>B: Request approval for R42
-    B->>B: Check caller kind and route policy
-    B->>C: Invoke handler with verified caller
-    C->>E: Load scoped resource and revision
-    E-->>C: Request and owner facts
-    C->>D: Evaluate reviewer and business state
-    D-->>C: Verdict and reason
-    C->>E: Commit guarded transition when allowed
+    participant P as Priya
+    participant H as Approval handler
+    participant R as Approval policy
+    participant D as Requests database
+    participant M as Maya
+    P->>H: Approve R42 as displayed at revision 1
+    H->>D: Load authorised review facts
+    D-->>H: Pending revision 1
+    H->>R: Evaluate reviewer and terms
+    R-->>H: Allow conditional attempt
+    M->>D: Edit through Requests and commit revision 2
+    H->>D: Change pending revision 1 to approved
+    D-->>H: Zero rows changed
+    H->>D: Roll back and recheck visibility
+    H-->>P: Visible conflict, reopen current terms
 ```
 
-*Figure 7.1. The outer pipeline handles route access, the use case evaluates resource facts and the store protects the transition.*
+*Figure 7.2. The edit lands after the handler has already evaluated a valid decision. The final database condition protects the revision across that gap. Maya’s arrow abbreviates the separate edit slice.*
 
-## Walk through the steps
+Consider this proposed PostgreSQL statement. Parameter names use the application’s database command syntax. The example isolates the state transition. It assumes the earlier tenant-scoped lookup and reviewer checks and executes in the transaction that also records the decision.
 
-1. **Define route access.** Allow an authorised human reviewer to reach approval. An agent acting for that reviewer retains its agent caller kind. Keep the rule visible for route manifest review.
+```sql
+UPDATE requests.cases
+SET state = 'approved'
+WHERE tenant_id = @tenant
+  AND request_id = @request
+  AND state = 'pending-review'
+  AND review_revision = @expected
+RETURNING review_revision;
+```
 
-2. **Load trusted facts.** Read tenant, owner, revision and review scope from application state and verified identity. An input field asserting membership is still just a claim from outside the boundary.
+The returned row is the evidence that this transaction won. Insert the immutable decision with that revision, the authenticated reviewer ID and the decision time. Commit both changes together. A failure to insert the decision must roll back the state change. A unique constraint on the tenant, request and approved revision adds a second line of protection against duplicate decisions in this first design.
 
-3. **Decide in plain C#.** Use explicit inputs to check conflicts such as self-approval. Return a decision reason the use case can map to the public contract. Unit tests can supply edge cases without infrastructure.
+Zero rows has several possible meanings. The case may be hidden, cancelled, approved or edited. A public response that always includes the latest revision would turn this update into an information leak. Re-evaluate visibility through the public read policy before reporting a conflict. If the resource is hidden, give the same response used for a missing resource. Correlate the internal decision reason with a request ID so operators can diagnose the issue without returning private facts to the caller.
 
-4. **Write conditionally.** Check the relevant revision and state at the write. Define how changing reviewer entitlements affects the decision window. Keep access checks and invariant checks distinct so a later caller cannot skip either by interpreting a result incorrectly.
+### What if Priya’s assignment changes during approval?
 
-5. **Review the change.** Try widening the route declaration to include agents. Compare a route manifest against its accepted baseline where the tool is wired. A matching declaration cannot prove the behaviour of an arbitrary policy implementation, so keep policy tests.
+Revision checks protect changes to the request. They do not automatically protect a related assignment row. Choose an explicit time at which eligibility to approve takes effect. For this reference design, Requests requires a valid local reviewer assignment through commit. One implementation can read and lock the assignment row within the approval transaction. Revocation must update or delete that same row and contend for the lock. Adopt one lock order across commands, keep the transaction short and test competing changes on separate connections.
+Consider the two allowed histories. If revocation commits first, approval sees an inactive assignment and declines. If approval acquires the assignment lock first and commits, the audit trail shows a decision that preceded revocation. The application can still block subsequent fulfilment if its execution policy requires another current check. An organisation with an external directory cannot hold a local database lock on that directory. It must define the freshness it accepts for a local grant or use an authority that can make a stronger decision. A synchronous role lookup alone leaves a window before the database commit.
 
-### Agree the rule before designing the handler
+The same reasoning applies to Daniel’s external training evidence. The verifier can attest that the presentation satisfied the configured checks at a given time. Requests records which evidence supported the review. Fulfilment may again need current evidence before acting. Keep the raw credential, its signature verification and a model’s natural-language explanation outside the approval function. Give that function the trusted eligibility facts its use case requires. Later chapters add challenge binding and expiry to the contractor path.
 
-Consider a current manager with the right tenant and a different requester. The operation is still pending. The decision can proceed to a conditional write if the manager's responsibility covers that resource. Change one fact at a time. The caller acts for a different team, owns the request, loses permission or supplies a stale revision. Each change should have an expected rejection reason and no approval record. The test explains the rule more reliably than a generic “authorised reviewer” fixture.
+## Choose a persistence boundary that can be tested
 
-## Exercise and expected evidence
+Three plausible implementations fit this feature. An endpoint can issue the conditional SQL directly and return the result. For a small service with one entry point and few rules, this can be readable and economical. Its drawback here is that a second entry adapter must find a safe way to reuse the authority and decision logic without importing HTTP types.
 
-Write cases for manager approving a colleague, manager approving their own request, employee approving a colleague, another tenant's manager and an agent acting for the same authorised reviewer. Assert that all denials leave the persisted decision history intact. The existing eligibility lab covers a narrower caller-kind and policy example.
+A conventional repository can load a case and save changes through a unit of work. That can also work if it explicitly enforces concurrency, requires the expected revision and handles a failed save. A test double that always accepts Save will conceal the race in Figure 7.2. The important question for the repository designer is what a caller can observe when a write loses.
 
-## Trade-offs and limits
+For ServiceMind use a feature-owned persistence operation with a narrow promise. Given an authenticated reviewer, case, expected revision and required local grant, attempt the transition and decision record atomically. Return either a committed decision identity or a typed failure the handler can map. The adapter owns transaction mechanics, and the application owns the meaning of “approved”. Automated tests should exercise the adapter against its actual database. The plain decision table stays fast enough to run on every edit.
 
-A general-purpose policy engine would add configuration, interpretation and deployment effort. The first slice can express a few readable, testable decisions directly. Consider a shared engine later when independently maintained policies and governance justify the cost.
+| Test scope | Given and when | Observable result |
+| --- | --- | --- |
+| Plain policy | Human reviewer tries to approve their own request | No permission to attempt a transition |
+| Dispatch | Agent acts for an authorised reviewer | Denial before the handler loads the case |
+| Transaction | Two connections approve pending revision 2 | Exactly one committed decision for revision 2 |
+| Rollback | Decision insert fails after state update | Case stays pending and decision count stays zero |
+| Revocation | Revoker holds the local grant lock before approval | After revocation commits, approval is refused |
+| HTTP contract | Unauthorised caller supplies an old revision | Hidden resource response reveals no current revision |
 
-## Carry the decision forward
+### Transfer the decision to procurement
 
-Chapter 8 examines the race between what the manager saw and what the request contains at commit time.
+A procurement application lets a manager approve a supplier quote. The price changes while the review page is open, and the manager belongs to two departments. Which parts of this design transfer? The quote owner supplies an immutable revision of the price and currency. The server derives the buyer’s department and the manager’s approval scope. The final write checks the expected revision. A PDF showing the old price can help the manager understand the conflict, but it cannot authorise paying the new price.
+
+Which part requires fresh business analysis? A company might allow an earlier approval to stand after a price reduction. That changes the invariant. It might require a ceiling amount, a currency and rules about quantities and substitutions. Reusing ServiceMind’s simple equality comparison would encode a procurement policy nobody chose. The reusable architectural insight is the separation of displayed terms, authority and committed decision. The decision function itself belongs to its business domain.
+
+Before closing the feature, ask Priya what the confirmation should say. “You approved Maya’s three-day request” is supported by the committed record. “Maya’s database is ready” needs a different owner to report a different fact. Chapter 8 follows the revision history. Chapter 10 follows the work the application now owes.
 
 [Previous chapter](06-tenant-safe-reads.md) · [Book contents](../CONTENTS.md) · [Next chapter](08-approval-revisions.md)

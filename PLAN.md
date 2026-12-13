@@ -4,6 +4,14 @@
 
 ServiceMind is the companion application for this independent guide. It follows an employee asking for a seven-day development database. A small model can suggest the right service. Only an authorised person can approve it. Readers should be able to trace that distinction from the browser to a test.
 
+## Publication proposal
+
+A senior .NET developer should finish this book able to take a second business process, draw its write boundaries, choose a slice for each decision and prove what happens when delivery fails. A solution architect should be able to use the same figures in a design review. The editorial benchmark is the connection between explanation, architecture views and inspectable code in [Microsoft’s architecture book](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/) and its [eShopOnWeb companion](https://github.com/NimblePros/eShopOnWeb#ebook).
+
+Follow Maya from a single development database to a proposed onboarding plan containing repository access, a workspace, collaboration tools and training. Priya approves a specific revision. Fulfilment reconciles each operation with its provider. The assistant can interpret a ticket and read a permitted status. Daniel, an external contractor, adds one new question to the same workflow. Can an external issuer establish current training while keeping his score private?
+
+Vertical slices organise changes inside a module. Event contracts carry committed decisions to other owners. AI contributes candidate terms under the same revision and access rules as a human submission. Sinew supplies observable dispatch and messaging behaviour. The application supplies the business policy. Core SD-JWT supplies a way to present selected evidence when a first-party lookup is insufficient. Each technology earns its place through a reader experiment.
+
 ## Audience and approach
 
 - .NET developers build one feature at a time and inspect failure cases.
@@ -20,9 +28,12 @@ flowchart LR
   A[Employee ticket] --> B[Suggested service and duration]
   B --> C[Eligibility policy]
   C --> D[Manager reviews revision]
-  D --> E[(Decision and outbox)]
+  D --> E[(Decision and two outbox records)]
   E --> F[Relay]
-  F --> G[Worker]
+  F -->|FulfilRequest| G[Fulfilment worker]
+  F -->|RequestApproved| X[Approval event exchange]
+  X --> N[Notifications queue]
+  X --> T[Activity timeline queue]
   G --> H[Simulated database]
 ```
 

@@ -21,10 +21,31 @@ The book teaches developers to decide where a business rule belongs, which write
 ## Book structure
 
 - **Front matter.** Title page, edition, scope and disclaimers, audience and prerequisites, how to read the diagrams, and how to use the companion repository.
-- **Seven parts.** Each opens with a user-visible problem, explains the previous design assumption that changed, and ends with a verified milestone and review questions.
+- **Eight planned parts.** Each opens with a user-visible problem, explains the previous design assumption that changed, and ends with a verified milestone and review questions.
 - **Back matter.** Glossary, bibliography, decision index, version matrix, local setup and cleanup, troubleshooting, and the benchmark reproduction guide.
 
 The [annotated contents](CONTENTS.md) define each chapter's teaching question, diagram and exercise. The [delivery roadmap](../ROADMAP.md) records implementation status. Target roughly 2,500–4,500 words for a substantial concept chapter and 1,500–2,500 for a short lab. Adjust length to the decisions and code the reader needs to understand.
+
+## Edition structure and migration
+
+| Proposed part | Editorial sequence | Material in the present manuscript |
+| --- | --- | --- |
+| I · Foundations | The ticket, architectural forces, local ServiceMind tour, greenfield design choices | Introduction and chapters 1–4 |
+| II · Business capabilities | Layered organisation, vertical slices, Clean Architecture, modular boundaries, a Sinew feature, concurrent approval | Chapters 3–8. Develop the first two exemplary chapters here. |
+| III · Events | Commands and facts, versioned contracts, asynchronous communication, transactional outbox, inbox, eventual consistency, compensation | Chapters 9–12, 23 and 29. Develop the third exemplary chapter here. |
+| IV · Intelligent applications | Where inference belongs, small local models, structured output, permitted retrieval, event-driven onboarding, governed agent tools | Chapters 13–16, 28 and 30 |
+| V · Digital trust | Authority boundaries, selective disclosure, contractor verification, evidence expiry in flight | Chapters 6, 7 and 17–20 |
+| VI · Operating the application | Local containers, Azure mapping, infrastructure as code, diagnosis and recovery, production qualification | Chapters 2 and 21–24 |
+| VII · Performance | Cost of dispatch, Native AOT, measuring completion, scaling consumers and inference | Chapters 25–32. Move harness instructions and raw data to appendices. |
+| VIII · Applying the design | Evolving the monolith, extraction criteria, a second domain, lessons from the two onboarding journeys | New synthesis using the earlier experiments. Transfer exercise follows a purchase approval through delivery. |
+
+The present 32 chapter paths remain the working references. The table describes the proposed edition and allows consolidation after reader trials. Plan for roughly 90,000–120,000 words, with room for short labs. Expand a chapter when a reader needs another example, decision or failure trace. Keep manuscript identifiers stable until cross-references and edition navigation can move together.
+
+## Editorial method
+
+Let a user-visible consequence introduce each decision. First show the simplest credible design and the observation that exposes its limit. Follow the change through a named owner, a transaction or trust boundary, a source excerpt and a test. Include a sequence diagram for each chapter and add the structural, state, topology or deployment view that answers its design question. Give figures numbers, captions and prose equivalents. A reader should be able to follow the figures on a monochrome printed page.
+
+Use short “Inside Sinew” sections where generated dispatch, access declarations or store integration change the implementation. Document alternatives and reconsideration conditions in a decision index. Close each major part with a transfer exercise, worked answer and a companion snapshot. Plan a searchable web edition, print PDF, EPUB, errata and a version matrix. Obtain independent review for messaging, identity and AI chapters before marking the edition publication ready.
 
 ## Manuscript before implementation
 
@@ -59,12 +80,10 @@ Report whether a result came from a unit test, a live executable, a local contai
 
 Publish the manuscript source alongside the reference application. Prepare a linked web edition and a print-ready PDF from one manuscript after editorial review. Use synthetic tickets and credentials, label preview components explicitly, and distinguish an educational cloud sandbox from a validated production design. Azure is the first cloud track. AWS and Google Cloud remain future exercises. Confirm manuscript licensing and attribution before distribution. The code repository carries its existing [Apache 2.0 licence](../LICENSE). Product names and references do not imply vendor endorsement.
 
-## Manuscript status
+## Manuscript status and next editorial handoff
 
-The introduction and all 32 chapters are available as first drafts. The existing lab supports chapters 1, 2 and 26. Proposed exercises in the remaining chapters define implementation and verification work. Technical and publication review are still pending.
+All 32 working chapters have drafts. Chapters 5, 7 and 10 are the first substantial editorial revisions. Read them in order for a worked sequence covering feature ownership, the approval rule and its asynchronous consequences. The local eligibility executable supports the first experiment. The SQL exercises model selected transaction boundaries. The full ServiceMind storage and broker integration is a subsequent milestone.
 
-## First manuscript delivery
-
-1. Use the [eligibility lab](../guide/01-onboarding-eligibility.md) as the verified exercise for chapter 2. The first draft connects the running story to the implemented scope.
-2. Review the [chapter 8 draft](chapters/08-approval-revisions.md) before implementing the request lifecycle. Its revision and race tests define the acceptance criteria.
-3. Review the [chapter 10 draft](chapters/10-approve-during-broker-outage.md) before adding the relay. The test is approval during a broker outage followed by recovery without another approval.
+1. [Understanding vertical slice architecture](chapters/05-submit-request.md)
+2. [Combining vertical slices with Clean Architecture](chapters/07-approval-policy.md)
+3. [From a business decision to reliable event-driven processing](chapters/10-approve-during-broker-outage.md)

@@ -8,6 +8,7 @@ Follow a seven-day development database request through ServiceMind, the referen
 
 - [Read the introduction](book/INTRODUCTION.md) and [Chapter 1](book/chapters/01-the-ticket-that-claimed-approval.md)
 
+- Read the three exemplary chapters on [vertical slices](book/chapters/05-submit-request.md), [Clean Architecture and approval](book/chapters/07-approval-policy.md) and [reliable event-driven processing](book/chapters/10-approve-during-broker-outage.md).
 - [Run the onboarding eligibility lab](guide/01-onboarding-eligibility.md)
 - [Read the publication plan](book/PLAN.md) and [annotated contents](book/CONTENTS.md)
 - [Read the architecture plan](PLAN.md)
