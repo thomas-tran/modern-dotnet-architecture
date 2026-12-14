@@ -1,6 +1,6 @@
 # Chapter 3. Introducing ServiceMind, our reference application
 
-Enter the same seven-day request twice in the ServiceMind exercise, first as an employee and then as a manager. The first attempt is refused. The second tells you that seven days fits the company rule. Try again as the manager, this time asking for eight days. The application answers the question and tells you that the requested duration exceeds the limit.
+Use the lab's exact catalogue line `Development database for 7 days`, a narrow extract from Maya's larger request. Submit it first as an employee and then as a manager. The first attempt is refused. The second tells you that seven days fits the company rule. Try again as the manager, this time asking for eight days. The application answers the question and tells you that the requested duration exceeds the limit.
 
 These three results expose two decisions that are easy to confuse in a larger workflow. One decides who may ask. The other determines whether the terms meet a rule. By the end of the exercise, you can trace which part of the application makes each decision.
 
@@ -14,7 +14,7 @@ A **project** groups source files and build settings. In this repository, Servic
 
 **ASP.NET Core** is the web framework used by this application. Its host starts a server and routes incoming requests to application code. A **process** is the running instance of that application. A **browser** acts as a client that sends requests and displays results. [ASP.NET Core server](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/?view=aspnetcore-10.0)
 
-**HTTP** is the protocol used for the browser/server exchange. A request has an address, a method and, for this operation, a body containing data. A response has a status code and a body. An **endpoint** is the application route that accepts the request. This lab uses POST /lab/eligibility to ask its question.
+**HTTP** is the protocol used for the browser/server exchange. A request has an address, a method and, for this operation, a body containing data. A response has a status code and a body. An **endpoint** is the application route that accepts the request. This lab uses POST /lab/eligibility to ask its question. An **application programming interface**, or **API**, is the contract another program uses to call the application. This endpoint is one part of that API.
 
 ## Understand the operation before calling it
 
@@ -51,9 +51,13 @@ sequenceDiagram
 
 *Figure 3.1. The browser contract distinguishes access, input and business answers. Chapter 9 locates those decisions inside the implementation.*
 
+The frame labelled **alt** groups alternative outcomes. Each **else** section is another possible branch; one request follows only its matching branch. The diagram does not mean the browser receives all three responses.
+
 ## Run the first experiment
 
 Follow the prerequisites above. The address 127.0.0.1 is loopback, meaning this computer. The port number 5080 selects the listening application. Keep the terminal running while using the form. Chapter 34 introduces the separate native-compilation exercise and its compiler prerequisites. [Lab setup and verification](../../guide/01-onboarding-eligibility.md)
+
+If port 5080 is already occupied, start the same host with `dotnet run --project src/ServiceMind.Eligibility -- --urls http://127.0.0.1:5081`. Use that address for the browser and subsequent HTTP commands. A connection failure before the host starts is not a caller-policy denial.
 
 1. **Start the lab.** From the repository root with the .NET 10 SDK, run `dotnet run --project src/ServiceMind.Eligibility`. Open <http://127.0.0.1:5080>. You should see the actor selector and a prefilled seven-day request.
 

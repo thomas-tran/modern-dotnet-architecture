@@ -18,6 +18,8 @@ An **adapter** connects the operation to an outer mechanism. A **port** is the a
 
 These are useful divisions when they protect a real promise. A pure duration calculation does not need a repository solely to resemble a more complicated approval operation.
 
+The PostgreSQL adapter below uses **Npgsql**, the .NET database driver that sends commands to PostgreSQL. It is an outer implementation detail, not an approval rule.
+
 ## Own the contract that the operation needs
 
 Suppose the approval handler directly constructs database-driver commands. Its source now depends on that driver. With **dependency inversion**, the application instead owns a contract such as “attempt approval of this current pending revision”. The database adapter implements it.
@@ -62,6 +64,8 @@ The local policy below begins after identity and resource facts have been establ
 ## Run the approval policy without infrastructure
 
 Save the complete listing as ApprovalLesson.cs outside another project. With .NET 10, run `dotnet run --file ApprovalLesson.cs`.
+
+The three local verdicts have distinct meanings. Allow permits a guarded write attempt. Hidden withholds review details through this operation. Refresh tells an authorised reviewer to reopen the terms. They are application results, not HTTP status codes; the adapter maps them to the chosen public contract.
 
 The caller and case tenant values come from separate trusted sources. Assignment represents a trusted relationship lookup. Short names and integer revisions keep the decision table readable.
 

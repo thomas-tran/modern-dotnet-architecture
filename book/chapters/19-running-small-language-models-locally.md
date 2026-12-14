@@ -55,9 +55,10 @@ The following optional live exercise uses PowerShell and an installed Ollama run
 
 A **JSON schema** describes permitted fields, types and required values in a JSON object. The generate endpoint accepts that schema in `format`. Setting `stream` to false requests a complete response for this exercise. The generated text is returned in `response`. [Generate API](https://docs.ollama.com/api/generate)
 
-Run in a new exercise directory. The command writes `candidate.json` there so the received text can be inspected before validation.
+Run from the companion repository root. The command creates `artifacts/reader-labs/ai` and writes candidate.json there so the received text can be inspected before validation. All following lesson-project commands also run from the repository root.
 
 ```powershell
+New-Item -ItemType Directory -Force artifacts/reader-labs/ai | Out-Null
 $model = Read-Host 'Installed model name for this experiment'
 $ticket = 'Development database until sprint end'
 $schema = @{
@@ -81,8 +82,8 @@ $reply = Invoke-RestMethod -Method Post `
     -Uri 'http://127.0.0.1:11434/api/generate' `
     -ContentType 'application/json' -Body $body -TimeoutSec 60
 if (-not $reply.done) { throw 'Incomplete runner response.' }
-$reply.response | Set-Content -LiteralPath candidate.json -Encoding utf8
-Get-Content -LiteralPath candidate.json
+$reply.response | Set-Content -LiteralPath artifacts/reader-labs/ai/candidate.json -Encoding utf8
+Get-Content -LiteralPath artifacts/reader-labs/ai/candidate.json
 ```
 
 The schema requires the three fields agreed in Chapter 18. The nullable duration expresses a genuine unknown. A schema-shaped response can still assert an invented value. Structured output constrains representation and still needs application validation. [Structured-output guidance](https://docs.ollama.com/capabilities/structured-outputs)
@@ -91,7 +92,7 @@ The sixty-second timeout is a bounded test setting, not a service objective or m
 
 ### Continue without inference
 
-If no runner is available, save this authored fixture as `candidate.json`. It is an example of the expected clarification case and is not an observed model output.
+If no runner is available, save this authored fixture as `artifacts/reader-labs/ai/candidate.json` from the repository root. Create its parent directory first if you skipped the live exercise. It is an example of the expected clarification case and is not an observed model output.
 
 ```json
 {"serviceCode":"database.dev","durationDays":null,"evidence":"until sprint end"}

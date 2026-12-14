@@ -58,105 +58,141 @@ That distinction lets the product remain local and understandable. An employee c
 
 ## Run a bounded agent-and-progress lesson
 
-Save the listing as `plan_lesson.py` and run `python plan_lesson.py` with Python 3. It uses recorded tool choices to stand in for model output. No live model, provider, persistent workflow or Sinew adapter is exercised.
+Read `src/ServiceMind.Lessons/PlanLesson.cs` and run it from the companion repository root.
 
-The fixture begins after approval. The dictionary records the original operation for each required task. O7 is reused from R42. Outcome versions are assigned by the corresponding task owner, not by arrival order.
-
-```python
-required = {
-    "database": "O7",
-    "repository": "P12-repository",
-    "tools": "P12-tools",
-    "workspace": "P12-workspace",
-    "training": "P12-training",
-}
-outcomes = {}
-
-def record(plan, revision, task, operation, sequence, state):
-    if (plan, revision) != ("P12", 2):
-        return "stale-plan"
-    if task not in required or required[task] != operation:
-        raise ValueError("result does not belong to an accepted task")
-    if state not in {"ready", "blocked", "uncertain"}:
-        raise ValueError("unknown task state")
-    if type(sequence) is not int or sequence < 1:
-        raise ValueError("invalid outcome version")
-    previous = outcomes.get(task)
-    if previous and sequence <= previous[0]:
-        if sequence == previous[0] and state != previous[1]:
-            raise ValueError("same outcome version has different state")
-        return "old-or-duplicate"
-    outcomes[task] = (sequence, state)
-    return "recorded"
-
-def status():
-    states = {key: value[1] for key, value in outcomes.items()}
-    if any(value == "blocked" for value in states.values()):
-        return "needs-intervention"
-    if any(value == "uncertain" for value in states.values()):
-        return "reconciling"
-    if set(states) == set(required) and all(v == "ready" for v in states.values()):
-        return "complete"
-    return "pending"
-
-def read_status(arguments):
-    if arguments != {"planId": "P12"}:
-        raise PermissionError("resource outside this fixture")
-    return {"planId": "P12", "status": status(),
-            "tasks": {key: value[1] for key, value in outcomes.items()}}
-
-def agent_turn(select, budget=2):
-    history = []
-    for _ in range(budget):
-        proposal = select(tuple(history))
-        if type(proposal) is not dict or set(proposal) != {"tool", "arguments"}:
-            return "invalid-proposal", history
-        if proposal["tool"] == "finish":
-            if proposal["arguments"] != {}:
-                return "invalid-proposal", history
-            return "finished", history
-        if proposal["tool"] != "readPlanStatus":
-            return "tool-denied", history
-        try:
-            result = read_status(proposal["arguments"])
-        except PermissionError:
-            return "resource-denied", history
-        history.append(result)
-    return "budget-exhausted", history
-
-# A fixture decision sequence stands in for model-selected calls.
-def recorded_choices(*choices):
-    choices = iter(choices)
-    return lambda history: next(choices)
-
-for key in ("database", "tools", "training"):
-    record("P12", 2, key, required[key], 1, "ready")
-record("P12", 2, "repository", required["repository"], 1, "blocked")
-assert status() == "needs-intervention"
-assert record("P12", 2, "database", "O7", 1, "ready") == "old-or-duplicate"
-assert record("P12", 1, "workspace", required["workspace"], 1, "ready") == "stale-plan"
-read = {"tool": "readPlanStatus", "arguments": {"planId": "P12"}}
-finish = {"tool": "finish", "arguments": {}}
-reason, history = agent_turn(recorded_choices(read, finish))
-assert reason == "finished" and history[0]["status"] == "needs-intervention"
-reason, _ = agent_turn(recorded_choices(
-    {"tool": "approvePlan", "arguments": {"planId": "P12"}}))
-assert reason == "tool-denied"
-reason, _ = agent_turn(recorded_choices(
-    {"tool": "readPlanStatus", "arguments": {"planId": "P99"}}))
-assert reason == "resource-denied"
-reason, history = agent_turn(recorded_choices(read, read, read))
-assert reason == "budget-exhausted" and len(history) == 2
-# Fixture outcome after the task owner accepts newly current evidence.
-record("P12", 2, "repository", required["repository"], 2, "ready")
-assert status() == "pending"
-record("P12", 2, "workspace", required["workspace"], 1, "ready")
-assert status() == "complete"
-print("P12 accounts for original task identities, stale results and current outcomes.")
-print("Recorded agent choices read scoped progress; forbidden calls and budget overrun stop.")
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- plan
 ```
 
-Expect two output lines.
+It uses recorded tool choices to stand in for model output. No live model, provider, persistent workflow or Sinew adapter is exercised.
+
+The fixture begins after approval. C# records hold snapshots and typed tool proposals; dictionaries index required tasks by task name. A Func parameter is a callable value: AgentTurn asks it for the next proposal, then checks the tool name and arguments before execution. A live model adapter would first need to parse and validate untrusted output into that typed proposal. The dictionary records the original operation for each required task. O7 is reused from R42. Outcome versions are assigned by the corresponding task owner, not by arrival order.
+
+```csharp
+namespace ServiceMind.Lessons;
+
+internal static class PlanLesson
+{
+    private sealed record Outcome(int Version, string State);
+    private sealed record ToolCall(string Tool, Dictionary<string, string> Arguments);
+    private sealed record Snapshot(string PlanId, string Status, Dictionary<string,
+        string> Tasks);
+    private static readonly Dictionary<string, string> Required = new(StringComparer.Ordinal)
+    {
+        ["database"] = "O7", ["repository"] = "P12-repository", ["tools"] = "P12-tools",
+        ["workspace"] = "P12-workspace", ["training"] = "P12-training"
+    };
+
+    private sealed class Ledger
+    {
+        private readonly Dictionary<string, Outcome> outcomes = new(StringComparer.Ordinal);
+
+        public string Record(string plan, int revision, string task, string operation,
+            int version, string state)
+        {
+            if ((plan, revision) != ("P12", 2)) return "stale-plan";
+            if (!Required.TryGetValue(task, out var expected) || expected != operation)
+                throw new InvalidDataException("Result does not belong to an accepted task.");
+            if (state is not ("ready" or "blocked" or "uncertain") || version < 1)
+                throw new InvalidDataException("Invalid outcome state or version.");
+            if (outcomes.TryGetValue(task, out var previous) && version <= previous.Version)
+            {
+                if (version == previous.Version && state != previous.State)
+                    throw new InvalidDataException("Same outcome version has different state.");
+                return "old-or-duplicate";
+            }
+            outcomes[task] = new(version, state);
+            return "recorded";
+        }
+
+        public string Status()
+        {
+            if (outcomes.Values.Any(o => o.State == "blocked")) return "needs-intervention";
+            if (outcomes.Values.Any(o => o.State == "uncertain")) return "reconciling";
+            if (outcomes.Count == Required.Count && outcomes.Values.All(o => o.State == "ready"))
+                return "complete";
+            return "pending";
+        }
+
+        public Snapshot ReadStatus(Dictionary<string, string> arguments)
+        {
+            if (arguments.Count != 1 || !arguments.TryGetValue("planId",
+                out var plan) || plan != "P12")
+                throw new UnauthorizedAccessException("Resource outside this fixture.");
+            return new("P12", Status(), outcomes.ToDictionary(o => o.Key, o => o.Value.State));
+        }
+    }
+
+    private static (string Reason, List<Snapshot> History) AgentTurn(
+        Ledger ledger, Func<IReadOnlyList<Snapshot>, ToolCall> select, int budget = 2)
+    {
+        var history = new List<Snapshot>();
+        for (var step = 0; step < budget; step++)
+        {
+            var proposal = select(history.AsReadOnly());
+            if (proposal.Tool == "finish")
+                return (proposal.Arguments.Count == 0 ? "finished" : "invalid-proposal", history);
+            if (proposal.Tool != "readPlanStatus") return ("tool-denied", history);
+            try { history.Add(ledger.ReadStatus(proposal.Arguments)); }
+            catch (UnauthorizedAccessException) { return ("resource-denied", history); }
+        }
+        return ("budget-exhausted", history);
+    }
+
+    private static Func<IReadOnlyList<Snapshot>,
+        ToolCall> RecordedChoices(params ToolCall[] choices)
+    {
+        var next = 0;
+        return _ => choices[next++];
+    }
+
+    public static void Run()
+    {
+        var ledger = new Ledger();
+        foreach (var task in new[] { "database", "tools", "training" })
+            ledger.Record("P12", 2, task, Required[task], 1, "ready");
+        ledger.Record("P12", 2, "repository", Required["repository"], 1, "blocked");
+        Check.That(ledger.Status() == "needs-intervention", "Blocked task was hidden.");
+        Check.That(ledger.Record("P12", 2, "database", "O7", 1, "ready") == "old-or-duplicate",
+            "Duplicate changed progress.");
+        Check.That(ledger.Record("P12", 1, "workspace", Required["workspace"], 1,
+            "ready") == "stale-plan",
+            "Old plan contributed an outcome.");
+        Check.Throws<InvalidDataException>(() => ledger.Record("P12", 2, "database", "O7", 1,
+            "blocked"));
+        Check.Throws<InvalidDataException>(() => ledger.Record("P12", 2, "database",
+            "OtherOperation", 2, "ready"));
+        var read = new ToolCall("readPlanStatus", new() { ["planId"] = "P12" });
+        var finish = new ToolCall("finish", new());
+        var result = AgentTurn(ledger, RecordedChoices(read, finish));
+        Check.That(result.Reason == "finished" && result.History[0].Status == "needs-intervention",
+            "Recorded read did not preserve partial progress.");
+        var forbidden = new ToolCall("approvePlan", new() { ["planId"] = "P12" });
+        Check.That(AgentTurn(ledger, RecordedChoices(forbidden)).Reason == "tool-denied",
+            "Forbidden tool executed.");
+        var outside = new ToolCall("readPlanStatus", new() { ["planId"] = "P99" });
+        Check.That(AgentTurn(ledger, RecordedChoices(outside)).Reason == "resource-denied",
+            "Out-of-scope resource read.");
+        result = AgentTurn(ledger, RecordedChoices(read, read, read));
+        Check.That(result.Reason == "budget-exhausted" && result.History.Count == 2,
+            "Budget not enforced.");
+        ledger.Record("P12", 2, "repository", Required["repository"], 2, "ready");
+        Check.That(ledger.Status() == "pending", "Missing workspace counted as complete.");
+        ledger.Record("P12", 2, "workspace", Required["workspace"], 1, "uncertain");
+        Check.That(ledger.Status() == "reconciling", "Uncertainty counted as ready.");
+        ledger.Record("P12", 2, "workspace", Required["workspace"], 2, "ready");
+        Check.That(ledger.Record("P12", 2, "workspace", Required["workspace"], 1, "uncertain")
+            == "old-or-duplicate", "Older outcome overwrote current progress.");
+        Check.That(ledger.Status() == "complete", "Accepted outcomes did not complete the plan.");
+        Console.WriteLine("P12 accounts for original task identities, " +
+            "stale results and current outcomes.");
+        Console.WriteLine("Recorded agent choices read scoped progress; " +
+            "forbidden calls and budget overrun stop.");
+    }
+}
+```
+
+Expect two output lines in the terminal, rather than a chat screen. The recorded tool choices make this an executable decision model; the later application handoff explains where a model and persisted coordinator would connect.
 
 ```text
 P12 accounts for original task identities, stale results and current outcomes.
@@ -173,7 +209,7 @@ Read the two mechanisms separately.
 6. **Bound the loop.** Repeated read requests exhaust the two-step test budget. A finish proposal returns the observed history for an explanation.
 7. **Accept later progress from its owner.** The example supplies a new repository result after evidence becomes current, then the workspace result. Completion follows those accepted outcomes.
 
-The `recorded_choices` function makes the tests repeatable. Replacing it with a model adapter adds generation and tool-selection quality questions. It does not remove the registry, argument checks or run budget.
+The RecordedChoices function makes the tests repeatable. Replacing it with a model adapter adds generation and tool-selection quality questions. It does not remove the registry, argument checks or run budget.
 
 The ledger is in memory for this lesson. The durable application must commit outcome, handling evidence and any newly ready commands together, using the transaction techniques in Part III. Its read policy must establish real actor and grant scope. Chapter 23 develops those current-authority checks.
 

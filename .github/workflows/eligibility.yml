@@ -26,4 +26,4 @@ jobs:
       - name: Publish Native AOT build
         run: dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=true -o artifacts/aot
       - name: Verify Part II and exemplary chapter exercises
-        run: python tests/exemplars.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/aot/ServiceMind.Eligibility.exe
+        run: & ./scripts/Test-Companion.ps1 -Binary artifacts/jit/ServiceMind.Eligibility.exe,artifacts/aot/ServiceMind.Eligibility.exe

@@ -70,6 +70,8 @@ Content-Type: application/json
 {"requestId":"R42","state":"awaiting-terms","reviewRevision":null}
 ```
 
+R42 is a short teaching label, not a prescribed identifier format. The sample DTOs may use Guid while the diagrams and contracts abbreviate it for readability. Treat identifiers as opaque references; their numbers do not establish order or permission.
+
 The ticket is preserved even though the bounded eligibility parser would send that wording for manual review. Submission promises intake, not successful interpretation. Requests next asks Maya to confirm the catalogue item database.dev and seven days. Those complete terms establish review revision 1.
 
 Her claim about Priya remains part of the ticket. It does not populate an approval identity. When Maya later changes the accepted duration to three days, Requests establishes revision 2. The case remains R42.

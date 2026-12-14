@@ -36,4 +36,8 @@ The same examples carry into deployment and performance. You will see how to map
 
 The book is for developers and technical leads deciding how to structure a new .NET application or improve a workflow they already operate. .NET is the software platform used for the examples, and C# is the main language. You should be comfortable reading basic C# and an HTTP request. The exercises introduce their terminal commands and tools before you need them. The opening chapters explain the architecture through the request itself, with no software setup needed to follow it.
 
+The runnable companion starts with the eligibility web host. Console lessons let you test individual decision and storage guarantees. Design walkthroughs then show how the complete target workflow uses those guarantees.
+
 [Chapter 3](chapters/03-introducing-servicemind-our-reference-application.md) walks through the browser exercise and its prerequisites. Run the local examples to observe specific rules and failure behaviours. Use the design walkthroughs to trace the wider workflow on paper or to plan tests for your own implementation. The [companion exercises](EDITION-NOTES.md) identify what each example covers.
+
+Use the [diagram and example conventions](READING-GUIDE.md) when a symbol or exercise boundary is unfamiliar. You can read the architectural journey without installing every tool: the browser lab, small console lessons and paper design walkthroughs have different prerequisites.

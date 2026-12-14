@@ -22,9 +22,21 @@ Store the expected recipient, expiry and required proof policy with that context
 
 The cryptographic verifier belongs behind an application adapter. The adapter converts a successful result into trusted evidence facts or a classified failure. Requests applies the course, account, revision and time policy. Parsing a credential is insufficient.
 
+A **nonce** is the fresh challenge value ServiceMind expects back for this interaction. The **audience** identifies the intended verifier. **Holder binding** requires proof made with the holder key designated by the credential. Those checks establish presentation context and key control; the holder/account relationship remains a separate application check.
+
 ## Run the .NET issuer, holder and verifier
 
-Use the .NET 10 SDK. Save the listing as `CredentialLesson.cs` in a new exercise directory. The package directive pins the dependency. A public-only package source configuration is available in the companion's NuGet.Config.
+Use the .NET 10 SDK. Start in the companion repository root and prepare an exercise directory in PowerShell.
+
+```powershell
+New-Item -ItemType Directory -Force artifacts/reader-labs/credentials | Out-Null
+Copy-Item -LiteralPath NuGet.Config -Destination artifacts/reader-labs/credentials/NuGet.Config
+Set-Location artifacts/reader-labs/credentials
+```
+
+Save the listing there as `CredentialLesson.cs`. **NuGet** supplies .NET dependency packages; NuGet.Config selects their package sources. Copying this file uses the companion's public source configuration rather than an unrelated machine feed. The lines beginning #: are .NET SDK directives for this file-based program, not ordinary C# statements. Keep both directives.
+
+The example uses **ES256**, the ECDSA signature algorithm with the P-256 curve and SHA-256. The library performs the cryptographic operations; the application selects accepted keys and algorithms. [Algorithm definition](https://www.rfc-editor.org/rfc/rfc7518.html#section-3.4)
 
 The reflection setting is explicit because this particular lesson uses the package's JIT serialisation path. It is not a Native AOT qualification. Chapter 34 returns to that distinction when composing hosts.
 
@@ -159,6 +171,8 @@ Read the code in construction order.
 6. **Validate under an explicit policy.** The credential and proof use the selected algorithm, lifetime and intended recipient checks. The result must report successful key binding.
 7. **Inspect reconstructed claims.** Required course and completion are present. A score claim would fail the privacy assertion.
 
+The issuer credential is portable in this example, so its policy does not require a verifier-specific audience. The holder proof does: its audience must match ServiceMind. Both lifetimes are checked, and key-binding success is required explicitly. Do not copy the disabled credential audience check into a login-token validator; these two inputs serve different purposes.
+
 Three negative cases then change one boundary. The original presentation fails a different challenge. A newly signed holder proof fails the wrong audience. An altered completion disclosure fails integrity verification. Each test requires an exception rather than merely printing an unexpected result.
 
 This programme proves its concrete package path and assertions. It does not establish account association: possessing the accepted holder key is not automatically the same as being the signed-in Daniel. The application needs an approved relationship between the holder identity or key and the local account. Do not use similar display names as that relationship.
@@ -193,55 +207,82 @@ sequenceDiagram
 
 *Figure 26.1. Protocol checks establish input for the business gate. Only the local guarded transaction establishes one accepted receipt for the intended revision.*
 
-Use Python 3 for the following acceptance model. Save it as `challenge_acceptance.py` and run `python challenge_acceptance.py`. The model begins after cryptographic verification and fixes the case to R84.
+Return to the companion repository root and run the .NET acceptance model.
 
-```python
-import sqlite3
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- challenge
+```
 
-db = sqlite3.connect(":memory:")
-db.executescript("""
-CREATE TABLE cases (id TEXT PRIMARY KEY, revision INTEGER NOT NULL);
-INSERT INTO cases VALUES ('R84', 2);
-CREATE TABLE challenges (
-    nonce TEXT PRIMARY KEY, account TEXT NOT NULL, revision INTEGER NOT NULL,
-    expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0
-);
-INSERT INTO challenges (nonce, account, revision, expires)
-VALUES ('fixture-a', 'Daniel', 2, 100), ('fixture-b', 'Daniel', 2, 100);
-CREATE TABLE receipts (nonce TEXT PRIMARY KEY, case_id TEXT NOT NULL);
-""")
+The listing is `src/ServiceMind.Lessons/ChallengeLesson.cs`. It uses the shared SQLite helpers introduced in Chapter 10. It begins after cryptographic verification and fixes the case to R84. Its output is `One receipt. Wrong account, expiry, replay and stale revision rejected.`
 
-def accept(nonce, account, now, fail_receipt=False):
-    with db:
-        updated = db.execute("""
-            UPDATE challenges SET used = 1
-            WHERE nonce = ? AND account = ? AND used = 0 AND expires > ?
-                AND revision = (SELECT revision FROM cases WHERE id = 'R84')
-        """, (nonce, account, now))
-        if updated.rowcount != 1:
-            return False
-        if fail_receipt:
-            raise RuntimeError("synthetic receipt write failure")
-        db.execute("INSERT INTO receipts VALUES (?, 'R84')", (nonce,))
-        return True
+```csharp
+namespace ServiceMind.Lessons;
 
-assert not accept("fixture-a", "DifferentAccount", 99)
-assert not accept("fixture-a", "Daniel", 100)
-try:
-    accept("fixture-a", "Daniel", 99, fail_receipt=True)
-except RuntimeError:
-    pass
-else:
-    raise AssertionError("Expected a rolled-back write")
-assert accept("fixture-a", "Daniel", 99)
-assert not accept("fixture-a", "Daniel", 99)
+internal static class ChallengeLesson
+{
+    public static bool Accept(string path, string nonce, string account,
+        int now, bool failReceipt = false)
+    {
+        using var connection = LabSql.Open(path);
+        using var transaction = connection.BeginTransaction(deferred: false);
+        var changed = LabSql.Execute(connection, transaction, """
+            UPDATE challenges SET used=1
+            WHERE nonce=$nonce AND account=$account AND used=0 AND expires>$now
+                AND revision=(SELECT revision FROM cases WHERE id='R84')
+            """, ("$nonce", nonce), ("$account", account), ("$now", now));
+        if (changed != 1) return false;
+        if (failReceipt) throw new InterruptedLesson("Synthetic receipt write failure.");
+        LabSql.Execute(connection, transaction, "INSERT INTO receipts VALUES ($nonce,'R84')",
+            ("$nonce", nonce));
+        transaction.Commit();
+        return true;
+    }
 
-with db:
-    db.execute("UPDATE cases SET revision = 3 WHERE id = 'R84'")
-assert not accept("fixture-b", "Daniel", 99)
-assert db.execute("SELECT nonce FROM receipts").fetchall() == [("fixture-a",)]
-print("One receipt. Wrong account, expiry, replay and stale revision rejected.")
-db.close()
+    public static void Run()
+    {
+        using var lab = new TemporaryLab();
+        using (var connection = LabSql.Open(lab.DatabasePath))
+            LabSql.Execute(connection, null, """
+                CREATE TABLE cases (id TEXT PRIMARY KEY NOT NULL, revision INTEGER NOT NULL);
+                INSERT INTO cases VALUES ('R84',2);
+                CREATE TABLE challenges (
+                    nonce TEXT PRIMARY KEY NOT NULL, account TEXT NOT NULL,
+                    revision INTEGER NOT NULL, expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0);
+                INSERT INTO challenges (nonce,account,revision,expires)
+                VALUES ('fixture-a','Daniel',2,100),('fixture-b','Daniel',2,100);
+                CREATE TABLE receipts (nonce TEXT PRIMARY KEY NOT NULL, case_id TEXT NOT NULL);
+                """);
+        Check.That(!Accept(lab.DatabasePath, "fixture-a", "DifferentAccount", 99),
+            "Wrong account accepted.");
+        Check.That(!Accept(lab.DatabasePath, "fixture-a", "Daniel", 100),
+            "Expired challenge accepted.");
+        Check.Throws<InterruptedLesson>(() => Accept(lab.DatabasePath, "fixture-a", "Daniel",
+            99, failReceipt: true));
+        using (var connection = LabSql.Open(lab.DatabasePath))
+        {
+            Check.That(LabSql.Count(connection, "receipts") == 0, "Failed write left a receipt.");
+            Check.That(Convert.ToInt32(LabSql.Scalar(connection, null,
+                "SELECT used FROM challenges WHERE nonce='fixture-a'")) == 0,
+                    "Failure consumed challenge.");
+        }
+        Check.That(Accept(lab.DatabasePath, "fixture-a", "Daniel", 99),
+            "Retry after rollback failed.");
+        Check.That(!Accept(lab.DatabasePath, "fixture-a", "Daniel", 99), "Replay accepted.");
+        using (var connection = LabSql.Open(lab.DatabasePath))
+            LabSql.Execute(connection, null, "UPDATE cases SET revision=3 WHERE id='R84'");
+        Check.That(!Accept(lab.DatabasePath, "fixture-b", "Daniel", 99),
+            "Stale revision accepted.");
+        using (var connection = LabSql.Open(lab.DatabasePath))
+        {
+            Check.That(LabSql.Count(connection, "receipts") == 1,
+                "Expected exactly one receipt.");
+            Check.That((string)LabSql.Scalar(connection, null,
+                "SELECT nonce FROM receipts")! == "fixture-a",
+                "Wrong challenge receipt.");
+        }
+        Console.WriteLine("One receipt. Wrong account, expiry, replay and stale revision rejected.");
+    }
+}
 ```
 
 The row-count condition decides acceptance. A mismatched account or expired challenge changes no row. The forced exception rolls back consumption and receipt together. A retry can then succeed once. Replaying after success changes no row. A new case revision invalidates the second challenge.

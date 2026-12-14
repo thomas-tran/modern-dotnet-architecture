@@ -43,16 +43,16 @@ A real application can use a direct query for a simple read. This slice uses Sin
 
 ## Publish JIT and Native AOT
 
-Install Python 3 and the [.NET Native AOT build prerequisites](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/). On an x64 Windows host run these commands from the repository root.
+Install PowerShell 7 and the [.NET Native AOT build prerequisites](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/). On an x64 Windows host run these commands from the repository root.
 
 ```powershell
 dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=false -o artifacts/jit
 dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=true -o artifacts/aot
-python tests/eligibility.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/aot/ServiceMind.Eligibility.exe
+& ./scripts/Test-Eligibility.ps1 -Binary artifacts/jit/ServiceMind.Eligibility.exe,artifacts/aot/ServiceMind.Eligibility.exe
 ```
 
 The runner starts each executable on a separate ephemeral loopback port, checks the home page and compares HTTP decision bodies. A passing run establishes compatibility on that target. [Chapter 35](../book/chapters/35-measuring-application-and-workflow-performance.md) shows how to measure time to the first useful response.
 
 ## Verification record
 
-On 13 December 2026, .NET SDK 10.0.116 published both win-x64 variants. The two executables passed all ten HTTP scenarios and served the lab page. Every decision body matched. Startup and load measurements are pending.
+On 13 December 2026, .NET SDK 10.0.116 published both win-x64 variants. The two executables passed all ten HTTP scenarios and served the lab page. Every decision body matched. Chapter 35 records first-response startup observations. Sustained-load and complete-workflow measurements remain separate exercises.

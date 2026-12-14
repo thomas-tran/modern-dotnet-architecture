@@ -16,7 +16,7 @@ Make one local transaction-to-resource journey the practical centre of the editi
 
 This recommendation is a proposed implementation milestone. It is not a claim that the complete workflow is already present.
 
-Keep isolated Python and SQLite exercises when they reveal a mechanism especially clearly. Follow each with the mapping to the .NET application. Explain which fields, constraints, transactions and tests correspond. A change in implementation language should help readers understand a specific idea and return them to the application they are constructing.
+Use isolated C# and Microsoft.Data.Sqlite lessons to reveal a mechanism, then map it to the target PostgreSQL application. Explain the corresponding fields, constraints, transactions and tests. Keep reader commands in PowerShell 7. This language direction supersedes the earlier suggestion to use a second application language.
 
 ## Priority findings
 

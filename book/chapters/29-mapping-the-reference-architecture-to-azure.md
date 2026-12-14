@@ -76,7 +76,9 @@ Do not use faster scale-out as a remedy for a permanently invalid contract. A re
 
 ## Separate identity, permission and reachability
 
-An identity can be authenticated and still lack permission to receive from a particular subscription. It can have the correct role while DNS or network rules prevent a connection.
+Microsoft Entra ID is Azure's identity directory. Its directory tenant ID identifies the organisation's identity boundary. The application's Inventory tenant identifies a ServiceMind data partition. Those identifiers serve different purposes: an authenticated directory identity still needs the explicit application membership mapping developed in Chapter 24.
+
+An identity can be authenticated and still lack permission to receive from a particular subscription. It can have the correct role while name resolution or network rules prevent a connection. **Name resolution** translates a service name into the network address the client contacts.
 
 A **control-plane operation** creates or configures resources. A **data-plane operation** uses them, such as sending a message. A **role assignment** connects an identity, permitted operations and a resource scope.
 

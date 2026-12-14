@@ -16,7 +16,7 @@ A **source generator** produces C# during compilation from declarations in the p
 
 ## Translate the HTTP boundary
 
-An **application programming interface**, or API, defines the interaction another program can use. ASP.NET Core's **Minimal API** style registers HTTP endpoints directly in the host. **Binding** turns the request body into an input object; **serialisation** turns the result into response bytes.
+The API introduced in Chapter 3 uses ASP.NET Core's **Minimal API** style, which registers HTTP endpoints directly in the host. **Binding** turns the request body into an input object; **serialisation** turns the result into response bytes.
 
 The endpoint owns that translation. It must preserve the status and reason meanings observed in Chapter 3 while supplying the trusted context used by dispatch.
 
@@ -35,7 +35,9 @@ public sealed class EligibilityHandler : IQueryHandler<CheckEligibility, Decisio
 }
 ```
 
-The typed query gives the compiler a relationship between input and result. The handler has one job: apply the catalogue rule to the ticket. It returns a completed ValueTask because the calculation performs no asynchronous I/O. The cancellation token is part of the handler contract so an implementation with cancellable work can honour the caller’s request.
+The square-bracketed Access declaration is a C# **attribute**: metadata attached to the operation type. Sinew reads that declaration when generating and executing the route. IQuery<Decision> names the result type that dispatch must return.
+
+The typed query gives the compiler a relationship between input and result. The handler has one job: apply the catalogue rule to the ticket. It returns a completed ValueTask, a .NET result container that also supports asynchronous completion. This calculation performs no **input/output**, or **I/O**, such as waiting for a database or network response. The cancellation token is part of the handler contract so an implementation with cancellable work can honour the caller’s request.
 
 The access attribute permits user callers that satisfy Requests.Review. An agent acting for a user remains an agent and therefore fails the caller-kind restriction. The named policy supplies a second check. In the lab, an employee and a manager have the same caller kind but different synthetic user IDs.
 

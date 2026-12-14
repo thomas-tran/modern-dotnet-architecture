@@ -1,4 +1,4 @@
-"""Check edition order, draft headings and local links against the editorial proposal."""
+"""Check reader contents, chapter headings and local links against the editorial proposal."""
 from pathlib import Path
 import re
 
@@ -38,6 +38,10 @@ def main():
         if n in seen or read(path).splitlines()[0] != f"# Chapter {n}. {title}":
             raise ValueError(f"Unexpected chapter heading or number in {path}")
         manuscript = read(path)
+        if re.search(r"^```(?:python|py)\b|^\s*python(?:3)?\s", manuscript, re.M | re.I):
+            raise ValueError(f"Reader exercise uses an unsupported application language: {path}")
+        if any(marker in manuscript for marker in ["\u00e2\u20ac", "\u00c2\u00b7", "\ufffd"]):
+            raise ValueError(f"Damaged text encoding in {path}")
         fences = re.findall(r"^```[^\n]*$", manuscript, re.M)
         if len(fences) % 2:
             raise ValueError(f"Unclosed code fence in {path}")
@@ -54,17 +58,16 @@ def main():
         if len(set(headings)) != len(headings):
             raise ValueError(f"Repeated section heading in {path}")
         seen.add(n)
-        if f"| {n} | [{title}](chapters/{path.name}) | Draft" not in contents:
+        if f"| {n} | [{title}](chapters/{path.name}) |" not in contents:
             raise ValueError(f"Chapter missing from its contents row: {path}")
-    for n in chapters.keys() - seen:
-        if f"| {n} | {chapters[n]} | Outline" not in contents:
-            raise ValueError(f"Missing outline status for chapter {n}")
+    if missing := chapters.keys() - seen:
+        raise ValueError(f"Missing reader chapters: {sorted(missing)}")
     for path in [*BOOK.rglob("*.md"), ROOT/"PLAN.md", ROOT/"ROADMAP.md", ROOT/"README.md"]:
         for link in re.findall(r"\]\(([^)\s]+)\)", read(path)):
             if "://" not in link and not link.startswith("#"):
                 if not (path.parent / link.split("#")[0]).is_file():
                     raise ValueError(f"{path}: missing {link}")
-    print(f"Verified {len(proposal)} parts, {len(chapters)} chapter titles and {len(seen)} draft paths.")
+    print(f"Verified {len(proposal)} parts, {len(chapters)} chapter titles and {len(seen)} manuscript paths.")
 
 
 if __name__ == "__main__":

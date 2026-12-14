@@ -34,6 +34,8 @@ The simpler directory and partner-API options in Chapter 24 remain valid. Select
 
 A **digital signature** relates signed bytes to a signing key under a chosen algorithm. The verifier must still accept that key for the issuer and purpose. Mathematical validity from an unknown training company is insufficient.
 
+A signature uses a **key pair**. The signer keeps its private key secret; the verifier uses the corresponding public key. An accepted public key lets the verifier check signatures without possessing the signing secret. Issuer and holder use separate pairs because they make different statements.
+
 SD-JWT uses those mechanisms together. A selected disclosure is encoded. Its digest is associated with the issuer-signed material. The verifier validates the issuer relationship and checks the received disclosures before using reconstructed claims.
 
 A random **salt** contributes unpredictability to a disclosure. A mark has few possible values, so hashing that mark alone could permit guessing. The real issuer must follow the protocol's construction requirements. The fixed salt in the next calculation exists only to make the illustration repeatable.
@@ -59,38 +61,51 @@ Selective disclosure also does not make the presentation anonymous. Issuer infor
 
 ## Calculate one disclosure relationship
 
-Use Python 3 and save this listing as `disclosure_lesson.py`. It illustrates a digest relationship for one object claim. It creates no issuer signature or holder proof.
+Use `src/ServiceMind.Lessons/DisclosureLesson.cs` in the .NET 10 companion. It illustrates a digest relationship for one object claim. It creates no issuer signature or holder proof. Its fixed salt makes the calculation repeatable; actual issuance needs the protocol's unpredictable disclosure salts, supplied by the issuer library in Chapter 26.
 
-```python
-import base64
-import hashlib
-import json
+```csharp
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 
-def b64url(data):
-    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+namespace ServiceMind.Lessons;
 
-disclosure = b64url(json.dumps(
-    ["synthetic-demonstration-salt", "trainingPassed", True],
-    separators=(",", ":")
-).encode())
-digest = b64url(hashlib.sha256(disclosure.encode("ascii")).digest())
-received = disclosure
-assert b64url(hashlib.sha256(received.encode("ascii")).digest()) == digest
+internal static class DisclosureLesson
+{
+    private static string Base64Url(byte[] bytes) =>
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-changed = b64url(json.dumps(
-    ["synthetic-demonstration-salt", "trainingPassed", False],
-    separators=(",", ":")
-).encode())
-assert b64url(hashlib.sha256(changed.encode("ascii")).digest()) != digest
-print("Original disclosure matches; changed claim produces a different digest.")
+    private static string Encode(bool passed) =>
+        Base64Url(JsonSerializer.SerializeToUtf8Bytes(
+            new object[] { "fixed-lesson-salt", "trainingPassed", passed }));
+
+    private static string Digest(string encoded) =>
+        Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(encoded)));
+
+    public static void Run()
+    {
+        var disclosed = Encode(true);
+        var committedDigest = Digest(disclosed);
+        Check.That(Digest(disclosed) == committedDigest, "Original disclosure did not match.");
+        Check.That(Digest(Encode(false)) != committedDigest,
+            "Changed value matched the commitment.");
+        Console.WriteLine("Original disclosure matches its digest; changed value does not.");
+    }
+}
 ```
 
-Run `python disclosure_lesson.py`. The first assertion succeeds because the exact encoded disclosure matches the expected digest. The changed Boolean produces a different encoded value and digest.
+Run from the companion repository root.
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- disclosure
+```
+
+Expect `Original disclosure matches its digest; changed value does not.` The first assertion succeeds because the exact encoded disclosure matches the expected digest. The changed Boolean produces a different encoded value and digest.
 
 Read the calculation carefully.
 
 1. **Represent the object disclosure.** The fixture contains salt, claim name and value in a JSON array.
-2. **Encode those bytes.** Compact separators make the example representation explicit.
+2. **Encode those bytes.** JsonSerializer emits UTF-8 JSON bytes. Base64Url removes padding and substitutes the URL-safe alphabet.
 3. **Hash the encoded disclosure.** The example does not hash the decoded claim value alone.
 4. **Compare the received value.** Recomputing the digest establishes the same encoded input.
 5. **Change the claim.** Replacing true with false breaks that relationship.

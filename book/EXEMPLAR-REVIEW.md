@@ -7,25 +7,25 @@ Read the chapters in sequence. Each uses the same employee request and adds a gu
 | [6 · Understanding Vertical Slice Architecture](chapters/06-understanding-vertical-slice-architecture.md) | Which changes belong to one feature, and which business rule needs a single owner? | Figures 6.1–6.2 contrast the advisory query with the proposed durable submission. The running eligibility endpoint distinguishes actor denial, invalid input and a negative business verdict. |
 | [7 · Combining vertical slices with Clean Architecture](chapters/07-combining-vertical-slices-with-clean-architecture.md) | Who can approve this revision, and how long does that answer remain valid? | Figure 7.1 shows source dependencies. Figure 7.2 follows an interleaved edit. The standalone policy table exercises the seven decisions. Chapter 10 supplies the conditional SQL and relational experiment. |
 | [14 · Reliable messaging with the transactional outbox](chapters/14-reliable-messaging-with-the-transactional-outbox.md) | What must commit with approval? | The file-backed producer lesson tests the case, decision, receipt and two outgoing payloads. Figures 14.1–14.2 locate the transaction and the relay's repeat window. |
-| [15 · Idempotency, inboxes and duplicate delivery](chapters/15-idempotency-inboxes-and-duplicate-delivery.md) | What can the receiver establish after a lost acknowledgement? | The consumer lesson imports the producer helper and reads its saved file. It tests rollback, duplicate delivery, subscriber independence, equivalent operation reuse and conflicting payloads. |
+| [15 · Idempotency, inboxes and duplicate delivery](chapters/15-idempotency-inboxes-and-duplicate-delivery.md) | What can the receiver establish after a lost acknowledgement? | The consumer lesson shares the .NET SQL helper and reads its saved file. It tests rollback, duplicate delivery, subscriber independence, equivalent operation reuse and conflicting payloads. |
 
 ## Reproduce the executable evidence
 
-Use a Windows x64 checkout, the .NET 10 SDK, Python 3 with sqlite3 and the Windows Native AOT build tools. Run from the repository root. The first two commands create separate self-contained builds. The final command reads the executable lessons directly from their Markdown so an edit to a listing changes what gets tested. [Local lab and compiler prerequisites](../guide/01-onboarding-eligibility.md)
+Use a Windows x64 checkout, the .NET 10 SDK, PowerShell 7 and the Windows Native AOT build tools. Run from the repository root. The first two commands create separate self-contained builds. The final command compares printed lesson source with the project and compiles the standalone listings directly from Markdown. An unmatched edit fails verification. [Local lab and compiler prerequisites](../guide/01-onboarding-eligibility.md)
 
 ```powershell
 dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=false -o artifacts/jit
 dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=true -o artifacts/aot
-python tests/exemplars.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/aot/ServiceMind.Eligibility.exe
+& ./scripts/Test-Companion.ps1 -Binary artifacts/jit/ServiceMind.Eligibility.exe,artifacts/aot/ServiceMind.Eligibility.exe
 ```
 
 1. **Compare the two HTTP paths.** Each executable serves its home page and passes ten HTTP cases. The runner compares the decision bodies. A mismatch establishes a contract difference on the tested platform.
 2. **Check the policy decisions.** Expect one allowed review, four hidden cases and two refresh results. The program exits with an error if any verdict differs. The chapter explains how the actual write must still protect against an edit after policy evaluation.
-3. **Recover the producer work.** Extract producer_lesson.py from Chapter 14 and run it with a fresh file in the runner's temporary directory. The interrupted call leaves a pending case and no dependent records. A successful call and its repeat leave one D4 and two messages.
-4. **Extend the saved file.** Extract consumer_lesson.py from Chapter 15 beside the producer. It reads M9 and E9 from that same file and verifies receiver rollback, retained effects and term conflicts.
+3. **Recover the producer work.** Run ProducerLesson.cs through the .NET console project with a fresh file in the runner's temporary directory. The interrupted call leaves a pending case and no dependent records. A successful call and its repeat leave one D4 and two messages.
+4. **Extend the saved file.** Run ConsumerLesson.cs through the same console project. It reads M9 and E9 from that same file and verifies receiver rollback, retained effects and term conflicts.
 5. **Break the guarantees.** The runner removes consumer identity from the inbox key and requires Timeline's independent handling to fail. It also inserts an early producer commit and requires the rollback assertions to catch the resulting partial decision.
 
-The HTTP processes stop after checks. The C# lesson and connected SQLite scripts use a disposable temporary directory. Published binaries live under the ignored artifacts directory. To follow the two printed lessons manually, retain the same chosen database file between the producer and consumer commands.
+The HTTP processes stop after checks. The C# lesson and connected .NET SQLite lessons use a disposable temporary directory. Published binaries live under the ignored artifacts directory. To follow the two printed lessons manually, retain the same chosen database file between the producer and consumer commands.
 
 
 ## Technical review questions
@@ -39,11 +39,11 @@ The [reference architecture](REFERENCE-ARCHITECTURE.md) supplies the cross-chapt
 
 ## Extend the review through Part II
 
-The [Part II contents](CONTENTS.md) now link Chapters 5–10. Chapter 9 supplies the generated-source build walkthrough. Chapter 10 includes an additional runnable lesson using two SQLite connections and competing workers. The existing tests/exemplars.py command extracts it directly from the manuscript, verifies stale-revision rejection, atomic rollback and one committed decision, then removes the revision guard and expects the stale-review assertion to fail. This relational experiment is the starting acceptance model for the later PostgreSQL adapter.
+The [Part II contents](CONTENTS.md) now link Chapters 5–10. Chapter 9 supplies the generated-source build walkthrough. Chapter 10 includes an additional runnable lesson using two SQLite connections and competing workers. The PowerShell Test-Companion.ps1 command checks printed source against the .NET project, verifies stale-revision rejection, atomic rollback and one committed decision, then selects a missing-revision variant and requires the stale-review check to fail. This relational experiment is the starting acceptance model for the later PostgreSQL adapter.
 
 ## Executable lessons in the remaining parts
 
-The tests/exemplars.py command also reads and runs the Python listings from Chapters 12, 20, 21, 22, 25, 26 and 35. They verify additive contract reading, output-shape checks with a deliberate semantic limitation, task accounting, disclosure digest integrity and illustrative backlog arithmetic. These Python lessons do not contact a model, wallet, provider or cloud service. Chapter 26 also contains the separate .NET protocol lesson described below. Chapter 28's dependency recipe has configuration and isolated boot/restart evidence. The durable ServiceMind hosts still need the integration runs identified in the roadmap.
+The PowerShell command also checks and runs the C# lessons from Chapters 12, 20, 21, 22, 25, 26 and 35. They verify additive contract reading, output-shape checks with a deliberate semantic limitation, task accounting, disclosure digest integrity and illustrative backlog arithmetic. These .NET mechanism lessons do not contact a model, wallet, provider or cloud service. Chapter 26 also contains the separate .NET protocol lesson described below. Chapter 28's dependency recipe has configuration and isolated boot/restart evidence. The durable ServiceMind hosts still need the integration runs identified in the roadmap.
 
 ## Connected AI chapter lessons
 

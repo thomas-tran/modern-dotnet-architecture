@@ -49,7 +49,7 @@ Use the same history in prose, schemas, captions and exercises. A term review re
 
 Build the smallest continuous local journey through saved submission, accepted terms, approval, outgoing work, a consumer job and a provider simulator result. Develop and test it before describing it as an implemented reference. Use .NET and Sinew for the application. PostgreSQL and RabbitMQ are the selected durable integration targets.
 
-Small Python and SQLite experiments can isolate a mechanism. Their explanations must map the records and constraints back to the .NET application. A connected exercise should pass its actual output to the next exercise. Make a recorded fixture available when executing a model or a cloud deployment is optional.
+Use C#/.NET for executable application and mechanism lessons. Use PowerShell 7 for setup, HTTP checks and operations. SQLite experiments use Microsoft.Data.Sqlite and must map their records and constraints back to the target PostgreSQL application. Reader exercises require no second application language. A connected exercise should pass its actual output to the next exercise. Make a recorded fixture available when executing a model or a cloud deployment is optional.
 
 | Track | Required practical result |
 | --- | --- |

@@ -38,7 +38,7 @@ A **managed allocation** creates managed objects or buffers. **Garbage collectio
 
 ## Start with an inspectable harness
 
-BenchmarkDotNet supplies controlled warmup, measurement and environment reporting. Use a Release build without an attached debugger, consume results and interpret observations within their tested environment. [BenchmarkDotNet good practices](https://benchmarkdotnet.org/articles/guides/good-practices.html)
+BenchmarkDotNet supplies controlled warmup, measurement and environment reporting. **Warmup** runs untimed invocations before collecting the comparison samples. It serves a different purpose from measuring a fresh process start. Use a Release build without an attached debugger, consume results and interpret observations within their tested environment. [BenchmarkDotNet good practices](https://benchmarkdotnet.org/articles/guides/good-practices.html)
 
 The pinned Sinew source includes a runnable dispatch fixture. In a separate checkout of that tag, run its declared benchmark command.
 

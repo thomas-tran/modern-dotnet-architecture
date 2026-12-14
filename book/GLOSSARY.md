@@ -18,6 +18,8 @@ These definitions support the in-context explanations. Follow the chapter link f
 | Clean Architecture | An approach that directs source dependencies towards application and business policy | [7](chapters/07-combining-vertical-slices-with-clean-architecture.md) |
 | Module | A named capability with explicit ownership and collaboration boundaries | [8](chapters/08-designing-a-modular-monolith.md) |
 | Modular monolith | An application with deliberate internal module boundaries and a common deployment | [8](chapters/08-designing-a-modular-monolith.md) |
+| Entity–relationship diagram | A model of record kinds and their relationships | [10](chapters/10-modelling-business-rules-approvals-and-concurrency.md) |
+| Cardinality | The minimum and maximum related records allowed at a relationship end | [10](chapters/10-modelling-business-rules-approvals-and-concurrency.md) |
 | Invariant | A condition the business requires accepted state to preserve | [10](chapters/10-modelling-business-rules-approvals-and-concurrency.md) |
 | Transaction | A group of changes with an acceptance and rollback boundary in the selected store | [10](chapters/10-modelling-business-rules-approvals-and-concurrency.md) |
 | Input version | The version of source text and context an analysis attempt used | [10](chapters/10-modelling-business-rules-approvals-and-concurrency.md) |

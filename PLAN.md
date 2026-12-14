@@ -25,3 +25,8 @@ Next implement submission and approval in .NET, then complete delivery and simul
 Use feature, docs, bug or chore branch prefixes. Preserve the requested attribution restrictions. Keep planning, editorial reviews and milestone status outside the standalone reader edition.
 
 Do not equate coverage, word count, figure rendering or isolated examples with publication readiness. The final edition requires technical and reader review, corrected layouts, reproducible companion source and explicit release metadata.
+
+
+## Reader language direction
+
+Use C#/.NET for executable application and mechanism lessons, and PowerShell 7 for setup, HTTP checks and operational automation. Follow the [.NET example migration](book/DOTNET-EXAMPLES-PLAN.md) before revising the printed listings. Python remains an authoring-tool dependency only. Preserve behaviour and measured provenance while removing the reader language detour.

@@ -38,7 +38,7 @@ The stale-browser schedule starts with Priya opening revision 1 at 09:02. Maya c
 
 Chapter 7 examined a narrower race: the handler loaded and permitted revision 1 before Maya's edit committed. Both schedules need a condition at the write, even though only the second defeats an entry-time freshness check.
 
-The Python and SQLite exercise below makes conditional writes, rollback and competing decisions reproducible. The target PostgreSQL adapter requires the same acceptance cases on its own isolation and locking behaviour.
+The C# and SQLite exercise below makes conditional writes, rollback and competing decisions reproducible. The target PostgreSQL adapter requires the same acceptance cases on its own isolation and locking behaviour.
 
 ## Give each business fact a stable meaning
 
@@ -46,18 +46,20 @@ A case is the continuing request. Its identity lets Maya find it after an edit. 
 
 These identities answer different questions. R42 identifies Maya’s case. Revision 2 identifies its accepted three-day terms. Decision D4 records Priya’s approval. Operation O7 identifies the requested database allocation. Retrying O7 should still refer to the same intended resource, even when the transport delivers another copy of its instruction.
 
+The first diagram is an **entity–relationship diagram**, or **ER diagram**. A box names a kind of stored record; its listed fields describe that record. Marks at each line end give the **cardinality**, the permitted number of related records. A circle means zero is allowed, a bar means one, and a fork means many. The paired marks express a minimum and maximum: `||` means exactly one, `o|` zero or one, and `o{` zero or many. Read CASE to REVISION as one case preserving zero or more term revisions. [Relationship notation](https://mermaid.js.org/syntax/entityRelationshipDiagram.html)
+
 The raw input has its own version. Maya may change an ambiguous sentence before complete terms exist. Analysis returns a suggestion associated with the version it read. Requests accepts only a current candidate. If an edit makes the existing terms uncertain, withdraw the case from review while clarification proceeds. Keeping the previous revision number while changing state to awaiting terms ensures an old approval fails its pending-state guard.
 
 ```mermaid
 erDiagram
     CASE ||--o{ REVISION : preserves
     REVISION ||--o| DECISION : receives
-    DECISION ||--|{ OPERATION : authorises
+    DECISION ||--o{ OPERATION : initiates
     CASE {
         string tenant
         string id
         int input_version
-        int current_review_revision
+        int review_revision
         string state
     }
     REVISION {
@@ -75,6 +77,8 @@ erDiagram
 ```
 
 *Figure 10.1. Logical relationships distinguish the continuing case, immutable terms and recorded decision. The operation relationship anticipates Part III. Each persisted identity also belongs to a tenant.*
+
+An operation row can be absent while its instruction waits for delivery. The zero-or-many mark allows that interval; it does not permit losing the obligation. Chapter 14 retains the instruction before Chapter 15 creates the receiving job. Field types here are logical notes, not SQL schema declarations: review_revision can be null while complete terms are absent.
 
 For the first reference workflow, material terms are the resource and duration. Changing either while pending creates a new review revision. Once approved, the workflow requires cancellation and a linked new request before changing terms. This policy keeps the first implementation’s decision history unambiguous. A later amendment flow could retain the case identity while introducing review rounds and additional rules.
 
@@ -142,7 +146,7 @@ WHERE tenant_id = @tenant
 RETURNING review_revision;
 ```
 
-This PostgreSQL command is the proposed state transition inside the approval transaction. The parameters come from trusted tenant context, the route and the displayed revision. A returned row means this statement made the transition. Use the returned revision when inserting the immutable decision. If that insert fails, roll back the state change.
+The @names are values the database adapter supplies as parameters, not literal identifiers to paste unchanged into a SQL console. This PostgreSQL command is the proposed state transition inside the approval transaction. The parameters come from trusted tenant context, the route and the displayed revision. A returned row means this statement made the transition. Use the returned revision when inserting the immutable decision. If that insert fails, roll back the state change.
 
 At PostgreSQL’s Read Committed level, an update can wait for another writer and then re-evaluate its condition against the updated row. The expected-state and revision predicates are therefore essential. More complex invariants across several rows may need additional locks, constraints or serializable transactions with whole-transaction retries. Choose and test the mechanism for the actual invariant. [PostgreSQL transaction isolation](https://www.postgresql.org/docs/current/transaction-iso.html)
 
@@ -152,109 +156,129 @@ Zero affected rows has several meanings. The case can be absent, hidden, edited,
 
 ## Run the database experiment
 
-Save the following complete program as `approval_race.py` and run `python approval_race.py` with Python 3 and sqlite3. It creates a temporary database and removes it when the process exits.
+Use the companion's `ServiceMind.Lessons` console project. It targets .NET 10 and runs independently of the eligibility web host. From the repository root, check the SDK and build the project.
 
-The transaction helper commits or rolls back each unit of work and closes its connection, including exception paths. Closing the connection matters for removing temporary database files on Windows. The fixtures assume an already authorised reviewer. The experiment focuses on the persistence boundary. SQLite serialises writers through BEGIN IMMEDIATE. PostgreSQL has different locking and isolation behaviour, so the same acceptance cases must also run against the eventual PostgreSQL adapter.
+```powershell
+dotnet --version
+dotnet build src/ServiceMind.Lessons -c Release
+```
 
-```python
-from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from threading import Barrier
-import sqlite3
+Expect a 10.x SDK and a successful build. Restore downloads the pinned `Microsoft.Data.Sqlite` 10.0.16 package and its dependencies using the companion's NuGet.Config. **SQLite** is an embedded database: it stores these records in a local file without a database server. Microsoft.Data.Sqlite supplies .NET connections, commands and transactions; it can be used directly without Entity Framework. [Microsoft.Data.Sqlite](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/)
 
-@contextmanager
-def transaction(path):
-    db = sqlite3.connect(path, timeout=10)
-    try:
-        with db:
-            yield db
-    finally:
-        db.close()
+The complete lesson below is `src/ServiceMind.Lessons/ApprovalRaceLesson.cs`. Run the checked-out source rather than pasting the class into the web project.
 
-def initialise(path):
-    with transaction(path) as db:
-        db.executescript("""
-        CREATE TABLE cases (
-            tenant TEXT, id TEXT, revision INTEGER NOT NULL, state TEXT NOT NULL,
-            PRIMARY KEY (tenant, id)
-        );
-        CREATE TABLE decisions (
-            tenant TEXT, case_id TEXT, revision INTEGER, reviewer TEXT,
-            UNIQUE (tenant, case_id, revision)
-        );
-        INSERT INTO cases VALUES ('Inventory', 'R42', 1, 'pending-review');
-        """)
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- race
+```
 
-def approve(path, expected, reviewer, fail=False, barrier=None):
-    with transaction(path) as db:
-        if barrier is not None:
-            barrier.wait(timeout=10)
-        db.execute("BEGIN IMMEDIATE")
-        changed = db.execute(
-            """UPDATE cases SET state='approved'
-               WHERE tenant=? AND id=? AND revision=? AND state='pending-review'""",
-            ("Inventory", "R42", expected),
-        ).rowcount
-        if changed == 0:
-            return "conflict"
-        db.execute(
-            "INSERT INTO decisions VALUES (?, ?, ?, ?)",
-            ("Inventory", "R42", expected, reviewer),
-        )
-        if fail:
-            raise RuntimeError("failure before commit")
-        return "approved"
+The command creates a temporary database and removes it after closing its connections. No PostgreSQL or Docker service is needed. Its three output lines report stale-review rejection, rollback and one committed winner. A check throws `LessonFailure` when an invariant is false; these checks remain active in Release builds.
 
-with TemporaryDirectory(prefix="servicemind-race-") as temp:
-    path = Path(temp) / "approval.db"
-    initialise(path)
+Several small helpers are shared by the persistence lessons. `LabSql.Open` opens a connection with a ten-second command timeout and pooling disabled, so disposed connections release the temporary file. `LabSql.Execute` creates a command, attaches the supplied transaction, binds named `$parameters` to separate values and returns affected rows. `Scalar` reads one value; `Count` inspects the lesson's fixed table names. `TemporaryLab` owns a uniquely named temporary directory and removes only that directory. Inspect their complete implementation in [LessonSupport.cs](../../src/ServiceMind.Lessons/LessonSupport.cs).
 
-    # Both browser views can have seen revision 1 before this edit commits.
-    with transaction(path) as editor:
-        editor.execute(
-            "UPDATE cases SET revision=2 WHERE tenant=? AND id=?",
-            ("Inventory", "R42"),
-        )
-    assert approve(path, 1, "Priya") == "conflict"
-    with transaction(path) as check:
-        assert check.execute("SELECT count(*) FROM decisions").fetchone() == (0,)
-    print("stale review: no decision")
+In C#, `using var` disposes its resource at the end of the enclosing scope. A transaction disposed before `Commit` rolls back. `BeginTransaction(deferred: false)` starts an immediate SQLite write transaction. `Barrier(2)` releases the two workers after both reach the same point; each worker opens its own connection. The alternate guard argument makes the broken-version exercise repeatable. [SQLite transaction behaviour](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/transactions)
 
-    try:
-        approve(path, 2, "Priya", fail=True)
-    except RuntimeError:
-        pass
-    with transaction(path) as check:
-        assert check.execute("SELECT state FROM cases").fetchone() == ("pending-review",)
-        assert check.execute("SELECT count(*) FROM decisions").fetchone() == (0,)
-    print("rollback: pending case and no decision")
+The fixtures assume an already authorised reviewer. SQLite serialises writers, while PostgreSQL has different locking and isolation behaviour. The eventual PostgreSQL adapter must pass the same acceptance cases on its own implementation.
 
-    barrier = Barrier(2)
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        first = pool.submit(approve, path, 2, "Priya", barrier=barrier)
-        second = pool.submit(approve, path, 2, "AnotherReviewer", barrier=barrier)
-        results = [first.result(timeout=20), second.result(timeout=20)]
-    assert sorted(results) == ["approved", "conflict"]
-    with transaction(path) as check:
-        assert check.execute("SELECT count(*) FROM decisions").fetchone() == (1,)
-        assert check.execute("SELECT state FROM cases").fetchone() == ("approved",)
-    print("competing approvals: one decision")
+```csharp
+namespace ServiceMind.Lessons;
+
+internal static class ApprovalRaceLesson
+{
+    public static string Approve(string path, int expected, string reviewer,
+        bool interrupt = false, Barrier? barrier = null, bool omitRevisionGuard = false)
+    {
+        using var connection = LabSql.Open(path);
+        if (barrier is not null && !barrier.SignalAndWait(TimeSpan.FromSeconds(10)))
+            throw new TimeoutException("Competing writer did not arrive.");
+        using var transaction = connection.BeginTransaction(deferred: false);
+        var revisionGuard = omitRevisionGuard
+            ? "AND $revision IS NOT NULL"
+            : "AND revision=$revision";
+        var changed = LabSql.Execute(connection, transaction, $"""
+            UPDATE cases SET state='approved'
+            WHERE tenant=$tenant AND id=$case {revisionGuard} AND state='pending-review'
+            """, ("$tenant", "Inventory"), ("$case", "R42"), ("$revision", expected));
+        if (changed == 0) return "conflict";
+        LabSql.Execute(connection, transaction,
+            "INSERT INTO decisions VALUES ($tenant,$case,$revision,$reviewer)",
+            ("$tenant", "Inventory"), ("$case", "R42"),
+            ("$revision", expected), ("$reviewer", reviewer));
+        if (interrupt) throw new InterruptedLesson("Failure before commit.");
+        transaction.Commit();
+        return "approved";
+    }
+
+    public static void Run(bool omitRevisionGuard = false)
+    {
+        using var lab = new TemporaryLab();
+        var path = lab.DatabasePath;
+        using (var connection = LabSql.Open(path))
+            LabSql.Execute(connection, null, """
+                CREATE TABLE cases (
+                    tenant TEXT NOT NULL, id TEXT NOT NULL,
+                    revision INTEGER NOT NULL, state TEXT NOT NULL,
+                    PRIMARY KEY (tenant,id));
+                CREATE TABLE decisions (
+                    tenant TEXT NOT NULL, case_id TEXT NOT NULL,
+                    revision INTEGER NOT NULL, reviewer TEXT NOT NULL,
+                    UNIQUE (tenant,case_id,revision));
+                INSERT INTO cases VALUES ('Inventory','R42',1,'pending-review');
+                UPDATE cases SET revision=2 WHERE tenant='Inventory' AND id='R42';
+                """);
+        Check.That(Approve(path, 1, "Priya", omitRevisionGuard: omitRevisionGuard) == "conflict",
+            "A stale review was accepted.");
+        using (var connection = LabSql.Open(path))
+            Check.That(LabSql.Count(connection, "decisions") == 0,
+                "A rejected review left a decision.");
+        Console.WriteLine("Stale review: no decision.");
+
+        Check.Throws<InterruptedLesson>(() => Approve(path, 2, "Priya", interrupt: true));
+        using (var connection = LabSql.Open(path))
+        {
+            Check.That((string)LabSql.Scalar(connection, null,
+                "SELECT state FROM cases")! == "pending-review",
+                    "Rollback lost the pending state.");
+            Check.That(LabSql.Count(connection, "decisions") == 0, "Rollback left a decision.");
+        }
+        Console.WriteLine("Rollback: pending case and no decision.");
+
+        using var barrier = new Barrier(2);
+        var first = Task.Run(() => Approve(path, 2, "Priya", barrier: barrier));
+        var second = Task.Run(() => Approve(path, 2, "AnotherReviewer", barrier: barrier));
+        if (!Task.WaitAll([first, second], TimeSpan.FromSeconds(25)))
+            throw new TimeoutException("Competing approvals did not finish.");
+        var results = new[] { first.Result, second.Result }.Order().ToArray();
+        Check.That(results.SequenceEqual(["approved", "conflict"]),
+            "Expected one winner and one conflict.");
+        using (var connection = LabSql.Open(path))
+        {
+            Check.That(LabSql.Count(connection, "decisions") == 1, "Expected one decision.");
+            Check.That((string)LabSql.Scalar(connection, null,
+                "SELECT state FROM cases")! == "approved", "Winner was not committed.");
+        }
+        Console.WriteLine("Competing approvals: one decision.");
+    }
+}
 ```
 
 ### Follow the experiment step by step
 
 1. **Read the fixture.** R42 begins at revision 1 in pending-review. There is no decision. The composite case key includes tenant.
 2. **Commit an edit first.** The editor changes the current revision to 2. Approving revision 1 changes no rows, so the program asserts zero decisions.
-3. **Interrupt a valid write.** Approval of revision 2 updates the case and inserts a decision, then raises an exception before the context manager commits. The connection rolls back both changes. Inspecting only the exception would miss a faulty partial commit, so the program checks both tables.
+3. **Interrupt a valid write.** Approval of revision 2 updates the case and inserts a decision, then raises an exception before Commit. Disposing the uncommitted transaction rolls back both changes. Inspecting only the exception would miss a faulty partial commit, so the program checks both tables.
 4. **Release competing writers.** The barrier makes two independently connected workers attempt revision 2. One obtains the write transaction first. Its successor sees an already approved case and returns conflict.
 5. **Check the business result.** One approved result and one conflict are necessary. The final assertions also require exactly one decision and an approved case.
 6. **Repeat the run.** A new temporary database makes the fixture independent of previous results. The winning reviewer may differ. The invariant must hold in either order.
 
 Now deliberately remove `AND state='pending-review'` from the update and run again. Both writers can update revision 2. The second decision insert violates the unique constraint, causing the experiment to fail. The constraint caught a duplicate, but the application no longer produces the documented conflict result through its intended guard. Restore the predicate.
 
-Then consider removing the revision condition instead. The very first stale approval succeeds, and the first assertion fails. A test of only the final decision count could miss this incorrect acceptance. The fixture covers the meaning of the decision as well as its uniqueness.
+The companion also supplies a controlled missing-revision variant.
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- race-without-revision-guard
+```
+
+It must exit unsuccessfully with `LessonFailure: A stale review was accepted.` A test of only the final decision count could miss this incorrect acceptance. Run `race` again to return to the guarded implementation.
 
 ## Preserve the reviewer grant through commit
 
@@ -289,6 +313,8 @@ stateDiagram-v2
 ```
 
 *Figure 10.3. Cancellation does not erase the approval history. Provider and release operations have their own states. The diagram shows the case states relevant to this chapter.*
+
+This is a **state diagram**, not a sequence of calls. A filled circle marks entry into the model. An arrow connects an allowed current state to its next state; its label names the triggering action or condition. Follow one path for a history rather than reading every arrow as work that always occurs.
 
 When cancellation wins before approval, the pending-state predicate prevents the decision. When approval commits first, cancellation is a subsequent command. It preserves the decision and records the new cancellation state. If allocation is outstanding, the application must also communicate cancellation and reconcile any late success.
 

@@ -37,102 +37,132 @@ A unique constraint on O7 is also useful, but it does not cover every subscriber
 
 ## Extend the saved producer exercise
 
-Use Python 3 and the two artefacts from Chapter 14, `producer_lesson.py` and its successful `lab.db`. Save the next listing as `consumer_lesson.py` in the same directory. It imports the transaction helper and reads M9 and E9 from the existing file.
+Use the `lab.db` created by Chapter 14 and the same .NET 10 console project. `src/ServiceMind.Lessons/ConsumerLesson.cs` reads M9 and E9 from that file. It shares the connection and command helpers explained in Chapter 10.
 
-This model deliberately keeps producer and consumer tables in one SQLite file so records can be inspected together. Each receive uses its own transaction. In the target architecture each module owns its tables and transaction. The model makes no claim about a broker, tenant isolation or provider behaviour.
+The file is part of the experiment: the receiver processes the actual payloads committed by the sender. Do not substitute an empty database. The optional sharedInbox flag selects a deliberately incorrect key for the later failure exercise; normal runs keep consumer identity in the key.
 
-The generic `effects` table represents three different local writes. For Fulfilment it represents a job keyed by O7. For Notifications it represents a delivery job keyed by D4. For Timeline it represents an activity keyed by D4. The production modules have separate tables with their own columns and lifecycle.
+```csharp
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
-```python
-import json
-from pathlib import Path
-import sys
-from producer_lesson import transaction
+namespace ServiceMind.Lessons;
 
-def receive(path, consumer, message, business_key, payload, interrupt=False):
-    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
-    with transaction(path) as db:
-        db.execute("BEGIN IMMEDIATE")
-        prior = db.execute(
-            "SELECT payload FROM inbox WHERE consumer=? AND message=?",
-            (consumer, message),
-        ).fetchone()
-        if prior:
-            if prior[0] != canonical:
-                raise ValueError("message identity has changed payload")
-            return "duplicate"
-        db.execute("INSERT INTO inbox VALUES (?,?,?)",
-                   (consumer, message, canonical))
-        if interrupt:
-            raise RuntimeError("interrupted before effect")
-        effect = db.execute(
-            "SELECT payload FROM effects WHERE consumer=? AND business_key=?",
-            (consumer, business_key),
-        ).fetchone()
-        if effect:
-            if effect[0] != canonical:
-                raise ValueError("business identity has changed terms")
-        else:
-            db.execute("INSERT INTO effects VALUES (?,?,?)",
-                       (consumer, business_key, canonical))
-        return "recorded"
+internal static class ConsumerLesson
+{
+    private static string Canonical(JsonObject payload)
+    {
+        var sorted = new SortedDictionary<string, JsonNode?>(StringComparer.Ordinal);
+        foreach (var field in payload) sorted.Add(field.Key, field.Value);
+        return JsonSerializer.Serialize(sorted);
+    }
 
-if __name__ == "__main__":
-    path = Path(sys.argv[1])
-    if not path.is_file():
-        raise FileNotFoundError("Run the producer lesson first.")
-    with transaction(path) as db:
-        db.executescript("""
-        CREATE TABLE inbox (
-            consumer TEXT, message TEXT, payload TEXT NOT NULL,
-            PRIMARY KEY (consumer, message)
-        );
-        CREATE TABLE effects (
-            consumer TEXT, business_key TEXT, payload TEXT NOT NULL,
-            PRIMARY KEY (consumer, business_key)
-        );
-        """)
-        command = json.loads(db.execute(
-            "SELECT payload FROM outbox WHERE id='M9'").fetchone()[0])
-        fact = json.loads(db.execute(
-            "SELECT payload FROM outbox WHERE id='E9'").fetchone()[0])
-    try:
-        receive(path, "Fulfilment", "M9", "O7", command, interrupt=True)
-    except RuntimeError:
-        pass
-    with transaction(path) as db:
-        assert db.execute("SELECT count(*) FROM inbox").fetchone() == (0,)
-        assert db.execute("SELECT count(*) FROM effects").fetchone() == (0,)
-    print("Interrupted receive: neither inbox nor job survived.")
-    assert receive(path, "Fulfilment", "M9", "O7", command) == "recorded"
-    assert receive(path, "Fulfilment", "M9", "O7", command) == "duplicate"
-    receive(path, "Notifications", "E9", "D4", fact)
-    with transaction(path) as db:
-        assert db.execute(
-            "SELECT count(*) FROM effects WHERE consumer='Timeline'").fetchone() == (0,)
-    print("Timeline paused: fulfilment and notification recorded.")
-    receive(path, "Timeline", "E9", "D4", fact)
-    receive(path, "Timeline", "E9", "D4", fact)
-    receive(path, "Fulfilment", "M10", "O7", command)
-    for message in ("M9", "M11"):
-        try:
-            receive(path, "Fulfilment", message, "O7", {**command, "days": 7})
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("Changed payload must be rejected.")
-    with transaction(path) as db:
-        rows = db.execute(
-            "SELECT consumer, business_key FROM effects ORDER BY consumer").fetchall()
-        assert rows == [("Fulfilment", "O7"), ("Notifications", "D4"), ("Timeline", "D4")]
-    print(rows)
-    print("One effect per owner. Equivalent M10 reused O7. Conflicts rolled back.")
+    public static string Receive(string path, string consumer, string message,
+        string businessKey, JsonObject payload, bool interrupt = false)
+    {
+        var canonical = Canonical(payload);
+        using var connection = LabSql.Open(path);
+        using var transaction = connection.BeginTransaction(deferred: false);
+        var prior = LabSql.Scalar(connection, transaction,
+            "SELECT payload FROM inbox WHERE consumer=$consumer AND message=$message",
+            ("$consumer", consumer), ("$message", message));
+        if (prior is string previous)
+        {
+            if (previous != canonical)
+                throw new InvalidDataException("Message identity changed payload.");
+            return "duplicate";
+        }
+        LabSql.Execute(connection, transaction,
+            "INSERT INTO inbox VALUES ($consumer,$message,$payload)",
+            ("$consumer", consumer), ("$message", message), ("$payload", canonical));
+        if (interrupt) throw new InterruptedLesson("Interrupted before effect.");
+        var effect = LabSql.Scalar(connection, transaction,
+            "SELECT payload FROM effects WHERE consumer=$consumer AND business_key=$key",
+            ("$consumer", consumer), ("$key", businessKey));
+        if (effect is string accepted)
+        {
+            if (accepted != canonical)
+                throw new InvalidDataException("Business identity changed terms.");
+        }
+        else
+            LabSql.Execute(connection, transaction,
+                "INSERT INTO effects VALUES ($consumer,$key,$payload)",
+                ("$consumer", consumer), ("$key", businessKey), ("$payload", canonical));
+        transaction.Commit();
+        return "recorded";
+    }
+
+    public static void Run(string path, bool sharedInbox = false)
+    {
+        if (!File.Exists(path)) throw new FileNotFoundException("Run the producer first.", path);
+        JsonObject commandPayload;
+        JsonObject factPayload;
+        using (var connection = LabSql.Open(path))
+        {
+            var primaryKey = sharedInbox ? "PRIMARY KEY (message)" : "PRIMARY KEY (consumer,message)";
+            LabSql.Execute(connection, null, $"""
+                CREATE TABLE inbox (
+                    consumer TEXT NOT NULL, message TEXT NOT NULL,
+                    payload TEXT NOT NULL, {primaryKey});
+                CREATE TABLE effects (
+                    consumer TEXT NOT NULL, business_key TEXT NOT NULL,
+                    payload TEXT NOT NULL, PRIMARY KEY (consumer,business_key));
+                """);
+            commandPayload = JsonNode.Parse((string)LabSql.Scalar(connection, null,
+                "SELECT payload FROM outbox WHERE id='M9'")!)!.AsObject();
+            factPayload = JsonNode.Parse((string)LabSql.Scalar(connection, null,
+                "SELECT payload FROM outbox WHERE id='E9'")!)!.AsObject();
+        }
+        Check.Throws<InterruptedLesson>(() =>
+            Receive(path, "Fulfilment", "M9", "O7", commandPayload, interrupt: true));
+        using (var connection = LabSql.Open(path))
+            Check.That(LabSql.Count(connection, "inbox") == 0 && LabSql.Count(connection,
+                "effects") == 0,
+                "Receiver rollback left partial handling.");
+        Console.WriteLine("Interrupted receive: neither inbox nor job survived.");
+
+        Check.That(Receive(path, "Fulfilment", "M9", "O7", commandPayload) == "recorded",
+            "First delivery was not recorded.");
+        Check.That(Receive(path, "Fulfilment", "M9", "O7", commandPayload) == "duplicate",
+            "Repeated delivery was not recognised.");
+        Receive(path, "Notifications", "E9", "D4", factPayload);
+        using (var connection = LabSql.Open(path))
+            Check.That(Convert.ToInt64(LabSql.Scalar(connection, null,
+                "SELECT count(*) FROM effects WHERE consumer='Timeline'")) == 0,
+                "Timeline ran before its delivery.");
+        Console.WriteLine("Timeline paused: fulfilment and notification recorded.");
+
+        Receive(path, "Timeline", "E9", "D4", factPayload);
+        Receive(path, "Timeline", "E9", "D4", factPayload);
+        Receive(path, "Fulfilment", "M10", "O7", commandPayload);
+        foreach (var message in new[] { "M9", "M11" })
+        {
+            var changed = commandPayload.DeepClone().AsObject();
+            changed["days"] = 7;
+            Check.Throws<InvalidDataException>(() => Receive(path, "Fulfilment", message, "O7",
+                changed));
+        }
+        using (var connection = LabSql.Open(path))
+        {
+            Check.That(LabSql.Count(connection, "effects") == 3,
+                "Expected one effect per owner.");
+            using var query = LabSql.Command(connection, null,
+                "SELECT consumer,business_key FROM effects ORDER BY consumer");
+            using var reader = query.ExecuteReader();
+            var actual = new List<string>();
+            while (reader.Read()) actual.Add($"{reader.GetString(0)}:{reader.GetString(1)}");
+            Check.That(actual.SequenceEqual(["Fulfilment:O7", "Notifications:D4", "Timeline:D4"]),
+                "Owner effects differ from the accepted intentions.");
+            Console.WriteLine(string.Join(", ", actual));
+        }
+        Console.WriteLine("One effect per owner. Equivalent M10 reused O7. Conflicts rolled back.");
+    }
+}
 ```
 
-Run after the producer lesson, from the same directory.
+Check `artifacts/reader-labs/lab.db` exists, then run from the companion repository root.
 
-```shell
-python consumer_lesson.py lab.db
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- consumer artifacts/reader-labs/lab.db
 ```
 
 Expect the following output.
@@ -140,22 +170,22 @@ Expect the following output.
 ```text
 Interrupted receive: neither inbox nor job survived.
 Timeline paused: fulfilment and notification recorded.
-[('Fulfilment', 'O7'), ('Notifications', 'D4'), ('Timeline', 'D4')]
+Fulfilment:O7, Notifications:D4, Timeline:D4
 One effect per owner. Equivalent M10 reused O7. Conflicts rolled back.
 ```
 
-The script creates its consumer tables once. To repeat the complete experiment, run both scripts against a fresh filename. Keeping the previous file makes it available for inspection and avoids silently erasing a successful result.
+The consumer creates its tables once. To repeat the complete experiment, run producer and consumer against a fresh filename. Keeping the previous file makes it available for inspection and avoids silently erasing a successful result.
 
 ## Trace the transaction and its tests
 
-Read `receive` in the order the database sees it.
+Read `Receive` in the order the database sees it.
 
 1. **Canonicalise the validated payload.** The fixed JSON structure is encoded with sorted keys and consistent separators. This compares meaningfully identical fixture objects without depending on input whitespace. A real consumer needs a contract-specific equivalence policy.
 2. **Look for the message in this consumer's scope.** A retained row with the same payload is an ordinary duplicate. The same message identity with changed fields raises a conflict.
 3. **Insert handling evidence in the open transaction.** At this point it has executed but has not committed. The injected exception verifies that the row does not survive alone.
 4. **Inspect the business identity.** A new M10 can still ask for O7. Matching retained terms can refer to the existing effect. Changed terms are a conflict even though the envelope has a new identity.
 5. **Insert an absent local effect.** Save the job or activity in the same transaction. The database constraints express the corresponding identities.
-6. **Commit before reporting completion.** Only after this transaction exits successfully should a real transport adapter acknowledge the delivery.
+6. **Commit before reporting completion.** Only after Commit returns successfully should a real transport adapter acknowledge the delivery.
 
 The first test interrupts between inbox and effect. Reconnecting shows neither row. The next call creates both. Repeating it returns `duplicate`. These observations answer the ambiguous schedule in Figure 15.1.
 
@@ -163,7 +193,14 @@ Next the test processes E9 for Notifications while Timeline remains paused. Ther
 
 ### Remove a part of the key
 
-Change the inbox primary key from `(consumer, message)` to `(message)`. Run producer and modified consumer against a fresh filename. Notifications accepts E9 first. Timeline cannot insert its own E9 row and the script fails with an integrity error. Two independent recipients have been forced to compete for one record.
+The controlled `consumer-shared-inbox` variant changes the inbox primary key from (consumer, message) to (message). Run it on a fresh producer file.
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- producer artifacts/reader-labs/shared-inbox.db
+dotnet run -c Release --project src/ServiceMind.Lessons -- consumer-shared-inbox artifacts/reader-labs/shared-inbox.db
+```
+
+The second command is expected to fail. Notifications accepts E9 first. Timeline cannot insert its own E9 row and the consumer fails with a SQLite constraint error. Two independent recipients have been forced to compete for one record.
 
 Production scope also includes tenant where required by the message and storage contract. Replicas of one logical consumer share its handling history. Timeline and Notifications have separate histories even if they run in the same host. Use that logical identity when configuring the handler and store.
 

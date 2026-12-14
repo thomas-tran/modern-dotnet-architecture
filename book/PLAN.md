@@ -104,3 +104,8 @@ The executed protocol lesson and compiled infrastructure narrow two gaps from th
 The [whole-book review](WHOLE-BOOK-REVIEW.md) records all forty chapter dispositions, primary teaching homes and release gates. Chapters 3–11 have been consolidated around distinct reader outcomes. The AI intake branch explicitly rejoins the main history, and P12 cancellation respects current case ownership and other active uses. Six new explanatory figures cover versions, retries, delegated permission, expiry, restore and cleanup ownership; three redundant early figures are removed.
 
 The continuous application, live-model evaluation, authenticated evidence association and full cloud integration remain separate implementation gates. The revised edition passed its printed lessons and structure checks. Its HTML, tagged PDF and EPUB contain forty chapters and eighty-five figures, with nineteen selected figure pages inspected and EPUBCheck reporting no errors or warnings. Independent reader review remains a release gate.
+
+
+## Reader language direction
+
+Use C#/.NET for executable application and mechanism lessons, and PowerShell 7 for setup, HTTP checks and operational automation. Follow the [.NET example migration](DOTNET-EXAMPLES-PLAN.md) before revising the printed listings. Python remains an authoring-tool dependency only. Preserve behaviour and measured provenance while removing the reader language detour.

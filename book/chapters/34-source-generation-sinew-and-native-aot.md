@@ -38,12 +38,12 @@ flowchart TB
 
 The current project targets .NET 10 and pins Sinew 1.0.0-rc.2. It uses ASP.NET Core's slim host and explicit JSON metadata for Scenario and Decision.
 
-Use Windows x64, the .NET 10 SDK, Python 3 and the native compiler prerequisites in the lab guide. Run from the repository root.
+Use Windows x64, the .NET 10 SDK, PowerShell 7 and the native compiler prerequisites in the lab guide. The SDK alone can build the JIT control; Native AOT also needs the stated native toolchain. Without that toolchain, follow the JIT path and inspect the recorded parity evidence. Run from the repository root.
 
 ```powershell
 dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=false -o artifacts/jit
 dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=true -o artifacts/aot
-python tests/eligibility.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/aot/ServiceMind.Eligibility.exe
+& ./scripts/Test-Eligibility.ps1 -Binary artifacts/jit/ServiceMind.Eligibility.exe,artifacts/aot/ServiceMind.Eligibility.exe
 ```
 
 The runner starts each executable on a fresh loopback port. It checks the page and ten HTTP scenarios, then compares decision bodies. The recorded Windows x64 runs passed. [Compiler prerequisites and lab record](../../guide/01-onboarding-eligibility.md)

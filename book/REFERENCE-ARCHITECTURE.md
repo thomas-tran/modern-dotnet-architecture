@@ -48,12 +48,14 @@ erDiagram
     CASE ||--o{ SUGGESTION : receives
     REVISION ||--o| APPROVAL : authorises
     REVISION ||--o{ EVIDENCE_RECEIPT : supports
-    APPROVAL ||--|{ OPERATION : initiates
+    APPROVAL ||--o{ OPERATION : initiates
     OPERATION ||--o{ PROVIDER_ATTEMPT : tracks
     OPERATION ||--o| RELEASE : compensates
 ```
 
 *Figure R.2. This is the resource-case model. A case can await clarification before a reviewable revision exists. A cohort extension can initiate several resource operations; P12 remains a separate plan with its own task ledger. Relationships impose no cross-module writes.*
+
+The relationship marks are explained with Figure 10.1 in [Chapter 10](chapters/10-modelling-business-rules-approvals-and-concurrency.md). Zero or more operation rows allows the interval before a consumer records its job; the outgoing instruction remains owed throughout.
 
 Use tenant plus case identity for all case lookups. R42 identifies Maya’s case. Its input version changes whenever she edits the text. The review revision changes when Requests accepts complete, materially different terms. The two counters can diverge. A spelling correction may require fresh analysis without creating a new reviewable revision. If an edit makes the current terms uncertain, withdraw them from review until Requests accepts terms for the current input. An older browser must then fail its approval guard even if it presents the last known revision.
 

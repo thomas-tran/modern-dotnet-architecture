@@ -60,6 +60,8 @@ Content-Type: application/json
  "state":"awaiting-fulfilment","statusUrl":"/requests/R42"}
 ```
 
+The storage lessons call the saved case state `approved`. This API presents that phase as `awaiting-fulfilment` to explain what Maya is waiting for. Requests owns the mapping from accepted records to public status. Neither name establishes that the provider has completed allocation.
+
 HTTP 200 describes the completed approval operation. Its body names the work still pending. Another API could accept an approval job and return HTTP 202 with a status address, but it would need to explain whether review itself had occurred. Pick one meaning and test it. This design confirms the decision before replying.
 
 A **status resource** is an address the caller can read to inspect subsequent progress. Maya and Priya may receive different permitted projections from the same case. Neither needs an outgoing message identifier to understand what to do next.

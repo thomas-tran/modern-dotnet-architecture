@@ -30,79 +30,46 @@ A simulator should retain its resources independently when testing an applicatio
 
 ## Start the two infrastructure dependencies
 
-Use Docker with Compose support. Save this as `compose.yaml` in a dedicated exercise directory. It uses the same PostgreSQL 17.6 and RabbitMQ 4.1.8 recipe exercised in the local restart proof.
+**Docker Compose** reads one configuration to run a set of related containers. Its file uses **YAML**, a text format where indentation expresses nesting. Keep the printed indentation when saving the file. The container images in this exercise require an engine configured to run Linux containers. [Compose application model](https://docs.docker.com/compose/intro/compose-application-model/)
+
+With Docker running, check `docker version` reports both client and server information and `docker compose version` reports the Compose tool. Save the following as `compose.yaml` in a dedicated exercise directory. It uses the same PostgreSQL 17.6 and RabbitMQ 4.1.8 recipe exercised in the local restart proof.
 
 ```yaml
 services:
-
   postgres:
-
     image: postgres:17.6
-
     environment:
-
       POSTGRES_DB: servicemind
-
       POSTGRES_USER: lab
-
       POSTGRES_PASSWORD: sample-local-only
-
     ports:
-
       - "127.0.0.1:5432:5432"
-
     volumes:
-
       - pgdata:/var/lib/postgresql/data
-
     healthcheck:
-
       test: ["CMD-SHELL", "pg_isready -U lab -d servicemind"]
-
       interval: 5s
-
       timeout: 3s
-
       retries: 20
-
   rabbitmq:
-
     image: rabbitmq:4.1.8-management
-
     hostname: rabbitmq
-
     environment:
-
       RABBITMQ_DEFAULT_USER: lab
-
       RABBITMQ_DEFAULT_PASS: sample-local-only
-
     ports:
-
       - "127.0.0.1:5672:5672"
-
       - "127.0.0.1:15672:15672"
-
     volumes:
-
       - mqdata:/var/lib/rabbitmq
-
     healthcheck:
-
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
-
       interval: 5s
-
       timeout: 5s
-
       retries: 20
-
 volumes:
-
   pgdata:
-
   mqdata:
-
 ```
 
 The credentials are synthetic local values. Published ports bind to loopback. The fixed RabbitMQ hostname keeps the default node name stable across recreation with a retained volume.
@@ -144,7 +111,7 @@ A **configuration source** supplies settings to the host, such as environment va
 | --- | --- |
 | Host port cannot be bound | Another process or project owns the published port. |
 | Name resolution fails in a container | The configured service name or network is wrong. |
-| TCP connection works but login fails | Credentials, role or target database differ. |
+| Network connection opens but login fails | Credentials, role or target database differ. |
 | Login works but tables are absent | Migrations or selected schema are missing. |
 | Queue exists but messages never arrive | Publisher routing, bindings or permissions need inspection. |
 

@@ -93,3 +93,19 @@ The revised edition passed the chapter-order and local-link checks, printed-sour
 The [whole-book review](book/WHOLE-BOOK-REVIEW.md) records all forty chapter dispositions, primary teaching homes and release gates. Chapters 3–11 have been consolidated around distinct reader outcomes. The AI intake branch explicitly rejoins the main history, and P12 cancellation respects current case ownership and other active uses. Six new explanatory figures cover versions, retries, delegated permission, expiry, restore and cleanup ownership; three redundant early figures are removed.
 
 The continuous application, live-model evaluation, authenticated evidence association and full cloud integration remain separate implementation gates. The new edition passed the printed lessons, contract parity, outline/local-link checks and source comparisons. HTML, tagged PDF and EPUB were rebuilt with forty chapters and eighty-five figures; EPUBCheck reported no errors or warnings. The PDF contains 281 pages and selected revised figures were proofed. See the review for scope and open release gates.
+
+
+## First-reader rehearsal
+
+The [first-reader review](book/FIRST-READER-REVIEW.md) records notation, terminology and exercise setup corrections. Reader contents no longer carry author status. ER relationships distinguish a pending instruction from a materialised receiving job. The backlog lesson now rejects a non-draining configuration and its negative case has a bounded check.
+
+A separate source directory passed SDK startup, the home page, ten HTTP cases and the printed PowerShell request. File-based C# and Python lessons, connected saved files and model-free candidate validation also passed. This uses the available SDK/package caches, not a clean operating-system installation. Independent reader testing, full integrations and publication of a matching companion revision remain release gates.
+
+
+## Reader language direction
+
+Use C#/.NET for executable application and mechanism lessons, and PowerShell 7 for setup, HTTP checks and operational automation. Follow the [.NET example migration](book/DOTNET-EXAMPLES-PLAN.md) before revising the printed listings. Python remains an authoring-tool dependency only. Preserve behaviour and measured provenance while removing the reader language detour.
+
+## .NET reader examples completed
+
+The reader-language migration supplies ten C# mechanism lessons, shared Microsoft.Data.Sqlite helpers, PowerShell verification and fresh PowerShell startup observations. The printed source is checked against the companion. Historical Python measurement evidence remains attributed to its original harness; Python is needed only for authoring tools. Full PostgreSQL/Sinew transport integration, live-model evaluation, authenticated credential enrolment, cloud qualification and independent review remain open.

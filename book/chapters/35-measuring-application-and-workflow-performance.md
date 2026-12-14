@@ -24,27 +24,27 @@ flowchart TB
 
 *Figure 35.1. The observed interval ends at a useful answer, not merely an open process. Build and publication occur before the timed exercise.*
 
-Use the Windows x64 binaries from Chapter 34 and Python 3. From the repository root, run the recorded procedure.
+Use the Windows x64 binaries from Chapter 34 and PowerShell 7. From the repository root, run the recorded procedure.
 
 ```powershell
-python benchmarks/startup.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/aot/ServiceMind.Eligibility.exe --pairs 12 --output artifacts/startup-observations.json
+& ./benchmarks/Measure-Startup.ps1 -Jit artifacts/jit/ServiceMind.Eligibility.exe -Aot artifacts/aot/ServiceMind.Eligibility.exe -Pairs 12 -Output artifacts/startup-observations.json
 ```
 
 The script starts fresh processes on new loopback ports and alternates which build runs first. It checks matching decision bodies and stops on a failed sample. A failed run needs its diagnostic output retained and investigated, rather than being silently treated as a completed comparison.
 
 | Build | Recorded samples | Median | Observed range |
 | --- | ---: | ---: | ---: |
-| Self-contained JIT | 12 | 298.80 ms | 286.85–2,360.06 ms |
-| Native AOT | 12 | 58.04 ms | 52.15–119.70 ms |
+| Self-contained JIT | 12 | 313.01 ms | 297.92–341.81 ms |
+| Native AOT | 12 | 83.34 ms | 69.32–92.40 ms |
 
-These are recorded observations from one Windows 11 x64 machine with an Intel Core i7-10700K, Python 3.14.5 and the stated .NET 10 artefacts. The first JIT sample was the longest and remains in the record. The exercise did not control operating-system file caches or identify the cause of that observation. [Ordered samples and executable hashes](../../benchmarks/startup-observations.json)
+These observations were recorded on one Windows 11 x64 machine with an Intel Core i7-10700K, PowerShell 7.7.0 and the stated .NET 10 artefacts. All ordered samples, including the first pair, remain in the record. The exercise did not control operating-system file caches. Harness setup and client initialisation occurred before timing; per-sample process creation, readiness observation and request handling remained inside it. [Ordered samples, harness version and executable hashes](../../benchmarks/startup-powershell-observations.json)
 
 Read the result in order.
 
 1. **Identify the exact binaries.** Compare their hashes with the record and retain build settings.
 2. **Inspect ordered samples.** Find the first pair before looking only at the summary.
 3. **Confirm useful behaviour.** Both builds must return the declared manager result.
-4. **Keep the long observation.** Explain uncertainty instead of discarding it without a documented reason.
+4. **Keep every observation.** Explain uncertainty instead of discarding a slow result without a documented reason.
 5. **Limit the claim.** This comparison concerns a fresh process and one request shape on that machine.
 
 Twelve observations per build are useful evidence of that exercise. They are insufficient to establish a stable tail under every host condition. An adopting team should repeat the relevant workload on its intended platform.
@@ -73,23 +73,47 @@ The plan ledger in Chapter 22 supplies the accounting rule. Its owner-versioned 
 
 ## Predict recovery before timing it
 
-A small calculation helps establish what a recovery curve should look like. Save the Python 3 listing as `backlog_lesson.py`.
+A small calculation helps establish what a recovery curve should look like. The .NET companion's `BacklogLesson.cs` calculates a constant-rate model in whole seconds. Integer division rounds up a partial final second; checked arithmetic rejects overflow.
 
-```python
-arrival = 40
-service = 60
-outage_seconds = 60
-pending = arrival * outage_seconds
-assert pending == 2400
-elapsed = 0
-while pending:
-    pending = max(0, pending + arrival - service)
-    elapsed += 1
-assert elapsed == 120
-print("Illustrative backlog: 2400 operations; idealised drain: 120 seconds.")
+```csharp
+namespace ServiceMind.Lessons;
+
+internal static class BacklogLesson
+{
+    public static (long Pending, long Seconds) Calculate(int arrival, int service,
+        int outageSeconds)
+    {
+        if (arrival < 0 || service < 0 || outageSeconds < 0)
+            throw new ArgumentOutOfRangeException(nameof(arrival),
+                "Rates and outage must be non-negative.");
+        var pending = checked((long)arrival * outageSeconds);
+        if (pending == 0) return (0, 0);
+        if (service <= arrival)
+            throw new InvalidOperationException(
+                "Backlog cannot drain without spare completion capacity.");
+        var spare = (long)service - arrival;
+        // Round up to whole seconds, as in the constant-rate discrete model.
+        return (pending, checked((pending + spare - 1) / spare));
+    }
+
+    public static void Run(int arrival = 40, int service = 60, int outageSeconds = 60)
+    {
+        var result = Calculate(arrival, service, outageSeconds);
+        if ((arrival, service, outageSeconds) == (40, 60, 60))
+            Check.That(result == (2400, 120), "Unexpected baseline arithmetic.");
+        Console.WriteLine($"Illustrative backlog: {result.Pending} operations; " +
+            $"idealised drain: {result.Seconds} seconds.");
+    }
+}
 ```
 
-Run `python backlog_lesson.py`. With no service for sixty seconds, forty accepted operations per second produce 2,400 pending operations. Recovery at sixty completions per second leaves twenty per second after continuing arrivals. Under those idealised assumptions, drain takes 120 seconds.
+Run from the companion repository root.
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- backlog
+```
+
+ With no service for sixty seconds, forty accepted operations per second produce 2,400 pending operations. Recovery at sixty completions per second leaves twenty per second after continuing arrivals. Under those idealised assumptions, drain takes 120 seconds.
 
 This is arithmetic, not a measured broker or provider capacity. It assumes constant rates, immediate recovered capacity and no permanently blocked work. If actual service is at or below continuing arrival, the backlog cannot drain under the same model.
 
@@ -126,7 +150,13 @@ A cancelled plan can still owe release. Counting it once as cancelled should not
 
 ### Exercise the claim
 
-Explain why the recorded native startup median cannot establish faster completed onboarding. Then use the forty-per-second model to predict what happens if recovered capacity is only forty per second. The backlog remains because there is no spare drain capacity.
+Explain why the recorded native startup median cannot establish faster completed onboarding. Then predict the result when continuing arrivals consume the full service capacity.
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- backlog 40 40 60
+```
+
+This deliberate failure exits with `InvalidOperationException: Backlog cannot drain without spare completion capacity.` The existing backlog cannot shrink. Run the default `backlog` command again to reproduce the 120-second drain.
 
 That second result is the starting condition for Chapter 36. Adding replicas helps only if the constrained stage can actually perform more useful work.
 

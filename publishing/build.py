@@ -25,6 +25,9 @@ MD = MarkdownIt("commonmark", {"html": False, "xhtmlOut": True}).enable("table")
 EDITORIAL_FILES = {
     "plan.md", "roadmap.md", "book/plan.md", "book/proposal.md",
     "book/editorial-review.md", "book/exemplar-review.md", "publishing/readme.md",
+    "book/chapter-journey-review.md", "book/second-developmental-review.md",
+    "book/whole-book-review.md", "book/first-reader-review.md",
+    "book/dotnet-examples-plan.md",
 }
 
 

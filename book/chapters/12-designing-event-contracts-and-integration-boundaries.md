@@ -6,7 +6,7 @@ An **event contract** is the agreement between a producer and its consumers abou
 
 A contract includes more than JSON. It also defines who may publish the fact, which business identity it concerns, what a missing field means, and what changes consumers can tolerate. ServiceMind needs those agreements even when every module initially deploys together.
 
-This chapter designs RequestApproved and follows an older consumer through an additive change. The Python exercise is runnable with Python 3. The broker and Sinew registration described afterwards belong to the target durable integration.
+This chapter designs RequestApproved and follows an older consumer through an additive change. The C# exercise runs in the .NET 10 companion. The broker and Sinew registration described afterwards belong to the target durable integration.
 
 ## Establish the invariant meaning
 
@@ -32,7 +32,7 @@ Here is an illustrative decoded envelope with abbreviated identities.
 }
 ```
 
-The timestamp expresses an instant, not a manager's local calendar label. Choose and document UTC representation. A correlation identifier supports diagnosis. It does not replace an operation key or determine whether a consumer has processed E9.
+**Coordinated Universal Time**, or **UTC**, supplies a common reference for an instant. The Z suffix in decidedAt denotes UTC. A user interface may display that instant in a local time zone without changing the recorded event time. A correlation identifier supports diagnosis. It does not replace an operation key or determine whether a consumer has processed E9.
 
 ## Identify the integration boundary
 
@@ -50,7 +50,7 @@ flowchart TB
 
 *Figure 12.1. Mapping exposes selected facts. Internal entity fields stay inside Requests, while each consumer interprets the public contract into its own model.*
 
-Avoid serializing an ORM entity directly. A new navigation property could expose private data or create a larger recursive payload. A renamed internal status could change a consumer's interpretation. An explicit contract makes those changes reviewable.
+An **object–relational mapper**, or **ORM**, maps program objects to database records. Avoid serializing one of its persistence entities directly. A new navigation property could expose private data or create a larger recursive payload. A renamed internal status could change a consumer's interpretation. An explicit contract makes those changes reviewable.
 
 A contract also establishes authority. An envelope supplied by an arbitrary external client does not become trustworthy because it declares tenant Inventory. The trusted transport and entry integration must establish which producer may publish for that destination. The consumer then checks business scope before writing effects.
 
@@ -72,39 +72,58 @@ Adding a field can still cause operational problems through message size or logg
 
 ## Run an old-reader exercise
 
-Save this listing as contract_lesson.py and run it with Python 3. It models an old consumer deliberately selecting required fields while ignoring new optional ones.
+Read `src/ServiceMind.Lessons/ContractLesson.cs` below. From the companion repository root, run the old-consumer experiment.
 
-```python
-import json
-
-def read_v1(text):
-    body = json.loads(text)
-    if body.get("contract") != "requests.request-approved" or body.get("version") != 1:
-        raise ValueError("unsupported contract")
-    payload = body["payload"]
-    revision = payload["revision"]
-    if type(revision) is not int or revision < 1:
-        raise ValueError("invalid revision")
-    return payload["requestId"], revision, payload["decisionId"]
-
-base = {
-    "contract": "requests.request-approved",
-    "version": 1,
-    "payload": {"requestId": "R42", "revision": 2, "decisionId": "D4"}
-}
-before = read_v1(json.dumps(base))
-base["payload"]["decisionReason"] = "Within current catalogue terms"
-assert read_v1(json.dumps(base)) == before
-base["payload"]["revision"] = "2"
-try:
-    read_v1(json.dumps(base))
-except ValueError:
-    print("additive field accepted; changed revision type rejected")
-else:
-    raise AssertionError("old reader accepted a changed revision contract")
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- contracts
 ```
 
-The strict integer check rejects Boolean values too, which Python otherwise treats as integer subclasses. This small detail illustrates why readers should validate domain constraints deliberately. The lesson isolates compatibility. A full consumer also verifies envelope integrity, required identifiers, time representation and trusted tenant context.
+It deliberately selects required fields while ignoring new optional ones. Expect `Additive field accepted; changed revision type rejected.`
+
+```csharp
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace ServiceMind.Lessons;
+
+internal static class ContractLesson
+{
+    public static (string Case, int Revision, string Decision) Read(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        var body = document.RootElement;
+        if (body.GetProperty("contract").GetString() != "requests.request-approved" ||
+            body.GetProperty("version").GetInt32() != 1)
+            throw new InvalidDataException("Unsupported contract.");
+        var payload = body.GetProperty("payload");
+        var revision = payload.GetProperty("revision");
+        if (revision.ValueKind != JsonValueKind.Number ||
+            !revision.TryGetInt32(out var number) || number < 1)
+            throw new InvalidDataException("Invalid revision.");
+        return (payload.GetProperty("requestId").GetString()!, number,
+            payload.GetProperty("decisionId").GetString()!);
+    }
+
+    public static void Run()
+    {
+        var body = JsonNode.Parse("""
+            {"contract":"requests.request-approved","version":1,
+             "payload":{"requestId":"R42","revision":2,"decisionId":"D4"}}
+            """)!.AsObject();
+        var before = Read(body.ToJsonString());
+        body["payload"]!["decisionReason"] = "Within current catalogue terms";
+        Check.That(Read(body.ToJsonString()) == before,
+            "An additive field changed the interpretation.");
+        body["payload"]!["revision"] = "2";
+        Check.Throws<InvalidDataException>(() => Read(body.ToJsonString()));
+        body["payload"]!["revision"] = true;
+        Check.Throws<InvalidDataException>(() => Read(body.ToJsonString()));
+        Console.WriteLine("Additive field accepted; changed revision type rejected.");
+    }
+}
+```
+
+The JSON kind check excludes Booleans and strings before TryGetInt32 tests the numeric range. A field containing true is not revision 1. This small detail illustrates why readers should validate domain constraints deliberately. The lesson isolates compatibility. A full consumer also verifies envelope integrity, required identifiers, time representation and trusted tenant context.
 
 ## Walk a migration across deployments
 
@@ -178,7 +197,7 @@ Assume version 1 defines revision as the accepted terms Priya reviewed. A new pr
 
 This is a semantic incompatibility. A **semantic change** alters what a value means even if its type stays constant. To expose it, use a fixture in which input version 4 produced accepted review revision 2. Ask each consumer which terms D4 approved. A type-only test cannot answer that question.
 
-A safe transition preserves the old meaning and adds an explicitly named field when needed. Document whether the added field is optional and what absence means. If the old meaning must change, introduce a deliberately versioned contract and migration policy. Keep old queued messages readable for their supported retention period.
+A safe transition preserves the old meaning and adds an explicitly named field when needed. Document whether the added field is optional and what absence means. If the old meaning must change, introduce a deliberately versioned contract and migration policy. Keep old queued messages readable for their supported retention period. Test the transition with both old and new readers, then compare the activity against the accepted terms. Successful parsing alone must not be the assertion.
 
 ## Give an envelope identity one meaning
 
@@ -189,12 +208,6 @@ For the example, E9 and M9 correlate with R42. Both originate from accepted deci
 These identifiers should be generated by their owner and preserved by transport translation. A consumer should not replace a missing operation key with the current delivery ID. That would make a redelivery or republished command appear to request new business work.
 
 A tenant field also needs provenance. A JSON string identifying Inventory cannot independently prove that a producer may publish into that scope. Authentication, permitted destinations and receiver policy establish the trusted producer boundary. Validate envelope claims against that boundary.
-
-## Record a compatibility expectation that can fail
-
-Use one fixture where source input version 4 led to review revision 2. D4 approved revision 2. The old and new readers must continue interpreting the field as review revision 2, even after the producer adds an optional reason. Comparing only the parsed integer or the fact that the consumer returned success would miss a valid-looking change in meaning.
-
-An incompatible writer that begins placing 4 in that field can pass a schema test. Compare the resulting activity against the reviewed terms to expose the error. If a new contract really needs both versions, add an explicitly named input-version field and preserve the old review-revision meaning. When testing rollback, retain both old and new payloads while verifying which reader version can still process them.
 
 ## Avoid treating an integration fact as an execution grant
 
