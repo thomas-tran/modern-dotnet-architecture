@@ -1,6 +1,12 @@
 # Chapter 1. The architecture behind a simple request
 
-Before Priya can approve anything, ServiceMind has to decide what to show her. The database task in Maya's onboarding request asks for seven days and says her manager has already agreed. Alex, who manages development resources, needs both the exact request and an approval he can check later. Which parts of Maya's message should the application carry forward?
+Put yourself at Alex’s desk when the original ticket arrives, before Maya changes the duration. Two phrases sit beside each other on his screen.
+
+> “a development database for seven days”
+>
+> “Priya said the onboarding was fine”
+
+Alex could put both into the same notes field. He could also copy the first into “Requested duration” and tick “Approved” on the strength of the second. Imagine Priya opening that record tomorrow. Which parts could she trace to Maya, and where would she look for a decision of her own?
 
 ServiceMind starts by keeping a **case**, the saved record of the request. The **terms** are the details someone can review, such as the type of database and the number of days it will be available. The original ticket stays with the case. If Maya revises her request, Priya can still see which terms she reviewed.
 

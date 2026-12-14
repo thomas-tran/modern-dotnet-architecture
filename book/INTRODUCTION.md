@@ -1,16 +1,16 @@
 # Introduction
 
-Maya joins the Inventory engineering team on Monday. Before her first pairing session she needs access to the repository, a development workspace, team collaboration tools and a temporary database. There is also a starter course to assign. Some access may already exist from an earlier project.
-
-She sends the company service desk a request.
+Maya can already open the Inventory repository. She helped the team on an earlier project. On Monday she will join them for her first pairing session, and opening the code is only part of what she needs. She sends the service desk one ticket for the whole setup.
 
 > Set me up for Inventory before Monday's pairing session. I need contributor access to the repository, a standard workspace and a development database for seven days. Add the team tools and starter course. Priya said the onboarding was fine.
 
-Alex helps teams obtain development resources. The request sounds routine until he tries to act on it. Does Maya already have repository access? Does assigning the course mean she may use the workspace immediately, or must she complete it first? Which parts did Priya, her manager, agree to?
+Alex helps teams obtain development resources. The request sounds routine until he tries to act on it. Which access can Maya carry over from the earlier project? Does assigning the course mean she may use the workspace immediately, or must she complete it first? Which parts did Priya, her manager, agree to?
 
 Start with the database. It is small enough to follow from beginning to end. Maya supplies the resource and duration, Priya reviews those terms and a provider creates the database. Each step leaves something the next person needs.
 
-Now Maya shortens the duration to three days while Priya still has the original page open. Later the provider becomes unavailable. It might even create a database and lose its reply. Alex needs to keep the reviewed terms, the unfinished work and the known resource separate so he can recover without asking for approval again or creating another database.
+Maya sends a correction. Three days will do. Priya still has the seven-day request open in her browser, with an Approve button at the bottom. If she clicks it now, which duration has she agreed to? Changing a single number has turned an ordinary form into an architecture problem.
+
+Later, even a perfectly recorded three-day approval leaves Alex with a different puzzle. The system that creates the database stops answering. It may already have created one. The next click could give Maya her first database or her second.
 
 The wider onboarding request adds the same questions across several tasks. Some can finish independently. Others wait for training evidence. Cancellation may require releasing a database while preserving repository access Maya held before she joined the team. We will build the reasoning for one operation before coordinating the whole plan.
 

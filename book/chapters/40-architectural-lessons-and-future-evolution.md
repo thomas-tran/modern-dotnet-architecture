@@ -122,10 +122,12 @@ Future changes should answer a similarly specific problem. Another cloud mapping
 
 ### Complete the journey
 
-Write the message Maya should receive while the database release is uncertain. A useful answer explains that P12 is cancelled, the sandbox grant was removed, existing team access is retained, and the original database is still being reconciled. It does not promise that every resource has disappeared.
+Write the message Maya should receive while the database release is uncertain. Compare yours with the message support could send from the recorded facts.
+
+> Your Inventory onboarding plan is cancelled. We removed the sandbox repository access created for this plan. You can still open the Inventory repository using the access you had before onboarding. We’ve requested release of your development database and are waiting for confirmation.
 
 Then draw your own domain's equivalent case. Identify a human decision, one delayed effect, one pre-existing entitlement and one competing legitimate owner. Define what cancellation means before selecting the mechanism that implements it.
 
-Maya can still open the Inventory repository after cancelling P12. With attributable effects, explicit authority and an honest status, she and support can now understand why.
+On the first page, Maya could already open the Inventory repository. On the last page, she still can. The difference is that Alex can now point to the grant that explains why, the sandbox grant he removed and the database release he still owes her.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](39-applying-the-architecture-to-another-business-domain.md)

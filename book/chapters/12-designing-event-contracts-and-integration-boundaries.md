@@ -215,7 +215,7 @@ RequestApproved can support a notification, but it does not grant arbitrary reso
 
 This distinction limits the event payload. A raw session token is unnecessary for explaining approval and may be expired by delivery time. A complete personnel record expands the disclosure to every subscriber. Publish the selected decision facts, preserve ownership and obtain current execution authority through the explicit workflow boundary.
 
-## Exercise and worked reasoning
+## Can an older reader explain the approved price?
 
 Finance wants the approved resource cost in RequestApproved. Is cost a display estimate or the binding amount Priya accepted? If it is binding, the approved revision must identify its currency and pricing context. Publishing a new estimate later under the same decision identity would change the fact.
 

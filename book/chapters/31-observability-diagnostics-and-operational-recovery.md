@@ -2,7 +2,7 @@
 
 The release is recorded and its worker can receive. Maya still sees **Awaiting fulfilment** for R42. The web endpoint answers health probes and the fulfilment queue is empty. Oliver has to decide whether to replay a message, restart a process or investigate the provider.
 
-Begin with the records, before choosing a repair. In this independent sandbox run, R42 has the familiar three-day approval D4 and original operation O7.
+Priya offers to approve the request again. Oliver has one lookup to make before he answers her. Choose where you would spend it. This is a worked sandbox scenario with the three-day approval D4 and allocation O7.
 
 | Observation | Available evidence |
 | --- | --- |
@@ -12,7 +12,9 @@ Begin with the records, before choosing a repair. In this independent sandbox ru
 | Provider attempt | The call timed out before a result was saved. |
 | Timeline | The approval activity exists. |
 
-What is the last confirmed effect? It is the local job, followed by an uncertain external attempt. Replaying approval would target an earlier boundary that already succeeded. The safe next investigation is the provider's original O7.
+Cover the provider row for a moment. An empty queue fits two histories equally well. In one, a worker saved its job and has yet to call the provider. In the other, the provider created a database and its reply was lost. The queue looks identical in both.
+
+Uncover the row. The timeout establishes an attempt. It still leaves the outside result open. Oliver can tell Priya that her decision is safely recorded and look up O7 with the provider. Finding an existing allocation would give him a resource to reconcile. An inconclusive lookup leaves the job open under that same identity.
 
 ## Give each observation a job
 

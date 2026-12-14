@@ -266,7 +266,11 @@ The route manifest can expose an accidental addition of Agent to the plan-approv
 
 ## Keep partial progress useful
 
-Four ready tasks and one blocked task do not establish complete onboarding. Show Maya what she can use and what condition is missing. The approved partial-access policy decides whether successful tasks may be used before all tasks finish.
+Suppose Maya asks the assistant, “Can I start pairing?” Pause the fixture at its first status read. The database, tools and training assignment have reported ready. The repository is blocked. No workspace result has arrived. Write one sentence the assistant could defend from those records.
+
+> Your database and team tools have reported ready. Your starter course is assigned. Repository access is blocked, and I’m still waiting for the workspace result.
+
+There are two different follow-up questions. Maya can ask what is holding up the repository, which requires a permitted source for the reason. She can also ask to use the database on its own, which requires the current partial-access policy. A progress read supplies the facts for the first sentence. It grants no new access.
 
 Cancellation requires attribution and accepted scope. Preserve a repository role held before P12. A reused R42 resource can be released only when cancellation is authorised for that case and no other accepted use still depends on it. Target the original reference and keep cleanup visible. Chapter 40 works that shared-ownership decision.
 

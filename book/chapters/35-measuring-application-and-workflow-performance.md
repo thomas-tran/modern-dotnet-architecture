@@ -39,7 +39,9 @@ The script starts fresh processes on new loopback ports and alternates which bui
 
 These observations were recorded on one Windows 11 x64 machine with an Intel Core i7-10700K, PowerShell 7.7.0 and the stated .NET 10 artefacts. All ordered samples, including the first pair, remain in the record. The exercise did not control operating-system file caches. Harness setup and client initialisation occurred before timing; per-sample process creation, readiness observation and request handling remained inside it. [Ordered samples, harness version and executable hashes](../../benchmarks/startup-powershell-observations.json)
 
-Read the result in order.
+Suppose Alex writes in the release notes, “Maya gets her database about 230 milliseconds sooner.” You can reproduce his arithmetic from the two medians. Now point to the first database allocation in the timed request. There isn’t one. What Alex observed was a shorter wait for an eligibility answer from a freshly started process. To find out when Maya can pair, he needs a different finish line.
+
+When reviewing a result like this, work back from the claim to the evidence.
 
 1. **Identify the exact binaries.** Compare their hashes with the record and retain build settings.
 2. **Inspect ordered samples.** Find the first pair before looking only at the summary.

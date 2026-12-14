@@ -1,6 +1,8 @@
 # Chapter 25. Understanding selective disclosure with SD-JWT
 
-Daniel's training provider knows his course, completion result and examination score. ServiceMind needs to know that he passed the required course and that the assertion is current. Asking for the whole training record would collect information unrelated to that decision.
+Imagine a review screen with three fields from Daniel’s training provider. The course is Inventory development, the result is Passed and the score is 93. Cross out every field Priya could lose and still decide whether Daniel completed the required course. Then ask a harder question. If ServiceMind received all three fields before drawing that screen, who already knows the score?
+
+The verifier does. Hiding a column at the last step leaves the mark in the incoming record. Daniel needs to be able to show completion while the score stays with him and the issuer. ServiceMind will also need to establish who issued the evidence, whom it concerns and when it is valid.
 
 A **JSON Web Token**, or **JWT**, carries claims in a compact representation. An issuer-signed token protects the integrity of its signed material. Its usual encoded payload is readable by a party who receives it. Encoding is not secrecy.
 

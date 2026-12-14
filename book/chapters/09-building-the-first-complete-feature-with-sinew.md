@@ -1,6 +1,8 @@
 # Chapter 9. Building the first complete feature with Sinew
 
-The browser tour established three kinds of response. We have since chosen feature and module boundaries. Now Alex must connect the typed eligibility query to its handler without losing the access checks the tour observed.
+Take the same seven-day ticket from the browser lab and change just the caller. Priya asks as a manager and gets an eligibility decision. An assistant asking on her behalf gets a refusal. If you put a breakpoint on the first line of the duration rule, which request should reach it?
+
+Only Priya’s. Following the assistant’s request until it stops is a way to see what Sinew contributes to this slice. Following Priya’s one step further shows which decision still belongs to ServiceMind.
 
 Sinew provides the dispatch mechanism for this path. An **application message** is the typed input, its **handler** executes the operation, and **registration** makes that relationship available to the running application. The following source uses .NET 10 and Sinew 1.0.0-rc.2.
 

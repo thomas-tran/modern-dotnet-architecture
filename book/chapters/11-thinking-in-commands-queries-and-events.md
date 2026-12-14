@@ -125,9 +125,11 @@ An audit record can describe an attempted action. Its contract and visibility di
 
 This is a general naming test. Ask what a consumer is entitled to believe after reading the message. If the answer depends on consulting logs to discover whether the producer actually committed, the contract needs a clearer meaning.
 
-## Exercise and worked reasoning
+## What does the recipient owe?
 
-Classify the following proposals before choosing a transport.
+Priya clicks Approve once. Fulfilment and Timeline are both online. Sketch what each should do if it receives a second copy of the same message. Then try giving Timeline the allocation instruction and Fulfilment the approval activity. Which recipient now has enough information and authority to do its job?
+
+Use the four proposals below to check your sketch. Each row names the promise its recipient is being asked to keep.
 
 | Proposed operation | Suitable meaning | Design question |
 | --- | --- | --- |
