@@ -19,6 +19,7 @@ The [expanded use case](book/SERVICEMIND-USE-CASE.md) follows a deadline-bound t
 | 3 | Persistent .NET lifecycle | Eligibility host exists. Durable lifecycle is designed. | Submit R42, confirm and edit terms, reject stale approval, accept current review, persist cancellation and maintain tenant and self-approval rules. |
 | 4 | Local durable journey | PostgreSQL and RabbitMQ dependency recipe verified separately. Application integration remains open. | Joined transaction, relay, separate subscriber effects and a provider simulator. Recover approval during outage and reconcile cancellation with late success. |
 | 5 | Remaining core manuscript | Parts I–III have full drafts. Repeated tours and code need consolidation against the application. | One home for each full listing, consistent state and identifiers, normal-entry walkthroughs and interpreted failure observations. |
+| 5a | AI chapter journey | Chapters 18–23 revised around one candidate, clarification, scoped sources, P12 and delegated reads. | Printed lessons, saved-response handoff, nine-case C# grant table and bounded recorded tool loop. Live-model and durable-agent integration remain milestones 6–7. |
 | 6 | Model evaluation | Rules fixture and application-side validation lessons exist. No completed local-model comparison. | Frozen synthetic labels, pinned candidate and runner, saved responses, raw quality/resource observations and an explicit adoption decision. |
 | 7 | Working agent | Five-task accounting and scoped-tool designs exist. | Separate P12, reuse check for R42, proposal and clarification interaction, restricted status tool, denied approval and current revocation. |
 | 7a | Advanced feature demonstrations | Pinned capability map authored. ServiceMind integrations remain open. | Scheduled reminders and expiry, a bounded saga test, cancellable progress streaming, manifest changes and quarantine recovery. Cohort, ordering, batch and encryption extensions have separate qualification. |
@@ -65,3 +66,13 @@ Keep review reports and implementation status outside the reader edition. Publis
 On 14 December 2026, the outline and local-link check passed for eight parts and forty chapters. The connected producer and consumer lessons passed with one saved file, including receiver rollback, repeat delivery, independent subscriber effects, equivalent operation reuse and conflicting payload rejection. Deliberate removal of subscriber scope and early producer commit failed as expected. The existing C# policy, concurrency mutation, remaining Python lessons and both Windows x64 eligibility builds also passed.
 
 The rebuilt offline HTML, tagged PDF and EPUB contain forty chapters and eighty-two figures. Representative revised diagrams and code were inspected. EPUBCheck passed without errors or warnings. The expanded product scenario and pinned Sinew capability map are authored designs. Full durable application, agent, protocol and Azure integrations remain open milestones.
+
+## Diagram direction
+
+The [diagram policy](publishing/DIAGRAMS.md) adds explicit context, logical architecture, local and Azure deployment views. The Archify companion overview passed nine deterministic artifact checks and browser containment at four desktop sizes, followed by light/dark inspection. Its JSON and HTML are stored together. A print-sized export remains a separate qualification. Existing Mermaid execution and state figures remain reproducible sources for the reader formats.
+
+## AI journey verification
+
+The revised Chapters 18–23 passed the outline and local-link check. The runner compiled the C# grant lesson with one allow and eight denials, consumed Chapter 19's saved JSON through Chapter 20's file path, and ran the scoped retrieval and bounded recorded-tool lessons. Existing producer/consumer mutations, concurrency, other printed lessons and JIT/AOT HTTP parity also passed. The PowerShell runner example passed syntax parsing. No live-model quality or latency result is claimed.
+
+The updated HTML, tagged PDF and EPUB contain forty chapters and eighty-two figures. Representative Part IV diagrams and the C# listing were inspected. EPUBCheck reported no errors or warnings. The Archify companion has its own deterministic and browser receipt, separate from static reader-edition verification.

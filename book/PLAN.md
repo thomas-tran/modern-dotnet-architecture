@@ -78,6 +78,10 @@ Use the [ServiceMind use case](SERVICEMIND-USE-CASE.md) and [pinned Sinew featur
 | Deployment and operations | Provide explained Bicep and pipeline files, then carry one revision through an incident and restore. | Sandbox identity checks, compatibility observation, retained operation recovery and teardown inventory. |
 | Measurement and evolution | Complete one equivalent-work comparison and workflow experiment. Revise the closing cases from their evidence. | Reproducible raw results, bounded claims, cutover with unresolved operations and a worked final decision. |
 
+## Architecture views
+
+Follow the [diagram policy](../publishing/DIAGRAMS.md). Introduce context in 1 and responsibility in 4 before detailed code and message traces. Keep local process boundaries in 28 and Azure hosts and identities in 29. Archify supplies the explorable overview and selected deployment maps. Mermaid remains the sequence and state source. Qualify static SVGs at print and EPUB sizes before replacing existing figures.
+
 ## Review and publication
 
 Read each revised batch continuously before copy-editing. Ask whether every chapter introduces a distinct problem, whether each new concept is explained when needed and whether the next activity uses an earlier result. Consolidate related sections and retain useful depth.

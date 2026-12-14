@@ -149,3 +149,9 @@ The current brief is the [chapter journey review](CHAPTER-JOURNEY-REVIEW.md) and
 Chapters 13–17 were rewritten as a continuous investigation of browser receipt recovery, producer commitment, receiving effects, delayed views and compensation. Chapters 14 and 15 now share saved messages in a disposable SQLite file. Their printed lessons and deliberate failure mutations passed. The revision also corrected the introduction and continuity in Chapters 1, 3, 6, 7, 9, 10, 11, 19, 20, 22 and 40. Full query code remains in 9, conditional approval SQL in 10 and two-runtime publishing in 34.
 
 The remaining chapters retain their draft status. Their detailed future implementation work is listed in the roadmap. This batch does not complete the continuous .NET lifecycle, real transport, local-model evaluation, .NET verifier or Azure deployment.
+
+## AI journey revision
+
+Chapters 18–23 now develop one ambiguous input through task evaluation, a full runner response, validation, scoped source retrieval, a separately approved P12 and current delegated authority. Related sections were consolidated and original listings gained explained outcome traces. Chapter 22 adds a bounded recorded tool loop to the task-accounting exercise. Chapter 23 adds a runnable C# grant table. The standalone lesson boundaries remain explicit.
+
+The companion Archify overview illustrates the reference design. It is accompanied by editable source and an artifact receipt. The [diagram policy](../publishing/DIAGRAMS.md) distinguishes interactive review, static print legibility and detailed Mermaid views.

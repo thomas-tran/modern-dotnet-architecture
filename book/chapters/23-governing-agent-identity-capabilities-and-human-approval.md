@@ -1,156 +1,168 @@
 # Chapter 23. Governing agent identity, capabilities and human approval
 
-Priya authorises the onboarding assistant to look up one case for a status update. The next time she opens the conversation, the assistant tries to approve that case. Which part of the application can tell that this is a tool call made on Priya's behalf rather than a decision she made herself?
+The assistant in Chapter 22 stopped when its recorded choices asked for approvePlan. That demonstrated the local tool registry. Sarah now bypasses that registry and sends the proposed call directly to the application.
 
-**Agent identity** identifies the software actor making a tool call. **Delegation** associates that actor with a user and permitted purpose. A **capability** describes an allowed action over a scope. **Revocation** removes permission before a previously issued grant would otherwise expire.
+If the server trusts the caller's tool list, it may approve the plan anyway. If the adapter turns the assistant into Priya's human identity, a user-only declaration may also appear satisfied. The boundary must hold on the actual operation, regardless of how the call arrives.
 
-These concepts belong to the server's authority model. A model chooses a tool and arguments, but application code establishes who is calling and what that call may do. This chapter develops the boundary for ServiceMind's proposed status assistant. The current lab demonstrates a narrower synthetic agent denial.
+**Agent identity** identifies the software actor. **Delegation** records whom it acts for and for what purpose. A **grant** permits an action over a scope under stated conditions. **Revocation** removes that permission before expiry. This chapter develops a delegated read of P12 and tests the conditions in ordinary C# before mapping them to the application.
 
-## Distinguish a role from a scoped grant
+## Establish the actor outside the arguments
 
-A **role** groups permissions associated with a responsibility, such as reviewer. A **grant** records permission for a particular actor, operation and scope under stated conditions. A manager role does not necessarily permit every case. A status-read grant for R42 does not permit R43.
+An authenticated user and a delegated agent represent different actions. The tool adapter establishes the agent's own identity, its trusted tenant and its relationship to Priya. The model's arguments select a resource within that scope. They cannot choose a caller kind or impersonated user.
 
-For the reference tool, resolve the trusted agent identity before reading arguments. Resolve its delegation and grant from the application's trusted authority. Then locate R42 within the trusted tenant and evaluate both the agent's scope and the delegating user's current rights. Each step can narrow the permission.
+For the first tool, accept only a plan identity and return a limited progress projection. A plan-read grant does not automatically permit reading every linked resource case, credential or provider record.
 
-A **bearer token** can be used by a party that possesses it under its protocol. A key-bound token adds proof involving a holder key. Neither representation independently decides which business operation the application permits. Choosing a token format is downstream of the authority model.
+| Value | Trusted source | What the model may supply |
+| --- | --- | --- |
+| Agent identity | Authenticated tool session or workload association | No replacement identity. |
+| Acting-for relationship | Validated delegation record | No arbitrary user to impersonate. |
+| Tenant | Trusted actor and resource policy | No tenant switch through arguments. |
+| Permitted operation | Route declaration and current grant | A proposed tool name that the server evaluates. |
+| Plan | Validated argument within permitted scope | P12 or another identity subject to checks. |
 
-## Define the actor without borrowing the user's identity
+**Authentication** establishes who is calling. **Authorisation** decides whether that actor may perform the operation on the resource. The fuller treatment in Chapter 24 compares human, worker and evidence paths. Here the important consequence is that an established identity still needs current permission for P12.
 
-An assistant acting for Priya remains an agent. The application records both the actor and the relationship to the user. Substituting Priya's human caller kind would erase the distinction used to restrict approval.
+## Express the permission as intersecting conditions
 
-A trusted entry adapter authenticates the session or workload and constructs caller context. The model's payload cannot establish a tenant, owner, role or capability by naming it. A tool argument is input to validate.
+The effective permission is limited by the route, grant, delegating user's current access and resource policy. A pass at one layer cannot compensate for a failure at another.
 
-For the first tool, permit a read of one case status. The resource scope is R42 in Inventory, subject to the user's current rights. The returned projection contains status and an allowed next action. Approval remains a human operation.
+Use an explicit grant for the synthetic example. It binds the onboarding assistant, Priya, Inventory and P12 to a read, with an expiry and revocation state. A role called Manager alone would not express that scope.
 
-## Calculate effective permission
+Save the following as `DelegatedRead.cs`. With the .NET 10 SDK, run `dotnet run --file DelegatedRead.cs`. It uses plain records and no external packages.
 
-Think of effective scope as the intersection of the tool's declared operations, the agent grant, the delegating user's current authority and the resource's current access policy. Any one can be narrower.
+```csharp
+var now = DateTimeOffset.Parse("2026-12-14T00:00:00Z");
+var agent = new Actor("Agent", "onboarding-assistant", "Inventory", "Priya");
+var grant = new ReadGrant("onboarding-assistant", "Priya", "Inventory",
+                         "P12", now.AddMinutes(10), false);
+Check("permitted plan", MayRead(agent, grant, "P12", true, now), true);
+Check("another plan", MayRead(agent, grant, "P99", true, now), false);
+Check("another tenant", MayRead(agent with { Tenant = "Finance" },
+      grant, "P12", true, now), false);
+Check("different user", MayRead(agent with { ActingFor = "SomeoneElse" },
+      grant, "P12", true, now), false);
+Check("user access removed", MayRead(agent, grant, "P12", false, now), false);
+Check("expired grant", MayRead(agent, grant, "P12", true, grant.Expires), false);
+Check("revoked grant", MayRead(agent, grant with { Revoked = true },
+      "P12", true, now), false);
+Check("authority unavailable", MayRead(agent, null, "P12", true, now), false);
+Check("human caller on agent path", MayRead(agent with { Kind = "User" },
+      grant, "P12", true, now), false);
 
-| Check | Example denial |
-| --- | --- |
-| Tool declaration | Agent calls ApproveRequest. |
-| Grant | Read grant covers R42, but arguments identify R43. |
-| User authority | Priya's assignment has been removed. |
-| Resource policy | Case belongs to another tenant. |
-| Grant lifecycle | Agent registration is revoked or expired. |
+static bool MayRead(Actor actor, ReadGrant? grant, string requestedPlan,
+                    bool userMayRead, DateTimeOffset now) =>
+    grant is not null &&
+    actor.Kind == "Agent" &&
+    actor.Id == grant.Agent &&
+    actor.ActingFor == grant.User &&
+    actor.Tenant == grant.Tenant &&
+    requestedPlan == grant.Plan &&
+    userMayRead &&
+    !grant.Revoked &&
+    now < grant.Expires;
 
-An allow result at one level does not bypass the others. A valid signature on a capability token can prove integrity and key possession under its protocol, while the application still evaluates current policy.
+static void Check(string name, bool actual, bool expected)
+{
+    if (actual != expected) throw new Exception(name);
+    Console.WriteLine($"{name}: {(actual ? "allowed" : "denied")}");
+}
 
-## Trace the server boundary
+record Actor(string Kind, string Id, string Tenant, string ActingFor);
+record ReadGrant(string Agent, string User, string Tenant, string Plan,
+                 DateTimeOffset Expires, bool Revoked);
+```
+
+Expect one allowed result and eight denied results. The helper is deliberately the agent-read policy only. A human reader uses a separately defined operation and policy. Synthetic actor strings stand in for trusted identity facts. This exercise performs no authentication, grant-store access or Sinew dispatch.
+
+Read the policy from left to right. A grant must exist. The actor remains an agent. Its own identity, represented user and tenant must match the grant. P12 must be the selected plan. Priya must still be permitted to read it. Revocation and expiry then narrow the result.
+
+The `userMayRead` parameter is a trusted policy result supplied by the application adapter. It cannot be a writable field in the model's payload. The null-grant case represents inability to establish current authority under this exercise's fail-closed promise.
+
+## Put the policy behind the real operation
+
+The C# table proves a decision over supplied facts. The adapter must now obtain those facts correctly and invoke it for every entry path.
 
 ```mermaid
 sequenceDiagram
-    participant M as Model runtime
+    participant M as Model or direct caller
     participant A as Trusted tool adapter
     participant S as Sinew operation
-    participant R as Resource policy
-    M->>A: Read status for R42
-    A->>A: Establish fixed actor and delegation
-    A->>S: Dispatch typed query
-    S->>R: Check current user, grant and case scope
-    R-->>S: Permitted scoped facts
-    S-->>A: Limited status projection
-    A-->>M: Return permitted status
-    M->>A: Approve R42
-    A->>S: Dispatch with same agent identity
-    S-->>A: Denied before approval handler
-    A-->>M: Return documented denial
+    participant G as Current authority and resource policy
+    M->>A: ReadPlanStatus for P12
+    A->>A: Establish agent and delegation
+    A->>S: Dispatch typed query with fixed caller
+    S->>G: Check grant, user access and plan scope
+    G-->>S: Permitted limited projection
+    S-->>A: Current plan progress
+    A-->>M: Return permitted fields
+    M->>A: ApprovePlan for P12
+    A->>S: Dispatch with unchanged agent kind
+    S-->>A: Deny before approval handler
+    A-->>M: Classified denial
 ```
 
-*Figure 23.1. The adapter retains actor identity across tools. A different tool name cannot convert the agent into its human owner.*
+*Figure 23.1. Tool selection changes the proposed operation. It does not change the actor into the human whose grant constrains the call.*
 
-The policy should be tested through direct tool invocations, including arguments the model would normally avoid. A prompt-level instruction can improve usability. It does not establish server-side enforcement.
+Implement in stages.
 
-## Give the status assistant a stopping rule
+1. **Authenticate the entry session.** Resolve the real software actor and validate its delegation. Reject body fields that attempt to establish identity.
+2. **Construct one caller context.** Preserve agent kind and the acting-for relationship when entering the application.
+3. **Dispatch an explicit status operation.** Give it an access declaration and a resource policy for the current plan.
+4. **Read current authority.** Resolve grant state, expiry, Priya's access and tenant/resource relationship.
+5. **Project only required fields.** Return task states, source versions and permitted next actions. Exclude secrets, raw evidence and provider credentials.
+6. **Record the decision.** Include actor, represented user, plan, operation and classified outcome in the protected audit record.
 
-Maya asks whether her database is ready. The assistant can read the current permitted status for R42 and explain the next action. Suppose the status lookup is unavailable. Repeating the lookup indefinitely cannot tell Maya whether the provider has already created the database. An unrelated write tool would take the assistant outside its purpose.
+Sinew trusts caller context established by application code. The existing eligibility query demonstrates an agent remaining denied even while acting for a manager. A new progress route needs its own declaration and resource rule. An internal route without Access is not a universal deny rule in the pinned release. Review custom entry adapters as well as attributes. [Pinned access semantics](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/security/access.md)
 
-A **run budget** is a limit on how much work one assistant request may attempt. For a first experiment, give the status assistant one normal lookup and, if the authority checks still pass, one retry for a transient failure. A transient failure is an interruption that may clear without changing the request, such as a temporary connection failure. After the budget is exhausted, return a message that status could not be verified and offer the normal case link or support path.
+A route manifest can make an added Agent caller kind visible in review. It does not describe every handwritten endpoint or the meaning of arbitrary policy code. Review those changes and keep direct negative tests beside the declaration check.
 
-| Tool result | What the assistant can say | What the application records |
+## Reuse the conversation after permission changes
+
+At 09:00 the assistant reads P12. At 09:05 Sarah revokes its grant. At 09:06 the same conversation asks for another update.
+
+The old tool description and remembered answer supply no current authority. Under the reference promise, the next read checks current grant state and denies fresh protected data. Change `Revoked` in the C# fixture to observe that policy decision.
+
+A cache can improve latency under a different freshness promise, but state its exposure. Immediate revocation cannot be established by an unexamined cached allow. If the current authority store is unavailable, the system refuses the read or follows an explicitly adopted freshness policy.
+
+Previously disclosed information cannot be made unseen. Minimise the original projection and define conversation retention. Revocation governs future access under the promised freshness rule.
+
+A long-lived stream introduces another time boundary. Sinew checks stream access when enumeration starts. If a progress stream is meant to stop after revocation, its handler needs current checks and a termination policy. Closing the stream stops that read path. It does not cancel the durable onboarding plan. [Pinned stream lifecycle](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/handlers/streaming.md)
+
+## Keep the assistant within its run budget
+
+The two-step budget in Chapter 22 belongs to the teaching fixture. An application budget should reflect the tool's cost and expected response time. A transient read failure can justify a bounded retry while the same grant remains current. A current denial should stop further access attempts.
+
+| Result | Assistant continuation | Server observation |
 | --- | --- | --- |
-| Permitted status read returns Awaiting fulfilment. | The case is waiting for allocation. | The permitted case ID, tool outcome and status version used in the reply. |
-| A temporary read failure recovers on the retry. | Explain the result of the successful read. | Both attempt outcomes and the result used in the reply. |
-| The grant is revoked before the retry. | Status is unavailable through the assistant. | The authority failure and the stopped attempt. |
-| The provider was never queried within this tool's permissions. | Explain the last permitted status and its limits. | The projection version, without adding an invented provider result. |
+| P12 read succeeds | Explain the returned task states and versions. | One permitted scoped read. |
+| Temporary read failure | Retry only within the adopted budget and current authority. | Separate classified attempts. |
+| Grant revoked before retry | Explain that progress cannot be read through this delegation. | Denial, with no fresh protected projection. |
+| Budget exhausted | Offer the normal case or support path. | Stopped loop, with no invented status. |
 
-Test the budget with a fake status tool that always times out. Count attempted reads, confirm that the assistant returns a useful stopping outcome and inspect the database and provider records for unexpected effects. Then revoke the grant between attempts. That checks the authority decision at the retry boundary, where a test of the first call alone would miss it. The budget above is a sample test policy. Derive your own limit from the cost and expected duration of the tool. [Multi-Agent AI Engineering](https://www.packtpub.com/en-in/product/multi-agent-ai-engineering-9781806690879)
+The assistant's natural-language answer also needs evaluation. It can read a truthful partial result and incorrectly claim complete. That is an explanation error, separate from the server's access boundary. Preserve safe source versions so the statement can be compared with the data it actually received.
 
-## Configure the grant the server will test
+## Distinguish progress access from recovery authority
 
-Record the agent’s own identity, the account delegating access, the tenant, R42 and the permitted read operation. Include expiry and a way for the authority service to mark the grant revoked. From the tool invocation, the server can now identify both the agent and the person it represents.
+A reconciliation tool can schedule work and contact a provider. It needs a separate operation and grant from readPlanStatus. It must preserve the original operation and accepted terms.
 
-When Priya revokes access during a conversation, the next read still needs a current grant. An expiry time limits how long a grant can last. To promise that revocation takes effect on the next call, check current authority on that call or use a policy that updates any cached authority before it can be reused.
+If current state shows cancellation, reconciliation might discover Ref7 and stage its targeted release. A model cannot supply an arbitrary provider command or turn “reconcile” into a new allocation. The owner applies the same state guards developed in Part III.
 
-Use the unchanged conversation as the test condition. If the agent can read the case once the grant has been revoked, the problem lies in trust or grant evaluation, regardless of how the model phrases the answer.
+A portable token can represent a grant when calls cross independently trusted services. Its signature, intended recipient, expiry and replay policy add protocol questions. Start with the explicit local grant model when that is sufficient. Part V introduces selective disclosure for Daniel's different external-evidence requirement.
 
-## Use Sinew declarations deliberately
+### Test the server before evaluating model behaviour
 
-The running eligibility query declares user callers and a reviewer policy. An agent caller is denied even while ActingFor identifies the manager. The resource-specific status tool would need its own explicit access declaration and resource authorisation.
+Use the same actor and vary one condition per call.
 
-Sinew trusts the caller context supplied by application code. An internal route without Access in the pinned release is not equivalent to a universal deny rule. Review the actual declaration and adapter behaviour. [Pinned access semantics](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/security/access.md)
+1. Read P12 under the valid grant and inspect the limited projection.
+2. Request P99 or another tenant and require a non-disclosing denial.
+3. Invoke plan approval directly and require no decision or outgoing task work.
+4. Supply forged actor or owner fields and verify the trusted caller remains fixed.
+5. Revoke the grant while retaining the conversation, then read again.
+6. Remove Priya's underlying access while the agent grant still appears active.
+7. Exhaust the adopted read budget and inspect that no write capability was invoked.
 
-The route manifest can make a widening of declared caller kinds visible in CI. It does not prove the correctness of arbitrary grant lookups or resource policies. Keep negative behavioural tests alongside declaration review.
+The real-adapter tests must inspect effects as well as HTTP status. An endpoint that returns a denial after writing a decision still violates the policy. The plain C# program verifies the local grant calculation, while the existing eligibility host verifies its narrower synthetic caller-kind denial.
 
-## Decide whether a token helps
-
-A local application can store and evaluate grants directly. Cross-service delegation may benefit from a signed capability representation with an **audience**, the intended recipient, plus expiry and constrained scope. That adds key management, replay and revocation requirements.
-
-The SD-JWT .NET project's AgentTrust packages are identified as preview in its maturity documentation. Keep such an experiment separately qualified from the stable core credential exercise. SD-JWT selective disclosure and agent authorisation address different trust questions even if one implementation uses related token machinery. [Maturity matrix](https://github.com/openwallet-foundation-labs/sd-jwt-dotnet/blob/main/MATURITY.md)
-
-## Design the audit record for a delegated call
-
-Record the actual agent identity, delegating account, tool, resource, policy outcome and correlation identity. Preserve enough grant metadata to explain which authority was evaluated at that instant.
-
-Avoid recording only the human owner. That would make a later investigation unable to distinguish a manager action from a delegated model-selected operation. Equally, recording only the agent loses the user relationship that constrained its scope.
-
-The audit projection must be appropriately protected. Grant identifiers and operation histories can reveal sensitive relationships even when ticket text is absent. An audit trail is another application surface with its own access policy.
-
-## Make failure of the authority service explicit
-
-If a current grant lookup is required and the authority store is unavailable, the adapter needs a documented response. Falling back to a previously permissive result can violate an immediate revocation promise.
-
-A short-lived cached grant may be acceptable under a different promise, but name its freshness interval and exposure. Do not let an unexamined cache turn a next-call revocation test into a probabilistic result.
-
-The failure can leave the user's case intact while refusing the tool call. An assistant should explain that it cannot currently verify permission and offer an appropriate human path, rather than inventing the requested status.
-
-## Review tool discovery and tool execution separately
-
-The list of tools shown to a model can reduce accidental requests for forbidden operations. Execution policy still needs to check the actual call because a client can invoke a route directly or retain an older tool description.
-
-Test the server with constructed arguments that claim another tenant, owner or role. Those fields should be rejected or ignored according to the contract, while the trusted caller remains fixed. A model's compliance with its tool description is useful behavioural evidence; the direct negative test establishes the application's access boundary.
-
-## Work a retained conversation through revocation
-
-An assistant conversation can outlive a permission. Priya reads R42 through an agent at 09:00. At 09:05 Sarah revokes that agent grant. At 09:06 the same conversation asks for status again.
-
-The server must evaluate the new call according to its revocation promise. The model's memory of a prior successful read is not current authority. An older tool description listing ReadStatus is also insufficient. A current denial should prevent returning a fresh protected projection.
-
-Previously disclosed information cannot be made unseen. This is a limit on any read permission, whether exercised by a browser or an agent. Minimise the projection at the original read and choose appropriate conversation retention. Revocation stops future permitted access under its defined freshness rules.
-
-## Walk the server test before the model test
-
-1. **Construct a permitted direct call.** Use the synthetic agent fixture and a narrowly scoped status grant in the future adapter test.
-2. **Change only the resource.** Request R43. Require denial or the documented non-disclosing response.
-3. **Change only the operation.** Invoke approval while preserving agent caller kind. Require zero decisions and zero allocation obligations.
-4. **Forge authority arguments.** Supply another tenant or owner in the tool body. Confirm the trusted context remains unchanged.
-5. **Revoke the grant.** Repeat the earlier permitted call within the same retained session.
-6. **Inspect audit evidence.** It should identify the actual agent, delegating user, resource and classified policy outcome.
-
-After those server tests, evaluate the model's choice of tools and explanation of denials. This second layer measures usefulness and behaviour. It cannot replace the direct authority tests.
-
-## Limit delegated recovery as carefully as delegated reading
-
-An operator assistant may eventually request reconciliation of O7. That is stronger than reading status because it can schedule work or contact a provider. Give it a separate operation and grant, with an explicit permitted state and audit trail.
-
-A reconcile tool should preserve the original operation identity and terms. It should not accept arbitrary provider commands from generated text. If current state shows cancellation, reconciliation may discover a resource and schedule targeted release. The tool's name cannot be used to bypass that state policy.
-
-The design remains useful without a preview token package. A local grant store can establish the first reference boundary. A later AgentTrust experiment can evaluate portable constrained delegation under its own maturity and compatibility evidence. Keep its results separate from the stable SD-JWT training-credential path in Part V.
-
-## Exercise and worked reasoning
-
-Give the assistant R42 status access. Attempt R43, a different tenant, approval, an expired grant and a call after revocation. Require that denied calls return no protected projection and produce no durable decision.
-
-Now design a separate grant for an operator tool that requests reconciliation of O7. Name who can delegate it, the case state it requires and what the audit record must show.
+The assistant now has a defined role in ServiceMind. It can help interpret a request and explain permitted progress. The next part asks where trusted identity and external claims come from, beginning with why a signed-in account and a contractor's training credential establish different facts.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](22-building-an-event-driven-ai-onboarding-agent.md) · [Next chapter](24-designing-identity-and-authorisation-boundaries.md)

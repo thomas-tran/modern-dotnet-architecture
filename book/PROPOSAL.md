@@ -66,6 +66,9 @@ The existing application verifies the eligibility query. Additional standalone l
 
 ## Reader edition and diagrams
 
+Include a high-level system map before detailed mechanisms, then distinct logical, local-deployment and Azure-deployment views. Use Archify for explorable overview and deployment maps and Mermaid for execution and state diagrams. Static exports need an independent print-size check. The [diagram policy](../publishing/DIAGRAMS.md) defines each view and the accepted companion prototype.
+
+
 The reader edition contains narrative, concepts, worked decisions, code, exercises and reference material. Editorial milestones and review reports stay in repository planning documents.
 
 Use a few meaningful main sections in each chapter. Group related reasoning under them. A diagram must expose a relationship, state transition or ordering that matters to the decision. Show transaction boundaries where atomicity matters, distinguish source references from runtime calls and show actual prerequisites in a task graph. Explain one changed arrow or failure position.

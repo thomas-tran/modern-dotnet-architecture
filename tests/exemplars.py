@@ -22,10 +22,14 @@ def lesson(filename, language):
     return blocks[0]
 
 
-def check_approval(directory):
+def check_csharp_lessons(directory):
     source = directory / "ApprovalLesson.cs"
     source.write_text(lesson("07-combining-vertical-slices-with-clean-architecture.md", "csharp"), encoding="utf-8")
     subprocess.run(["dotnet", "run", "--file", str(source)], cwd=ROOT, check=True)
+    delegated = directory / "DelegatedRead.cs"
+    delegated.write_text(lesson("23-governing-agent-identity-capabilities-and-human-approval.md",
+                                "csharp"), encoding="utf-8")
+    subprocess.run(["dotnet", "run", "--file", str(delegated)], cwd=ROOT, check=True)
 
 
 def check_messaging(directory):
@@ -96,6 +100,16 @@ def check_standard_library_lessons():
     for filename in filenames:
         program = lesson(filename, "python")
         subprocess.run([sys.executable, "-I", "-"], input=program, text=True, check=True)
+        if filename.startswith("20-"):
+            fixture = lesson("19-running-small-language-models-locally.md", "json")
+            with TemporaryDirectory(prefix="servicemind-candidate-") as temp:
+                saved = Path(temp) / "candidate.json"
+                saved.write_text(fixture, encoding="utf-8-sig")
+                result = subprocess.run([sys.executable, "-I", "-", str(saved)], input=program,
+                                        text=True, capture_output=True, check=True)
+                if "Saved sprint-end candidate: clarify" not in result.stdout:
+                    raise AssertionError(result.stdout)
+            print("Chapter 19 saved response reached Chapter 20 clarification.")
         print(f"Verified manuscript lesson: {filename}")
 
 
@@ -109,7 +123,7 @@ def main():
     if check_eligibility(args.jit) != check_eligibility(args.aot):
         raise AssertionError("Eligibility decision bodies differ across builds")
     with TemporaryDirectory(prefix="servicemind-approval-") as temp:
-        check_approval(Path(temp))
+        check_csharp_lessons(Path(temp))
         check_messaging(Path(temp))
     check_concurrency()
     check_standard_library_lessons()

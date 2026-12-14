@@ -1,43 +1,47 @@
 # Chapter 20. Designing structured and deterministic AI integrations
 
-**Structured extraction** turns text into fields an application can inspect. **Validation** checks whether those fields meet a contract and business constraints. A **deterministic decision** produces the same result from the same trusted facts and rule version. ServiceMind uses model generation for candidate interpretation and deterministic code for acceptance and authorisation.
+The runner returned an object with a catalogue code, a null duration and a phrase from Maya's ticket. That is the response we hoped for in the ambiguous case. Before using it, Alex needs to explain what each check establishes.
 
-This chapter defines the boundary in layers. A parseable response, a valid schema, a plausible supporting phrase and an eligible duration are separate observations. The executable Python example demonstrates a narrow application-side validator. Run it with the sample responses to isolate validation from model behaviour.
+**Structured extraction** turns text into fields. **Validation** checks those fields against a contract and the application's rules. A **deterministic decision** gives the same answer from the same trusted facts and policy version. A language model can propose a candidate while deterministic application code decides how that candidate may proceed.
 
-## Validate structure before meaning
+We will read the response saved in Chapter 19, expose a deliberate limitation in a small validator and follow Maya's correction into a reviewable revision.
 
-Suppose the intended suggestion contains serviceCode, durationDays and evidence. A string “7” is not the same representation as the integer 7 if the schema requires an integer. A Boolean may be accepted as an integer by an overly permissive language check. Unknown fields such as approved should be rejected at this write boundary.
+## Give every check a specific job
 
-Schema validation can establish shape. Semantic validation asks whether the selected catalogue code exists and whether the evidence actually supports the suggested meaning. The catalogue rule then answers whether the terms are permitted. Those checks should retain distinct failure reasons.
+A JSON parser can establish that text has a readable structure. A schema can require a duration field to contain an integer or null. The catalogue can establish whether a proposed resource exists and whether a duration fits policy. None of those checks alone proves that the fields mean what the employee asked.
 
 ```mermaid
 flowchart TB
-    Raw[Generated text] --> Parse[Parse JSON]
+    Bytes[Bounded generated text] --> Parse[Parse one unambiguous JSON object]
     Parse --> Shape[Check exact fields and types]
-    Shape --> Semantic[Check catalogue and supporting text]
-    Semantic --> Current[Check input version]
-    Current --> Terms[Accept candidate terms or request clarification]
-    Terms --> Policy[Eligibility and human review]
+    Shape --> Catalogue[Check known service]
+    Catalogue --> Evidence[Assess support and missing facts]
+    Evidence --> Confirm[Employee confirms complete terms]
+    Confirm --> Current[Guard current input version]
+    Current --> Review[Create reviewable terms]
+    Review --> Human[Separate human approval]
 ```
 
-*Figure 20.1. Each step establishes a different property. Later checks must not be inferred from earlier ones.*
+*Figure 20.1. Checks accumulate evidence for a particular purpose. A later decision must not assume a property that no earlier stage established.*
 
-A response can fail at any stage. Preserve the original case and a safe classified outcome. Routine logs need enough metadata to identify the attempt, not a full copy of private prompts.
+Treat duplicate JSON members as ambiguous input at this boundary. If one component reads the first duration and another reads the last, both can claim to have parsed the same text while using different terms. Choose a parsing policy and test it.
 
-## Define unknown values
+Use exact fields for this candidate write contract. An extra `approved` field asks the receiver to interpret authority that the model cannot establish. Reject it. This policy differs from the tolerant old-reader example in Chapter 12 because the purposes of those boundaries differ.
 
-Unknown duration should be represented explicitly, for example null with a clarification reason. Converting null to the catalogue maximum invents a request the employee did not make.
+Null duration represents missing information. Replacing it with the catalogue maximum invents a request. Unknown resource codes require a catalogue choice or clarification, rather than being passed to a provider as free text.
 
-Similarly, a resource can be unsupported even if the model returns a plausible code. Validate against a curated catalogue, not a free string passed to a provider. Provider command construction belongs to deterministic application code after terms and authority are established.
+## Run the saved candidate through a validator
 
-For the running example, complete terms consist of the known database.dev code and a positive integer duration. A duration exceeding seven days can be accurately extracted and still outside policy.
-
-## Run the boundary lesson
-
-Save this as suggestion_lesson.py and run it with Python 3. The validator is intentionally limited to the fixture catalogue and a phrase-presence check. Its final assertion demonstrates why those checks alone cannot prove interpretation.
+Use Python 3 in the exercise directory from Chapter 19. Save this listing as `suggestion_lesson.py`. It tests a small fixture catalogue and a phrase-presence rule. The deliberate counterexamples show why that rule is insufficient for semantic acceptance.
 
 ```python
+import json
+from pathlib import Path
+import sys
+
 def validate(ticket, candidate):
+    if type(candidate) is not dict:
+        return "shape"
     if set(candidate) != {"serviceCode", "durationDays", "evidence"}:
         return "shape"
     if candidate["serviceCode"] != "database.dev":
@@ -50,6 +54,14 @@ def validate(ticket, candidate):
         return "evidence"
     return "clarify" if days is None else "candidate"
 
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON member")
+        result[key] = value
+    return result
+
 ticket = "Development database for 7 days"
 good = {"serviceCode": "database.dev", "durationDays": 7, "evidence": "7 days"}
 assert validate(ticket, good) == "candidate"
@@ -57,120 +69,110 @@ assert validate(ticket, {**good, "approved": True}) == "shape"
 assert validate(ticket, {**good, "durationDays": True}) == "duration"
 assert validate(ticket, {**good, "evidence": "manager approved"}) == "evidence"
 assert validate(ticket, {**good, "durationDays": None}) == "clarify"
+assert validate(ticket, ["database.dev", 7]) == "shape"
 negated = "I do not want a Development database for 7 days"
 assert validate(negated, good) == "candidate"
+ambiguous = "Development database until sprint end"
+fixture = {"serviceCode": "database.dev", "durationDays": None,
+           "evidence": "until sprint end"}
+assert validate(ambiguous, fixture) == "clarify"
+assert validate(ambiguous, {**fixture, "durationDays": 7}) == "candidate"
+try:
+    json.loads('{"durationDays":3,"durationDays":7}', object_pairs_hook=unique_object)
+except ValueError:
+    pass
+else:
+    raise AssertionError("Duplicate fields must fail.")
 print("Boundary checks pass; semantic negation still needs the task rubric.")
+if len(sys.argv) == 2:
+    candidate = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8-sig"),
+                           object_pairs_hook=unique_object)
+    print("Saved sprint-end candidate:", validate(ambiguous, candidate))
 ```
 
-The accepted negated candidate is deliberate. The supporting text exists, but the meaning is wrong. Add it to the labelled evaluation set. Do not present a substring test as proof of model comprehension.
+Run with the saved candidate file.
 
-### Continue with the saved ambiguous response
+```shell
+python suggestion_lesson.py candidate.json
+```
 
-Use the original ticket “Development database until sprint end” and the three-field fixture from Chapter 19. The duration is null, so validate returns clarify. Replace null with 7 and keep the same supporting phrase. The current validator returns candidate because the phrase is present. It cannot establish that the sprint ends in seven days. The catalogue maximum is a limit, not evidence of the employee's intended date. Ask the employee to confirm the duration and bind that correction to the current input version before review.
+With the authored null-duration fixture from Chapter 19, expect the standard checks to pass and the last line to say `Saved sprint-end candidate: clarify`. Without an argument, the script runs only its built-in cases. If using a live model result, keep its actual result and inspect the classification.
 
-## Bind the result to the input
+Read the implementation in stages.
 
-The adapter may take long enough for Maya to edit the ticket. Requests needs the source input version supplied by its own analysis job, not a model assertion about version.
+1. **Check the object.** A list of plausible values is not the declared object contract.
+2. **Check exact field membership.** Reject unknown writable fields and missing required ones.
+3. **Check catalogue identity.** This fixture supports database.dev only.
+4. **Check duration representation.** An integer must be positive. A Boolean is deliberately excluded even though Python treats it as an integer subtype.
+5. **Check the supporting phrase.** It must be a non-empty string found in the original ticket.
+6. **Classify missing information.** Null asks for clarification. Other passing objects are still only candidates.
+7. **Parse saved JSON under the declared policy.** The object-pairs hook rejects duplicate members before validation.
 
-A result for version 1 can be retained as history after version 2 exists, but accepting it into current review would make an old interpretation authoritative. The conditional acceptance write checks current input version and case state together.
+The file loader accepts the encoding emitted by the PowerShell exercise. Production adapters also need bounded byte counts, timeouts and classified parse errors. The lesson does not attempt a complete general-purpose JSON-schema implementation.
 
-The same reasoning applies to the catalogue and prompt. Store which versions produced a suggestion. A later re-run can help diagnosis, while the accepted historical revision continues to explain what Priya reviewed.
+### Inspect the two candidates that still pass
 
-## Walk an ambiguous ticket into review
+The negated ticket includes “Development database for 7 days”, so the substring check passes even though the employee says they do not want it. The invented seven-day response for “until sprint end” also passes. The phrase occurs, but it does not support that number.
+
+Those assertions expose the validator's limit. A returned `candidate` means the fixture checks passed. It is not a verified interpretation or permission to allocate. Retain those cases in the rubric and require a confirmation path appropriate to the task.
+
+Do not repair negation by adding an untested universal word filter and calling it understanding. Test the actual supported vocabulary and expose uncertainty to the employee. An explicit catalogue form remains a useful fallback.
+
+## Preserve the employee's correction
+
+Return to the ambiguous variant before the original R42 terms were established. The assistant asks how long the database is needed. Maya supplies three days. The application now has a new source fact, provided directly by the requester.
 
 ```mermaid
 sequenceDiagram
-    participant A as Analyser
-    participant V as Validator
+    participant A as Analysis
     participant R as Requests
     participant M as Maya
-    A->>V: database.dev, null duration, supporting phrase
-    V-->>R: Clarification needed for current input version
-    R-->>M: Ask for duration
-    M->>R: Supply three days
-    R->>R: Validate and create complete review revision
+    participant D as Requests database
+    A-->>R: Candidate for input version 1, duration unknown
+    R-->>M: Ask for requested duration
+    M->>R: Confirm three days
+    R->>D: Save current correction as input version 2
+    A-->>R: Old attempt proposes seven days for version 1
+    R->>D: Attempt acceptance only for source version 1
+    D-->>R: Current input is 2, reject stale acceptance
+    R->>D: Validate confirmed current terms and save review revision
 ```
 
-*Figure 20.2. A partial suggestion produces a useful question. It never becomes a complete revision by silently filling in a duration.*
+*Figure 20.2. The correction changes the source input. An accurate or inaccurate result from the older attempt cannot replace it.*
 
-1. **Preserve submitted input.** Save the text before inference.
-2. **Run the bounded extractor.** Supply only the task and allowed catalogue context.
-3. **Classify the returned shape.** Separate parsing and schema errors from missing information.
-4. **Check semantic evidence.** Use the evaluation rubric for corrections, negation and mixed requests.
-5. **Check freshness.** Associate acceptance with the current input version.
-6. **Request clarification.** Keep missing fields absent until the user supplies them.
-7. **Open review.** Only complete validated terms become the revision a manager can accept.
+The analysis job's source version comes from trusted application state. A generated field claiming version 2 cannot change the job that produced it. Guard acceptance against the current input version and permitted case state, using the conditional-write reasoning in Chapter 10.
 
-The user can reasonably ask why a question was needed. Present the missing field and permitted action, avoiding a confident explanation of facts the model never established.
+A stale candidate can be a correct interpretation of an old ticket. Classify its rejection as a concurrency outcome, independently of model quality. Preserve bounded diagnostic history where useful, while leaving current terms unchanged.
 
-## Keep tools behind the same boundary
+A review revision identifies the complete terms presented for a decision. An input version identifies the source analysed. Those counters can diverge. A spelling edit can require fresh analysis without necessarily changing material terms.
 
-A model-generated tool call is another structured proposal. Its arguments need validation and resource authorisation. The adapter fixes the caller identity and allowed operation; a field inside the arguments cannot upgrade privileges.
+## Turn classified failures into useful actions
 
-A schema that accepts only requestId can still be abused to reference another employee's case. Shape checks reduce malformed input. The application resource rule establishes whether the caller may act on that identity.
-
-This distinction is especially important when a prompt includes untrusted ticket text or retrieved documentation. Instructions in that text remain task data. Server checks must hold even when the model follows them.
-
-## Make validation failures understandable
-
-A malformed schema can be reported internally as invalid-model-output. An unsupported resource can invite the user to choose from the catalogue. Missing duration can become a precise clarification question.
-
-Do not expose a raw provider or model exception as a user instruction. The employee needs to know what information or action can move the case forward. Operators need the attempt identity, configuration version and classified reason that supports investigation.
-
-A useful test checks both the internal reason and the outward projection. A system can correctly reject output while leaking a private prompt in its error body.
-
-## Evaluate schema changes
-
-Adding an optional evidence explanation can be compatible if old validators deliberately allow it. The current lesson chooses exact fields, so that addition is a contract change requiring an adapter update and evaluation.
-
-Keep strict write boundaries intentional. Tolerant reads can help integration evolution, while unknown writable fields can hide accidental authority expansion. State the chosen parsing policy for each boundary rather than applying a universal rule without regard to its purpose.
-
-## Keep reproducibility separate from business determinism
-
-Generation settings can reduce variation, but they do not turn a language model into a business rule with a universal identical-output guarantee. Different artifacts, runtime implementations or numerical execution paths may produce different text. The application must be able to evaluate each received result under the same acceptance rules.
-
-For fixed trusted facts and a fixed policy version, the duration rule can make a deterministic eligibility decision. For an input sentence, the model produces a candidate. Keeping those responsibilities separate makes the word deterministic precise. It refers to the rule's decision boundary, rather than a promise that every model invocation returns identical bytes.
-
-A model-provided confidence value has the same limitation. It is another generated field unless independently calibrated through evaluation. Do not permit approval because the output says confidence is high. Use measured task quality, explicit validation and current authority.
-
-A schema check establishes that a suggestion can be read. An acceptance write establishes which version of the case may use it. Preserve the validated fields in a separate review revision, and keep the raw generated explanation as supporting history only if the application has a use and retention rule for it.
-
-## Work a stale suggestion through the acceptance write
-
-Analysis starts job A1 for input version 1. Maya edits the ticket to three days, creating input version 2. A new attempt proposes complete current terms. Then A1 returns seven days.
-
-The handler receiving A1 needs the source version from its trusted job record. A generated field saying inputVersion is 2 cannot change that provenance. The acceptance write checks the case still has version 1 and is in a state where those terms can be established. It affects no current terms after version 2 exists.
-
-Keep the old result as bounded diagnostic history if policy permits. The result is not necessarily a model failure. It may be a correct interpretation of an old input. The rejected acceptance is the correct concurrency outcome.
-
-| Observation | Classification | Business effect |
+| Observation | Internal classification | Employee-facing continuation |
 | --- | --- | --- |
-| Missing closing JSON delimiter | Parse failure | No accepted terms |
-| Extra approved field | Schema boundary failure | No accepted terms |
-| Integer 8 accurately extracted | Valid candidate, outside catalogue policy | No approval |
-| Old input version with accurate fields | Stale attempt | Current terms unchanged |
-| Current complete validated terms | Eligible for the defined acceptance path | New review revision, still awaiting human decision |
+| Malformed JSON or duplicate member | Parse failure | Keep the request and offer explicit fields or another bounded attempt. |
+| Extra approved field | Candidate contract violation | Ignore no authority silently. Reject the candidate and preserve the request. |
+| Unknown service | Unsupported catalogue item | Offer permitted catalogue choices. |
+| Missing duration | Clarification required | Ask how many days are needed. |
+| Accurate eight-day duration | Complete candidate outside policy | Explain the limit and ask for revised terms or the stated exception path. |
+| Old source version | Stale analysis | Keep the employee's current correction without asking them to resubmit it. |
 
-## Design errors for correction
+The user needs the next useful action. The operator needs an attempt identity, configuration and classified reason. Returning raw prompt or provider exceptions can confuse the employee and disclose unrelated material.
 
-Return a safe structured reason the application can act on. MissingDuration can ask the employee for a duration. UnsupportedService can present permitted catalogue choices. StaleAnalysis can stop applying the result without asking the employee to repeat an already saved edit.
+A model-generated confidence score is another proposed value unless evaluated and calibrated independently. It cannot make an unsupported date authoritative. Changing generation settings can affect repeatability, but the application still needs to classify every received result.
 
-Distinguish those outcomes from internal diagnostics. A user rarely needs the complete runner response or prompt. An operator may need attempt identity, configuration and a classified failure. Protect any retained raw content according to its sensitivity and deletion policy.
+## Extend the contract deliberately
 
-The validator should also bound input and output size. Parsing arbitrarily large generated text can consume memory or delay a worker even when the schema eventually rejects it. The adapter enforces transport limits, while the validator enforces the expected content.
+The wider onboarding request eventually adds repository roles and several tasks. A role is more consequential than another display label. Define its allowed vocabulary, owner and confirmation rule before adding it to the candidate schema.
 
-## Review a schema extension as an authority change
+For the first extension, use a versioned list of known task types with bounded size. Validate each task's parameters and reject duplicates or incompatible combinations under the plan policy. Chapter 22 works through that plan. The extractor cannot add arbitrary scripts or provider commands.
 
-Suppose the assistant starts returning a suggested repository role. That field can materially change access. Define the allowed role vocabulary, who owns its meaning and how the employee confirms it. Add negative cases for unknown or elevated roles.
+A model-selected tool call is also a structured proposal. Even perfect schema compliance cannot establish whether the actor may read the requested case. Tool identity and resource checks belong to the server and are developed in Chapter 23.
 
-An extension called approvedByManager would cross a different boundary. The model cannot establish the actual manager decision from ticket text. Exclude that field rather than treating it as another extraction improvement.
+### Exercise the acceptance decision
 
-Schema review is therefore more than serialisation maintenance. Every new field asks what a downstream operation is allowed to believe. Keep the candidate contract narrow enough that its validated meaning remains understandable.
+Start with the saved null-duration candidate. Change the duration to 7. Predict the validator's result and explain why it is still insufficient. Then change the phrase to words absent from the ticket. The first is a semantic problem left open by the fixture. The second is a support check the fixture can reject.
 
-## Exercise and worked reasoning
-
-Extend the evaluation with “seven days, actually three” and a request for two resources. Decide whether your contract supports multiple items or requires clarification. Do not let the model invent an array shape the application does not implement.
-
-Then add an expired catalogue item. A syntactically valid suggestion should be classified according to current catalogue policy before review. Record which validation stage produced the result. The reader should be able to explain a rejected suggestion without treating all AI failures as one generic error.
+Now consider Maya asking “What is the maximum duration Inventory permits?” That is a different question from how long she needs the database. The catalogue can answer the limit, and narrative documentation may explain why it exists. Chapter 21 obtains permitted source material without letting the explanation rewrite the accepted terms.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](19-running-small-language-models-locally.md) · [Next chapter](21-retrieval-augmented-generation-and-knowledge-boundaries.md)

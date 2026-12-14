@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "ServiceMind onboarding architecture",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1390,
+      850
+    ]
+  },
+  "components": [
+    {
+      "id": "people",
+      "type": "external",
+      "label": "Employees and reviewers",
+      "sublabel": "Submit, clarify and approve",
+      "pos": [
+        45,
+        350
+      ],
+      "size": [
+        235,
+        82
+      ]
+    },
+    {
+      "id": "requests",
+      "type": "backend",
+      "label": "Requests and plans",
+      "sublabel": "Cases, terms and human decisions",
+      "pos": [
+        415,
+        350
+      ],
+      "size": [
+        260,
+        86
+      ]
+    },
+    {
+      "id": "analysis",
+      "type": "backend",
+      "label": "Analysis",
+      "sublabel": "Proposals, never approval",
+      "pos": [
+        415,
+        95
+      ],
+      "size": [
+        260,
+        82
+      ]
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "Local language model",
+      "sublabel": "Optional bounded inference",
+      "pos": [
+        820,
+        95
+      ],
+      "size": [
+        250,
+        82
+      ]
+    },
+    {
+      "id": "state",
+      "type": "database",
+      "label": "Owned state and outboxes",
+      "sublabel": "One PostgreSQL server, separate writers",
+      "pos": [
+        825,
+        350
+      ],
+      "size": [
+        305,
+        86
+      ]
+    },
+    {
+      "id": "delivery",
+      "type": "messagebus",
+      "label": "Durable delivery",
+      "sublabel": "Outbox relay and RabbitMQ",
+      "pos": [
+        825,
+        650
+      ],
+      "size": [
+        285,
+        86
+      ]
+    },
+    {
+      "id": "fulfilment",
+      "type": "backend",
+      "label": "Fulfilment",
+      "sublabel": "Jobs, reconciliation and release",
+      "pos": [
+        415,
+        650
+      ],
+      "size": [
+        275,
+        86
+      ]
+    },
+    {
+      "id": "providers",
+      "type": "external",
+      "label": "Resource providers",
+      "sublabel": "Repository, workspace and database",
+      "pos": [
+        45,
+        650
+      ],
+      "size": [
+        280,
+        86
+      ]
+    },
+    {
+      "id": "observers",
+      "type": "backend",
+      "label": "Notifications / Timeline",
+      "sublabel": "Independent subscriber effects",
+      "pos": [
+        1160,
+        650
+      ],
+      "size": [
+        210,
+        86
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "human-operations",
+      "from": "people",
+      "to": "requests",
+      "label": "Permitted operations",
+      "variant": "emphasis"
+    },
+    {
+      "id": "analyse",
+      "from": "requests",
+      "to": "analysis",
+      "label": "Versioned input"
+    },
+    {
+      "id": "infer",
+      "from": "analysis",
+      "to": "model",
+      "label": "Candidate extraction"
+    },
+    {
+      "id": "commit",
+      "from": "requests",
+      "to": "state",
+      "label": "Atomic local writes",
+      "variant": "emphasis"
+    },
+    {
+      "id": "relay",
+      "from": "state",
+      "to": "delivery",
+      "label": "Committed messages",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "allocate",
+      "from": "delivery",
+      "to": "fulfilment",
+      "label": "Directed work",
+      "variant": "emphasis"
+    },
+    {
+      "id": "provider",
+      "from": "fulfilment",
+      "to": "providers",
+      "label": "Original operation identity",
+      "labelDy": -37
+    },
+    {
+      "id": "observe",
+      "from": "delivery",
+      "to": "observers",
+      "label": "Published facts",
+      "labelDy": -37
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Business decisions",
+      "items": [
+        "Human review accepts exact terms.",
+        "An agent can propose or read scoped progress."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Recoverable effects",
+      "items": [
+        "State and outgoing intent commit together.",
+        "Provider outcomes are reconciled before readiness."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Reference design",
+      "items": [
+        "The runnable host currently covers eligibility.",
+        "Arrows show primary paths. Outcomes return through owned messages."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "diagram_type": "architecture",
+  "output": "servicemind-overview.html",
+  "specification_sha256": "d8b677670644e0224339007f948aea13dee595f9b84d19bd59651f8515b13c2a",
+  "artifact_sha256": "9a5926dd990489c9c259fda6e8c617c20ed15a8e16698d93f8be0d7dad1d989e",
+  "validation": "9/9 showcase, 0 errors, 0 warnings",
+  "browser_evidence": "passed",
+  "visual_review": "passed",
+  "correction_rounds": 0,
+  "scope": "Primary paths of the reference design. Printed overview remains a separate layout qualification.",
+  "browser_viewports": [
+    [
+      1440,
+      900
+    ],
+    [
+      1600,
+      1000
+    ],
+    [
+      1920,
+      1080
+    ],
+    [
+      2048,
+      1320
+    ]
+  ]
+}

@@ -44,3 +44,11 @@ The [Part II contents](CONTENTS.md) now link Chapters 5–10. Chapter 9 supplies
 ## Executable lessons in the remaining parts
 
 The tests/exemplars.py command also reads and runs the Python listings from Chapters 12, 20, 21, 22, 25, 26 and 35. They verify additive contract reading, output-shape checks with a deliberate semantic limitation, task accounting, disclosure digest integrity and illustrative backlog arithmetic. These focused lessons do not contact a model, wallet, provider or cloud service. Chapter 28's Compose listing has configuration validation evidence; its infrastructure and the durable ServiceMind hosts still need the integration runs identified in the roadmap.
+
+## Connected AI chapter lessons
+
+Chapter 19 now requests the complete candidate shape and supplies an authored saved-response fixture. The runner feeds that exact fixture into Chapter 20's file input and requires clarification. Chapter 20 also rejects non-object and duplicate-member input while preserving explicit semantic counterexamples.
+
+Chapter 21 demonstrates that a permitted passage can still contain a hostile instruction. Chapter 22 exercises original task identities, owner-versioned outcomes, scoped recorded tool choices, denied operations and a finite run budget. The recorded selections stand in for a model. The lesson makes no live-agent or persistent-workflow claim.
+
+The runner also compiles Chapter 23's plain C# delegated-read policy and checks one permitted and eight denied cases. This verifies decisions over synthetic trusted facts. A real authentication and grant adapter still requires application-entry tests.
