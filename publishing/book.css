@@ -57,6 +57,7 @@ nav li span { font-weight: bold; }
   tr { break-inside: avoid; }
   thead { display: table-header-group; }
   pre { font-size: 8.4pt; }
+  li:has(> pre > code.language-powershell) { break-inside: avoid; }
   th, td { padding: .36em .41em; }
   nav > ol > li { break-inside: avoid; }
   .chapter-navigation { display: none; }
