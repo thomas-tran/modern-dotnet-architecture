@@ -1,155 +1,199 @@
 # Chapter 26. Verifying contractor credentials
 
-**Verification** checks whether received evidence satisfies protocol and application requirements. **Holder binding** associates a presentation with control of a key identified by the credential. A **nonce** is a fresh challenge used to bind a response to an intended interaction. An **audience** identifies the intended verifier.
+Daniel selects the course-completion disclosure and withholds his score. ServiceMind now receives a presentation. Before allowing it to support R84, the verifier must establish who issued it, whether its contents are intact and whether it was presented for this interaction.
 
-A valid training assertion copied from another session is insufficient for ServiceMind. The verifier needs to establish the accepted issuer, integrity, intended presentation context and association with the signed-in contractor. The walkthrough follows those checks from the received presentation to the saved evidence receipt.
+Chapter 25 explained why those are separate questions. Here we execute the protocol path in .NET, then connect its result to the application's one-time acceptance transaction.
 
-## Separate protocol and application questions
+The .NET lesson uses SdJwt.Net 1.0.10, ephemeral synthetic keys and a single process representing issuer, holder and verifier. The SQLite lesson tests local acceptance after protocol verification. Neither lesson authenticates a real contractor or deploys a complete credential service.
 
-Protocol verification asks whether the signature and disclosures are valid, whether required key binding proves control of the expected key, and whether the proof covers the selected presentation under the expected challenge and audience.
+## Establish the server's expectations first
 
-Application verification asks whether that issuer and course are accepted, whether the subject corresponds to Daniel's account, whether the case revision still matches and whether the evidence remains timely.
+A verifier should know what it is asking for before reading the presentation. ServiceMind creates a challenge associated with the authenticated account, Inventory, R84, its current review revision and the purpose of establishing training.
 
-RFC 9901 permits optional key binding. The ServiceMind exercise chooses to require it. That requirement is part of this verifier's policy. It is not a claim that every SD-JWT presentation universally requires the same profile. [Key binding and verification](https://www.rfc-editor.org/rfc/rfc9901.html#section-7.3)
+Store the expected recipient, expiry and required proof policy with that context. A claim inside a token cannot choose a different trusted issuer, widen the acceptable algorithms or assign itself to another case.
 
-## Store the expected context on the server
+| Gate | Evidence checked | Result needed by the next gate |
+| --- | --- | --- |
+| Session and case scope | Authenticated account and permitted case | Trusted account, tenant and target revision |
+| Issuer and disclosure verification | Accepted key and protocol material | Integrity-checked disclosed claims |
+| Holder proof | Designated key, challenge and audience | Presentation for the expected interaction |
+| Business association | Enrolled holder/account relationship and accepted course | Evidence suitable for Daniel's case |
+| Local acceptance | Current revision, unused challenge and validity | One committed evidence receipt |
 
-A challenge record associates a random nonce with authenticated tenant, account, case and revision, expected audience, expiry and unused status. The verifier obtains these expectations from its own record. The token cannot choose its own accepted audience or trusted issuer key.
+The cryptographic verifier belongs behind an application adapter. The adapter converts a successful result into trusted evidence facts or a classified failure. Requests applies the course, account, revision and time policy. Parsing a credential is insufficient.
 
-A request identifier alone is inadequate. A nonce generated for Daniel's revision 2 must not establish evidence for a new revision or another signed-in account. A valid holder proof demonstrates key control. The approved mapping between that holder and the account establishes the business association.
+## Run the .NET issuer, holder and verifier
 
-Use a trusted mapping mechanism suited to the issuer relationship. Do not infer it from a display name or an unverified email string. The book's local exercise can seed fictional mappings explicitly.
+Use the .NET 10 SDK. Save the listing as `CredentialLesson.cs` in a new exercise directory. The package directive pins the dependency. A public-only package source configuration is available in the companion's NuGet.Config.
 
-## Follow the verification sequence
+The reflection setting is explicit because this particular lesson uses the package's JIT serialisation path. It is not a Native AOT qualification. Chapter 34 returns to that distinction when composing hosts.
+
+```csharp
+#:package SdJwt.Net@1.0.10
+#:property JsonSerializerIsReflectionEnabledByDefault=true
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Cryptography;
+using System.Text.Json.Nodes;
+using Microsoft.IdentityModel.Tokens;
+using SdJwt.Net.Holder;
+using SdJwt.Net.Issuer;
+using SdJwt.Net.Verifier;
+
+const string issuerId = "https://training.example";
+const string audience = "https://servicemind.example/evidence";
+using var issuerAlgorithm = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+using var holderAlgorithm = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+using var holderPublicAlgorithm = ECDsa.Create();
+holderPublicAlgorithm.ImportParameters(holderAlgorithm.ExportParameters(false));
+var issuerKey = new ECDsaSecurityKey(issuerAlgorithm) { KeyId = "training-key" };
+var holderKey = new ECDsaSecurityKey(holderAlgorithm) { KeyId = "holder-key" };
+var holderPublic = JsonWebKeyConverter.ConvertFromSecurityKey(
+    new ECDsaSecurityKey(holderPublicAlgorithm) { KeyId = "holder-key" });
+var now = DateTimeOffset.UtcNow;
+var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+var claims = new JwtPayload
+{
+    ["iss"] = issuerId,
+    ["iat"] = now.ToUnixTimeSeconds(),
+    ["exp"] = now.AddMinutes(10).ToUnixTimeSeconds(),
+    ["course"] = "inventory-safe-development",
+    ["trainingPassed"] = true,
+    ["score"] = 93
+};
+var issuer = new SdIssuer(issuerKey, SecurityAlgorithms.EcdsaSha256);
+var issuance = issuer.Issue(claims, new SdIssuanceOptions
+{
+    DisclosureStructure = new { trainingPassed = true, score = true }
+}, holderPublic);
+var holder = new SdJwtHolder(issuance.Issuance);
+var proof = new JwtPayload
+{
+    ["aud"] = audience,
+    ["nonce"] = nonce,
+    ["iat"] = now.ToUnixTimeSeconds(),
+    ["exp"] = now.AddMinutes(2).ToUnixTimeSeconds()
+};
+var presentation = holder.CreatePresentation(
+    disclosure => disclosure.ClaimName == "trainingPassed",
+    proof, holderKey, SecurityAlgorithms.EcdsaSha256);
+var verifier = new SdVerifier(token =>
+    Task.FromResult<SecurityKey>(token.Issuer == issuerId
+        ? issuerKey : throw new InvalidOperationException("Unaccepted issuer")));
+var credentialPolicy = new TokenValidationParameters
+{
+    ValidateIssuer = true, ValidIssuer = issuerId,
+    ValidateAudience = false, ValidateLifetime = true,
+    ClockSkew = TimeSpan.Zero,
+    ValidAlgorithms = new[] { SecurityAlgorithms.EcdsaSha256 }
+};
+var proofPolicy = new TokenValidationParameters
+{
+    ValidateIssuer = false, ValidateAudience = true, ValidAudience = audience,
+    ValidateLifetime = true, RequireExpirationTime = true,
+    ClockSkew = TimeSpan.Zero,
+    ValidAlgorithms = new[] { SecurityAlgorithms.EcdsaSha256 }
+};
+var result = await verifier.VerifyAsync(
+    presentation, credentialPolicy, proofPolicy, nonce);
+if (!result.KeyBindingVerified) throw new Exception("Holder proof required.");
+if (!result.ClaimsPrincipal.HasClaim(c => c.Type == "course" &&
+        c.Value == "inventory-safe-development"))
+    throw new Exception("Required course absent.");
+if (!result.ClaimsPrincipal.HasClaim(c => c.Type == "trainingPassed" &&
+        string.Equals(c.Value, "true", StringComparison.OrdinalIgnoreCase)))
+    throw new Exception("Completion assertion absent.");
+if (result.ClaimsPrincipal.HasClaim(c => c.Type == "score"))
+    throw new Exception("Unnecessary score was disclosed.");
+await Reject(() => verifier.VerifyAsync(
+    presentation, credentialPolicy, proofPolicy, "another-session"), "wrong challenge");
+var wrongAudienceProof = new JwtPayload();
+foreach (var claim in proof) wrongAudienceProof[claim.Key] = claim.Value;
+wrongAudienceProof["aud"] = "https://another.example";
+var wrongAudience = holder.CreatePresentation(
+    d => d.ClaimName == "trainingPassed", wrongAudienceProof,
+    holderKey, SecurityAlgorithms.EcdsaSha256);
+await Reject(() => verifier.VerifyAsync(
+    wrongAudience, credentialPolicy, proofPolicy, nonce), "wrong audience");
+var parts = presentation.Split('~');
+var altered = JsonNode.Parse(Base64UrlEncoder.Decode(parts[1]))!.AsArray();
+altered[2] = false;
+parts[1] = Base64UrlEncoder.Encode(altered.ToJsonString());
+await Reject(() => verifier.VerifyAsync(
+    string.Join("~", parts), credentialPolicy, proofPolicy, nonce), "changed disclosure");
+Console.WriteLine("Holder proof verified. Score withheld. Three invalid presentations rejected.");
+
+static async Task Reject(Func<Task> action, string name)
+{
+    try { await action(); }
+    catch (SecurityTokenException) { Console.WriteLine($"Rejected {name}."); return; }
+    throw new Exception($"Accepted {name}.");
+}
+```
+
+Run from the directory containing that file.
+
+```shell
+dotnet run --file CredentialLesson.cs
+```
+
+The first run restores the pinned package and needs the configured package source. Expect the following outcomes.
+
+```text
+Rejected wrong challenge.
+Rejected wrong audience.
+Rejected changed disclosure.
+Holder proof verified. Score withheld. Three invalid presentations rejected.
+```
+
+The programme records no reusable credential or key outside its process. Its example identifiers use reserved example domains. The package version is a reproducible lesson dependency, not a claim that every deployment should use that release indefinitely. [Pinned package](https://www.nuget.org/packages/SdJwt.Net/1.0.10)
+
+## Trace what the verification actually establishes
+
+Read the code in construction order.
+
+1. **Create separate keys.** The issuer signs the assertion. The holder signs presentation proof. Only the holder's exported public parameters enter the credential binding material.
+2. **Issue the intended assertions.** Course and validity are visible metadata. Completion and score are selectively disclosable under this example's issuance structure.
+3. **Select completion only.** The holder predicate chooses trainingPassed. It does not send score merely because the verifier promises to ignore it.
+4. **Bind the presentation.** The proof includes the expected audience, a fresh random nonce and a short validity interval.
+5. **Resolve an accepted issuer key.** The fixture accepts its one configured issuer. A production resolver must not fetch arbitrary attacker-selected keys merely because an unverified issuer string names them.
+6. **Validate under an explicit policy.** The credential and proof use the selected algorithm, lifetime and intended recipient checks. The result must report successful key binding.
+7. **Inspect reconstructed claims.** Required course and completion are present. A score claim would fail the privacy assertion.
+
+Three negative cases then change one boundary. The original presentation fails a different challenge. A newly signed holder proof fails the wrong audience. An altered completion disclosure fails integrity verification. Each test requires an exception rather than merely printing an unexpected result.
+
+This programme proves its concrete package path and assertions. It does not establish account association: possessing the accepted holder key is not automatically the same as being the signed-in Daniel. The application needs an approved relationship between the holder identity or key and the local account. Do not use similar display names as that relationship.
+
+The API pattern follows the library's issuer, holder and verifier design. Keep its package-specific adapter small enough to retest when upgrading. [Core API and verification](https://github.com/openwallet-foundation-labs/sd-jwt-dotnet/blob/main/src/SdJwt.Net/README.md)
+
+## Consume the challenge with the receipt
+
+A **replay** repeats a previously received presentation. A fresh challenge helps bind a proof to one interaction, but the application must remember whether that challenge was consumed. Two submissions can both pass cryptographic checks before either writes a receipt.
 
 ```mermaid
 sequenceDiagram
     participant D as Daniel
-    participant A as Authenticated endpoint
-    participant S as Challenge store
+    participant A as Evidence adapter
     participant V as Protocol verifier
-    D->>A: Request evidence challenge for current case
-    A->>S: Save nonce, account, tenant and revision
-    A-->>D: Required claims, nonce and audience
-    D->>A: Selected presentation and holder proof
-    A->>S: Load expected context
-    A->>V: Verify using configured trust and expectations
-    V-->>A: Return verified claims or failure
-    A->>A: Check course and account when verification passes
-    alt Protocol checks and application policy pass
-        A->>S: Guard revision and unused challenge, then save receipt
-        S-->>A: Committed or rejected
-        A-->>D: Accepted only after commit
-    else A protocol or application check fails
-        A-->>D: Reject without saving a receipt
+    participant R as Requests database
+    A->>R: Load expected challenge and current case context
+    D->>A: Present selected credential and holder proof
+    A->>V: Verify under server-owned expectations
+    alt Protocol failure
+        V-->>A: Reject classified proof
+        A-->>D: Limited rejection
+    else Verification succeeds
+        V-->>A: Verified claims and proof result
+        A->>A: Check course and account association
+        A->>R: Begin guarded acceptance
+        A->>R: Consume unused challenge and insert receipt
+        R-->>A: Commit once or reject current conditions
+        A-->>D: Accepted evidence or correction path
     end
 ```
 
-*Figure 26.1. Cryptographic checks precede the local guarded write. The write protects one-time acceptance even if two presentations pass cryptographic verification concurrently.*
+*Figure 26.1. Protocol checks establish input for the business gate. Only the local guarded transaction establishes one accepted receipt for the intended revision.*
 
-The key-binding proof covers the presentation through its specified hash. Verify that relationship rather than checking a detached signature alone. Altering which disclosures are presented must invalidate the bound proof under the expected protocol checks.
-
-## Make challenge consumption atomic
-
-Two identical requests can arrive at almost the same time. Both may pass signature checks while the challenge is still unused. A separate read followed by an unconditional update permits two acceptances.
-
-Use a conditional update on unused, unexpired challenge state and expected account, tenant and revision. Insert the evidence receipt in that same transaction. Only one acceptance should commit. A failed evidence insert must leave the challenge usable according to the chosen rollback policy.
-
-The evidence receipt contains the required result, verification time and validity/provenance references. Avoid storing the complete compact presentation in the case merely because it is easy to serialise.
-
-## Test the verifier before testing acceptance
-
-1. **Verify a correct presentation.** Use a recognised issuer, the selected claims, the expected challenge and audience, and a valid key proof.
-2. **Change the verifier audience.** Keep the rest of the proof context valid for its intended receiver. Check that ServiceMind rejects it under its expected audience.
-3. **Change a disclosure.** Require a digest or binding failure rather than accepting a modified claim.
-4. **Use a different signed-in account.** A cryptographically valid credential can still fail the application’s account association.
-5. **Inspect the result of each failure.** No receipt should be created. Keep the public response within the case’s visibility policy.
-
-Those checks exercise distinct gates. Chapter 25’s digest illustration models one of them. The transaction experiment later in this chapter begins after successful protocol verification and tests one-time local acceptance.
-
-## Maintain issuer trust over time
-
-Trust configuration identifies accepted issuers, permitted algorithms and key-resolution rules. A token-supplied URL must not cause the verifier to fetch arbitrary trust material without policy. Key rotation needs overlap and retirement behaviour for credentials already in use.
-
-Credential status and revocation policy depend on the chosen profile and issuer agreement. A valid signature at issuance does not establish that a claim remains acceptable forever. Define whether current status must be checked and how outages affect acceptance.
-
-These operational requirements are separate from the core library's ability to parse and verify an SD-JWT. Select the exact package set according to the protocol profile needed, using the project's current maturity and examples. [SD-JWT .NET](https://github.com/openwallet-foundation-labs/sd-jwt-dotnet)
-
-## Diagnose a rejection without weakening validation
-
-A common integration failure is an audience mismatch between the verifier's expected identifier and the value used in the holder proof. Investigate the configured values and challenge record. Do not “fix” it by accepting every audience.
-
-A nonce mismatch can indicate a stale session, a replay or incorrect challenge selection. Expired evidence can indicate clock configuration or simply a genuinely old credential. Preserve classified synthetic diagnostics while keeping production failure responses proportionate.
-
-When key rotation occurs, determine which trusted key set applies to an existing credential. A token's claimed issuer is an input to policy, not permission to fetch any URL embedded in its header.
-
-## Bind the challenge to a purpose
-
-A challenge for verifying training on R84 should not be reusable to change account settings or establish a broader grant. Record the intended operation and requested evidence alongside account and revision.
-
-The presentation channel also matters. Authenticate the application interaction and protect transport according to the deployment's requirements. Holder binding helps with the proof's context, but it does not by itself supply every property of a secure application session.
-
-For the local lab, make the synthetic accounts, trusted keys and expected verifier identifier explicit in setup. That lets a reader reproduce a wrong-account or wrong-audience failure without guessing what trust configuration the example silently assumed.
-
-## Walk a presentation through independent gates
-
-Verification is easier to explain as a series of gates whose results are not interchangeable. The endpoint first establishes the authenticated account and its permission to present evidence for the case. The server loads its own challenge expectations. The protocol verifier checks accepted algorithms, issuer signature, disclosure integrity and the required key-binding relationship.
-
-Only verified claims enter the business gate. That gate checks course meaning, accepted issuer, holder-to-account association and validity. It must also preserve the current case revision and one-time challenge use at the local acceptance boundary.
-
-A signature failure and a wrong-account failure therefore have different internal causes. Both may produce a suitably limited public rejection. Classified diagnostics let the operator repair configuration without weakening another gate.
-
-## Model the one-time write with ordinary database operations
-
-The following transaction shape is illustrative SQL. It is a design specification for the future persistence adapter. Parameter values come from the authenticated context and verified challenge record. The exact time function and locking behaviour must be qualified against that adapter.
-
-```sql
-BEGIN;
-
-UPDATE evidence_challenges
-SET used = TRUE
-WHERE nonce = :nonce
-  AND tenant_id = :tenant
-  AND account_id = :account
-  AND request_id = :request
-  AND review_revision = :revision
-  AND used = FALSE
-  AND expires_at > :acceptance_time;
-
--- Continue only when exactly one challenge row was updated.
--- Guard the current case revision and accepted case state as well.
--- Insert the minimal evidence receipt in this same transaction.
-
-COMMIT;
-```
-
-The row-count condition is part of the algorithm. Executing the update and ignoring zero affected rows removes the one-time guarantee. The adapter must also protect the current case while inserting evidence, using a conditional write or appropriate locking in the same transaction.
-
-The acceptance time must reflect the promised boundary. If code captures a timestamp before waiting on a lock and checks it much later, an expired challenge could be accepted. Choose and test the clock and locking protocol. A comment saying that a check occurred is weaker than a test in which expiry passes during the wait.
-
-## Work two verified requests through the transaction
-
-1. **Issue one challenge.** Bind it to Daniel, Inventory, R84 and revision 2, with a short synthetic expiry.
-2. **Prepare two identical verified submissions.** Both can legitimately pass cryptographic checks before either write commits.
-3. **Accept the first submission.** Require one challenge consumption and one evidence receipt.
-4. **Attempt the second acceptance.** Its unused condition must fail. Require no additional receipt.
-5. **Repeat with an inserted failure.** Force receipt insertion to fail after the conditional update. Verify rollback leaves no accepted receipt and does not falsely consume the challenge.
-6. **Change the case revision.** A challenge for revision 2 must not establish evidence for revision 3.
-7. **Cross the expiry boundary.** Delay acceptance until after expiry and require rejection.
-
-These are acceptance cases for the real adapter. The earlier digest calculation establishes none of them. Recording that distinction helps readers connect protocol correctness to business consistency.
-
-## Define trust configuration as reviewed application input
-
-An issuer identifier, allowed algorithms, trusted keys, course vocabulary and accepted proof requirements form the verifier's configuration. A token cannot broaden those requirements by requesting a different algorithm or supplying a convenient key.
-
-Key rotation needs a rule for existing credentials and retained challenges. An issuer outage needs a rule for status checks where the chosen profile requires them. A library upgrade needs regression fixtures for valid, malformed, replayed and context-mismatched presentations.
-
-The resulting integration is useful because it reduces collected personal data while preserving explicit evidence. Its complexity is justified for external portable training. A first-party directory remains a credible simpler source when the organisation already owns the assertion.
-
-## Run the guarded persistence boundary
-
-Save the listing as `challenge_acceptance.py` and run `python challenge_acceptance.py` with Python 3. It uses an in-memory SQLite database. The examples treat cryptographic verification as a completed upstream decision. Every asserted outcome concerns only local acceptance of a synthetic verified presentation.
+Use Python 3 for the following acceptance model. Save it as `challenge_acceptance.py` and run `python challenge_acceptance.py`. The model begins after cryptographic verification and fixes the case to R84.
 
 ```python
 import sqlite3
@@ -167,7 +211,6 @@ VALUES ('fixture-a', 'Daniel', 2, 100), ('fixture-b', 'Daniel', 2, 100);
 CREATE TABLE receipts (nonce TEXT PRIMARY KEY, case_id TEXT NOT NULL);
 """)
 
-
 def accept(nonce, account, now, fail_receipt=False):
     with db:
         updated = db.execute("""
@@ -181,7 +224,6 @@ def accept(nonce, account, now, fail_receipt=False):
             raise RuntimeError("synthetic receipt write failure")
         db.execute("INSERT INTO receipts VALUES (?, 'R84')", (nonce,))
         return True
-
 
 assert not accept("fixture-a", "DifferentAccount", 99)
 assert not accept("fixture-a", "Daniel", 100)
@@ -202,14 +244,24 @@ print("One receipt. Wrong account, expiry, replay and stale revision rejected.")
 db.close()
 ```
 
-The first failure changes only the account. The second evaluates the exact expiry boundary. The forced exception occurs after consumption and before receipt insertion. Exiting the database transaction with an exception rolls back consumption, so the next correct call succeeds. The replay then affects zero rows. Editing the case invalidates the remaining challenge, leaving one receipt.
+The row-count condition decides acceptance. A mismatched account or expired challenge changes no row. The forced exception rolls back consumption and receipt together. A retry can then succeed once. Replaying after success changes no row. A new case revision invalidates the second challenge.
 
-This listing fixes the case and uses relative test instants. The reference verifier binds tenant, authenticated account, case, revision, purpose and expected proof before the guarded write. Repeat the race with independent connections and the chosen PostgreSQL transaction design when qualifying the real adapter.
+The model uses relative time instants for repeatability. The real adapter also binds tenant, purpose and expected proof, guards current case state and protects competing writes on independent connections. It must evaluate the adopted acceptance time after relevant waits. A timestamp captured before waiting on a lock cannot establish that the challenge remains current later.
 
-## Exercise and worked reasoning
+## Implement the application adapter around the lessons
 
-Create two synthetic accounts with similar display names and separate holder keys. Present the second account's credential while authenticated as Daniel. Signature and holder proof may both succeed. Application association must still fail.
+The production adapter needs an explicit result contract, such as verified issuer, accepted course, holder/account association, valid-until and protocol-policy version. Avoid returning a raw principal that downstream code can misinterpret as approval authority.
 
-Then let a valid proof pass immediately before its challenge expires, delaying the write until after expiry. The conditional consumption must evaluate the relevant time at the acceptance boundary. Record the test clock and expected result. Chapter 27 carries that evidence into approval and delayed execution.
+Persist the minimum receipt needed to explain the decision. Keep raw compact tokens, scores and private proof material out of general approval events and assistant prompts. Protect any diagnostic captures under their own access and retention rules.
+
+Maintain issuer trust as reviewed configuration. Allowed keys and algorithms come from that policy, not the presentation. Key rotation and credential status checking require fixtures for the selected issuer relationship. Treat an unavailable required status source as its own condition rather than silently accepting a cached assertion under a stronger freshness promise.
+
+### Exercise the application relationship
+
+Authenticate a second synthetic account and present Daniel's valid holder-bound credential. Protocol verification can succeed. The holder/account association must fail before receipt acceptance.
+
+Then delay a valid submission until after the challenge expiry. Its earlier signature verification cannot make a later transaction current. Inspect both challenge use and receipt count after rejection.
+
+The verified receipt is now usable for a specified case, revision and validity interval. Chapter 27 asks what happens when that interval ends after approval but before the provider finishes its work.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](25-understanding-selective-disclosure-with-sd-jwt.md) · [Next chapter](27-integrating-verifiable-evidence-into-business-workflows.md)

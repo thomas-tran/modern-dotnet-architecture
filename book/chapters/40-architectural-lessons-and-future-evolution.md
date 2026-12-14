@@ -1,122 +1,118 @@
 # Chapter 40. Architectural lessons and future evolution
 
-When Maya opens ServiceMind again, she can see that Priya approved the current terms and that the database is ready. Alex can trace the resource back to the original allocation even if an earlier attempt lost its reply. Daniel's case has a similarly useful history. It shows which training evidence supported the decision without storing his examination score.
+Maya cancels P12 before the Inventory onboarding is complete. Her screen changes to Cancelled. A few minutes later she can still open the repository.
 
-Suppose the Inventory team now asks which access can be removed when Maya cancels the onboarding plan. Repository access may predate P12 and another team may still require it. Which parts of the design carry over, and which rules need a new decision? Start by tracing the evidence each person relied on in the first two journeys.
+That might be a defect. It might also be the correct result. Maya already held repository access before P12, and another team still needs it. A plan's status cannot answer who owns each grant or which access the organisation intends to remove.
 
-## Reconstruct Maya's request
+This final case asks you to extend ServiceMind without losing the distinctions developed through the book. The worked answer introduces a concrete cancellation policy, follows the original effects and explains what Maya should see.
 
-Maya asks for a development database for seven days and claims that her manager approved. Analysis may propose the catalogue terms. Requests validates them and records a reviewable revision. Priya's separate authorised action creates the decision.
+## Start with the evidence, then choose the rule
 
-Approval and outgoing obligations commit together. A relay delivers the directed allocation instruction and the approval fact. Fulfilment records one intended operation. Notifications and Timeline react independently. The employee's view distinguishes a recorded decision from an available database.
+Use a separate cancellation branch of the P12 journey. In this branch, Maya has confirmed and Priya has approved the five-task plan. Its database task reuses the eligible R42 operation O7. That reuse was explicitly accepted when P12 was reviewed.
 
-If the broker is unavailable, pending work remains discoverable. If a delivery repeats, a consumer's inbox and operation guards protect its local effect. If the provider outcome is uncertain, reconciliation follows the original operation. If cancellation wins before a late success, targeted compensation preserves the cancelled intent.
+The repository catalogue item has become more precise. It requests access to two repositories. Inventory access already exists. A new sandbox grant is created for this plan. Another team's grant is independent.
+
+| Record | History before cancellation | What the record establishes |
+| --- | --- | --- |
+| G1 | Maya's Inventory contributor grant predates P12 | P12 did not create this grant |
+| G2 | Sandbox contributor grant created by operation OR12 for P12 | This plan has an attributable provider effect |
+| G3 | Separate team grant managed outside P12 | Another owner still requires access |
+| O7 and Ref7 | Database allocated for R42 and explicitly reused by P12 | One original allocation exists, with no other active use in this branch |
+| Workspace task | Assignment exists; no irreversible attendance outcome | Its cancellation follows the workspace contract |
+| Tools task | No provider call has started | There is no completed outside effect to reverse |
+| Training task | Course assignment exists | Assignment is not evidence of completion |
+
+The table intentionally distinguishes a grant from effective access. A provider may combine direct grants, group membership and inherited permissions. Removing G2 may still leave access through G1 or G3.
+
+Choose the sample policy before implementing CancelPlan. P12 may undo effects it created, and may release the original database explicitly brought under its cancellation scope when reuse was reviewed. It must preserve unrelated grants and resources still required by another active owner. Organisation-wide offboarding is a different authority and workflow.
+
+If the original review never established that scope for O7, cancellation cannot silently invent it. That would require an authorised decision or a different policy.
+
+## Define attribution and the remaining obligation
+
+**Attribution** connects an external effect to the operation that created it. For G2, retain OR12 and the provider's grant identifier. Recording only “Maya has contributor access” is insufficient to identify what P12 may remove.
+
+**Desired state** is the state the current business decision requires. **Observed state** is what the application last established about the external system. After cancellation, desired state says the attributable sandbox grant should be removed. Observed state can still say removal is pending.
+
+**Cleanup** is an outstanding action needed to reconcile those states. It is separate from whether the plan is cancelled. If a provider cannot distinguish an attributable grant from a pre-existing grant, automation may need to stop and ask an authorised operator to resolve the ambiguity.
+
+These concepts prevent a tempting but unsafe implementation that removes all of Maya's repository roles when P12 changes status.
+
+## Draw the counter-actions before writing the handler
 
 ```mermaid
 sequenceDiagram
     participant M as Maya
-    participant R as Requests
-    participant P as Priya
-    participant F as Fulfilment
-    participant V as Provider
-    M->>R: Request resource
-    R-->>M: Terms established for review
-    P->>R: Approve current revision
-    R->>R: Commit decision and obligations
-    R-->>F: Execute original operation
-    F->>V: Allocate or reconcile
-    V-->>F: Identifiable outcome
-    F-->>R: Report operation result
-    R-->>M: Current, truthful status
+    participant P as Plan owner
+    participant R as Resource owners
+    participant V as Providers
+    participant H as History view
+    M->>P: Cancel current P12
+    P->>P: Commit cancellation and retained obligations
+    P-->>R: Cancel tasks under accepted scope
+    R->>R: Preserve G1 and G3
+    R->>V: Remove attributable G2 using original grant reference
+    R->>V: Release Ref7 using original operation and K7
+    V-->>R: Grant removal confirmed
+    V-->>R: Database release result or uncertainty
+    R-->>P: Report each cleanup outcome
+    P-->>H: Project cancellation with remaining obligations
+    H-->>M: Explain preserved access and cleanup status
 ```
 
-*Figure 40.1. The complete target journey preserves a different kind of evidence at each boundary. The user-visible result follows reconciled business state.*
+*Figure 40.1. Cancellation changes intent first. Each owner resolves the effects within its authority, while preserved access and unfinished cleanup remain visible.*
 
-## Reconstruct Daniel's evidence
+The plan owner does not directly edit every resource table. It retains cancellation obligations and lets each owner interpret its own effects. The repository owner targets G2. Requests and Fulfilment preserve the relationship from R42 and O7 to Ref7 and K7.
 
-Daniel follows the same request and review path. He also needs an external training assertion. A trusted issuer creates a credential with selectively disclosable values. Daniel selects the necessary claims and presents them with the required proof.
+A duplicate cancellation must converge on those same counter-actions. It must not create a broad grant removal or a fresh database-release target. A delayed allocation reply still belongs to its original operation.
 
-The verifier checks protocol integrity, expected challenge and audience, holder binding and account association. Requests records the minimum evidence result for the intended revision. Training evidence can establish eligibility while approval remains pending.
+## Implement the contested cancellation
 
-A delay can make evidence expire before allocation. The worker and case owner enforce the chosen execution policy. A blocked case preserves its decision history and follows the documented renewal path. A valid old credential cannot silently authorise a replacement operation.
+1. **Load current scope and authority.** Resolve the caller's tenant and plan permission. Check the current plan version and its accepted task relationships.
+2. **Record the cancelled intent.** Commit the transition and outgoing obligations together. Preserve the prior approval and terms as history.
+3. **Classify each task.** Separate work never started, attributable completed effects, uncertain calls and effects that predate the plan.
+4. **Check current dependants.** Before releasing a shared resource, establish whether another active owner requires it. Use the authoritative ownership record rather than a delayed activity view.
+5. **Retain targeted counter-actions.** Name G2 for repository removal and Ref7 under K7 for the database. Preserve G1 and G3.
+6. **Reconcile uncertain effects.** If OR12's reply was lost, look up its original result. Do not infer that the grant was absent.
+7. **Apply outcomes idempotently.** Repeated grant-removal or release results update the same obligations without reviving the plan.
+8. **Explain the result.** Show which effects were removed, which remain required, and which still need recovery.
 
-## Connect the architectural ideas
+For this branch, assume the provider can identify and remove G2 independently. If it can only replace a user's complete role set, concurrent changes by other owners make that operation more demanding. Define a safe conditional update or retain a manual recovery path before enabling automation.
 
-| Idea | Responsibility it serves |
+Likewise, the active-dependant check needs a consistency rule. A check followed by an unrelated release can race with a new reuse decision. Choose an ownership transaction or reservation protocol that prevents reuse from being accepted while release is being initiated. A history projection cannot supply that guard.
+
+## Test the distinctions that matter
+
+The following cases form a focused acceptance specification for the combined implementation.
+
+| Interruption or change | Required observation |
 | --- | --- |
-| Vertical slices | Locate one operation's input, behaviour, failure paths and result. |
-| Clean Architecture principles | Keep important policy independent of outer frameworks and mechanisms. |
-| Modular monolith | Preserve capability ownership within a manageable initial deployment. |
-| Commands and events | Separate directed obligations from independently observed facts. |
-| Outbox and inbox | Preserve relationships between local commits and delivery attempts. |
-| Saga and compensation | Track a multi-step process and unresolved counter-actions. |
-| Local AI | Propose an interpretation that the application validates. |
-| SD-JWT | Present selected issuer-attested facts under an explicit trust policy. |
-| Azure mapping | Operate the same responsibilities under real cloud identities and services. |
-| Native AOT and benchmarks | Qualify and measure a bounded runtime choice. |
+| Repeat the cancellation request | One current cancelled intent and the same targeted obligations |
+| Lose OR12's original response | Lookup follows OR12; unrelated G1 is preserved |
+| Add another legitimate dependant before database release | Release waits or is refused under the ownership guard |
+| Lose the G2 removal response | Reconciliation targets G2; it does not remove all contributor access |
+| Deliver a late success for cancelled O7 | Ref7 is retained for cleanup and the plan remains cancelled |
+| Delay the activity projection | Current action guards remain authoritative |
+| Remove the provider's selective-grant capability | Ambiguous cleanup becomes an explicit recovery case |
 
-Start with the problem you can observe. Before adding event delivery to a simple query, identify work that must continue after the response. Before introducing a model, identify an interpretation problem the application can evaluate and correct.
+The executable producer and receiver lessons in [Chapter 14](14-reliable-messaging-with-the-transactional-outbox.md) and [Chapter 15](15-idempotency-inboxes-and-duplicate-delivery.md) exercise local commitment and repeated delivery. They do not by themselves establish these provider and ownership behaviours. Implement the cases against a simulator, then qualify the actual adapter contract.
 
-## Put the boundaries together in one failure exercise
+For Daniel's separate P84, evidence expiry adds another reason work cannot start or become ready. It does not authorise removing unrelated access. The verifier lesson in [Chapter 26](26-verifying-contractor-credentials.md) supplies a protocol check, while the resource owner still decides which current effect is allowed.
 
-Use independent runs of the same design scenario. Maya submits the original database request as R42, then edits it to three days before Priya revisits the case. The agreed three-day terms are review revision 2. D4 records approval, M9 carries the allocation instruction and E9 carries the approval fact.
+## Let the architecture earn its place
 
-| Change one condition | Look for this evidence | Expected result |
-| --- | --- | --- |
-| Priya approves the older revision. | Revision 2 remains current. There is no D4 or M9 from the rejected attempt. | Priya refreshes and decides on the updated terms. |
-| The broker is unavailable immediately after D4 commits. | D4, M9 and E9 remain in the owning store. | Maya can see approval while fulfilment waits. |
-| The relay repeats M9 after recovery. | Fulfilment records the inbox entry and one intended O7. | The repeated delivery does not start a second allocation. |
-| The provider creates Ref7 but Maya cancels before its reply. | Cancellation remains current, the late reply still identifies Ref7 and cleanup is owed. | The original resource is released without reviving the case. |
+The cancellation case makes the earlier choices useful together. A CancelPlan slice exposes one operation's contract and failure paths. Module ownership keeps repository grants and database resources under the right rules. Directed messages carry retained obligations. Independent history can explain progress without authorising removal.
 
-Use the revision-race listing in [Chapter 10](10-modelling-business-rules-approvals-and-concurrency.md) and the connected producer and receiver listings in [Chapter 14](14-reliable-messaging-with-the-transactional-outbox.md) and [Chapter 15](15-idempotency-inboxes-and-duplicate-delivery.md) to observe the first two local storage guarantees. For the combined workflow, follow the table as a design exercise or use it as a test specification for a deployed companion. Record the conditions and actual effects once you can exercise the provider and transport together.
+AI can summarise the known state if its sources are scoped and current enough for the explanation. It cannot decide that G3 is no longer needed. A signed credential can establish an accepted fact about Maya or Daniel; it cannot substitute for the cancellation policy. Native AOT can reduce a qualified host's startup time; it cannot resolve ambiguous grant ownership.
 
-## Plan future evolution from evidence
+Future changes should answer a similarly specific problem. Another cloud mapping tests infrastructure boundaries. Another model tests the evaluation method. Another service tests release and operating ownership. Each deserves an acceptance case that could also show the change was unnecessary.
 
-Potential extensions include another cloud mapping, additional resource types, more complete wallet interoperability, alternative inference runtimes and independently deployed capabilities. Each requires compatibility and behaviour evidence for its own conditions.
+### Complete the journey
 
-A second cloud provider can test whether the application boundary genuinely isolates cloud mechanisms. A second business domain can test whether abstractions reflect reusable responsibility or merely ServiceMind vocabulary. A new model can test whether the evaluation rubric catches regressions that a polished demo misses.
+Write the message Maya should receive while the database release is uncertain. A useful answer explains that P12 is cancelled, the sandbox grant was removed, existing team access is retained, and the original database is still being reconciled. It does not promise that every resource has disappeared.
 
-For repository access, begin with the provider contract. Find out whether it can distinguish a role the user already held from a role this request granted. That distinction determines whether cancellation can safely remove access.
+Then draw your own domain's equivalent case. Identify a human decision, one delayed effect, one pre-existing entitlement and one competing legitimate owner. Define what cancellation means before selecting the mechanism that implements it.
 
-## Keep ownership visible as the design grows
-
-Vertical slices answer where an operation's code belongs. Clean Architecture asks which source dependencies should point towards stable policy. Modules identify business ownership. Event-driven collaboration coordinates independent reactions across time. AI supplies bounded proposals and explanations. Digital evidence contributes verified assertions under a trust policy.
-
-Their boundaries can still be applied badly. A universal abstraction hierarchy can obscure a slice. Unrestricted table access can dissolve module ownership. Publishing a fact without retaining its obligation can lose work. Trusting generated identity can bypass authority. Treating a signed claim as permanent permission can ignore expiry.
-
-For each extension, ask what the application now promises, who owns the decision, which facts support it, what commits together, what remains uncertain and how an operator resolves that uncertainty. Those questions connect the mechanisms into a coherent architecture.
-
-## Run the checks in order
-
-1. **Confirm the approved revision.** Run the stale-review case in Chapter 10. Verify that accepting the three-day revision requires a separate decision.
-2. **Interrupt delivery.** Run the producer lesson in Chapter 14, then the consumer lesson in Chapter 15. At its marked pause point, inspect the saved decision, the allocation job and the missing activity entry before resuming the consumer.
-3. **Account for repeated work.** Repeat the delivery after the consumer commits. Verify the same intended allocation remains in the local records.
-4. **Check the outside effect.** In a workflow with a test provider, let the allocation succeed after cancellation. Look for one release instruction that identifies Ref7. Keep the result as a design expectation when working only with the local listings.
-
-Trace the same identifiers across the steps. If an investigation can find a delivery identifier but cannot connect it to the original allocation, add that relationship before introducing another processing path.
-
-## What changes when Daniel makes the request?
-
-Run the same exercise for Daniel’s separate case R84. The workflow still records reviewed terms, a human decision and an allocation instruction. It also needs evidence that Daniel completed the course. Keep the minimal accepted training record with the decision. The examination score has no role in allocation or in the approval event.
-
-Now introduce enough delay to make the evidence expire. If O84 has not started, Fulfilment reports the block without asking the provider to act. If the call has already created a resource, record the original reference and arrange its release without offering it for use. The difference between those failures is an actual external effect, not the status wording.
-
-Before choosing a library or another component, ask which trusted fact is missing from the design and where it must hold. That answer tells you whether to add a source of evidence, a guard on an existing operation, a durable instruction or a recovery path.
-
-## Decide what evidence would change the design
-
-The modular monolith is a starting decision supported by the example's ownership and deployment needs. A measured resource conflict may justify another host. Independent operating responsibility may justify a service. A provider constraint may require a different reconciliation protocol.
-
-A local model can be rejected if it adds clarification work without improving useful interpretations. SD-JWT can be unnecessary where a trusted first-party directory already supplies the assertion. Native AOT can be unsuitable for a composition whose dependencies cannot be qualified economically.
-
-These are valid architectural outcomes. The reference remains useful when it helps a reader make an explicit choice, including choosing a simpler mechanism. Its purpose is to develop judgement through a connected set of examples.
-
-## Final transfer exercise
-
-Design an application in your own domain with one human decision and one delayed external effect. Define the terms reviewed, the authority needed and the outcome the external system can establish.
-
-Draw the local commit and the next obligation. Interrupt the process after each step. Explain how an operator discovers unfinished work and avoids repeating a completed effect. If AI or portable credentials contribute, state precisely which facts they may supply.
-
-A reviewable answer contains the business invariants, message or call meanings, ownership, failure behaviour and evidence needed for adoption. The technology choices can differ. The responsibility to make those decisions explicit remains.
+Maya can still open the Inventory repository after cancelling P12. With attributable effects, explicit authority and an honest status, she and support can now understand why.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](39-applying-the-architecture-to-another-business-domain.md)

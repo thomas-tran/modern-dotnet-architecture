@@ -1,144 +1,299 @@
 # Chapter 30. Infrastructure as code and deployment automation
 
-Alex deploys a new worker. The cloud platform reports that it started successfully, but every allocation still waits. The running worker cannot read its queue with the identity it was given. A repeatable deployment needs to capture that permission and test whether the worker can use it.
+The topology in Chapter 29 assigns Timeline its own subscription and receive identity. Alex creates the subscription manually, deploys a worker and sees the process start. It still cannot read messages because its role assignment was omitted.
 
-**Infrastructure as code** describes environment resources in versioned source. **Bicep** is Azure's declarative resource language. A **deployment** applies a desired configuration, while a **migration** changes application data structures. They have related ordering requirements but different effects.
+A repeatable release must describe that relationship as carefully as the container image. **Infrastructure as code** records desired resources and configuration in versioned source. **Bicep** is Azure's declarative resource language. A **deployment** applies resource configuration. A **migration** changes application data structures. They belong to one release programme but do not form one atomic transaction.
 
-ServiceMind needs repeatable infrastructure so a reader can connect an application revision to the environment where its behaviour was tested. The walkthrough shows how to order resource creation, schema changes and application checks for a deployment you manage.
+This chapter supplies a concrete messaging foundation and follows a compatible application rollout around it. The template can be compiled locally. Applying it creates Azure resources and is a separate sandbox exercise.
 
-## Define the deployment inputs
+## Define the release inputs and its first boundary
 
-Inputs include subscription, region, environment name, application image revision, resource sizing and identity assignments. Outputs should identify resources and safe connection endpoints. Keep secrets and tokens out of ordinary outputs and logs.
+The companion file `infra/azure/messaging.bicep` creates a Service Bus namespace, directed fulfilment queue, approval subscriptions, outcome subscription and five user-assigned identities. It grants explicit send and receive scopes.
 
-Use immutable image references for evidence where possible. A mutable tag can point to a different application after the experiment. The same principle applies to infrastructure modules and parameter files.
+It does not create Container Apps, PostgreSQL, authentication-provider configuration or the provider simulator. Those hosts and data adapters must be implemented and deployed before the end-to-end walkthrough can run. This separation makes the first declaration small enough to inspect completely.
 
-Bicep declares resources and their relationships through Azure Resource Manager. A validated template can still contain inappropriate permissions or sizing, so review the desired result as well as syntax. [Bicep overview](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/overview)
+The template chooses a public-cloud sandbox endpoint and disables local shared-key authentication. Its public network setting is deliberate. A production private-network design needs its own configuration and tests.
 
-## Separate deployment stages
+```bicep
+targetScope = 'resourceGroup'
 
-```mermaid
-flowchart LR
-    Source[Versioned source and parameters] --> Validate[Validate and review proposed changes]
-    Validate --> Infra[Provision resources and identity grants]
-    Infra --> Schema[Apply controlled migrations]
-    Schema --> Hosts[Start compatible host revisions]
-    Hosts --> Verify[Run positive and denied operations]
-    Verify --> Record[Save evidence and cleanup inventory]
+param location string = resourceGroup().location
+param namespaceName string = 'sm-${uniqueString(resourceGroup().id)}'
+
+var senderRole = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions', '69a216fc-b8fb-44d8-bc22-1f3c2cd27a39')
+var receiverRole = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions', '4f6d3b9b-027b-4f4c-9142-0e5a2a2247e0')
+
+resource identities 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = [
+  for name in ['web', 'relay', 'fulfilment', 'notifications', 'timeline']: {
+    name: '${namespaceName}-${name}'
+    location: location
+  }
+]
+
+resource messaging 'Microsoft.ServiceBus/namespaces@2024-01-01' = {
+  name: namespaceName
+  location: location
+  sku: { name: 'Standard', tier: 'Standard' }
+  properties: {
+    disableLocalAuth: true
+    minimumTlsVersion: '1.2'
+    publicNetworkAccess: 'Enabled'
+  }
+}
+
+resource allocation 'Microsoft.ServiceBus/namespaces/queues@2024-01-01' = {
+  parent: messaging
+  name: 'fulfilment'
+  properties: {
+    lockDuration: 'PT1M'
+    maxDeliveryCount: 5
+  }
+}
+
+resource approvals 'Microsoft.ServiceBus/namespaces/topics@2024-01-01' = {
+  parent: messaging
+  name: 'approvals'
+  properties: {}
+}
+
+resource outcomes 'Microsoft.ServiceBus/namespaces/topics@2024-01-01' = {
+  parent: messaging
+  name: 'resource-outcomes'
+  properties: {}
+}
+
+resource requestsOutcomes 'Microsoft.ServiceBus/namespaces/topics/subscriptions@2024-01-01' = {
+  parent: outcomes
+  name: 'requests'
+  properties: {
+    lockDuration: 'PT1M'
+    maxDeliveryCount: 5
+  }
+}
+
+resource observers 'Microsoft.ServiceBus/namespaces/topics/subscriptions@2024-01-01' = [
+  for name in ['notifications', 'timeline']: {
+    parent: approvals
+    name: name
+    properties: {
+      lockDuration: 'PT1M'
+      maxDeliveryCount: 5
+    }
+  }
+]
+
+resource relaySendQueue 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(allocation.id, identities[1].id, senderRole)
+  scope: allocation
+  properties: {
+    principalId: identities[1].properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: senderRole
+  }
+}
+
+resource relaySendTopic 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(approvals.id, identities[1].id, senderRole)
+  scope: approvals
+  properties: {
+    principalId: identities[1].properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: senderRole
+  }
+}
+
+resource relaySendOutcomes 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(outcomes.id, identities[1].id, senderRole)
+  scope: outcomes
+  properties: {
+    principalId: identities[1].properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: senderRole
+  }
+}
+
+resource requestsReceive 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(requestsOutcomes.id, identities[0].id, receiverRole)
+  scope: requestsOutcomes
+  properties: {
+    principalId: identities[0].properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: receiverRole
+  }
+}
+
+resource allocationReceive 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(allocation.id, identities[2].id, receiverRole)
+  scope: allocation
+  properties: {
+    principalId: identities[2].properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: receiverRole
+  }
+}
+
+resource observerReceive 'Microsoft.Authorization/roleAssignments@2022-04-01' = [
+  for (name, index) in ['notifications', 'timeline']: {
+    name: guid(observers[index].id, identities[index + 3].id, receiverRole)
+    scope: observers[index]
+    properties: {
+      principalId: identities[index + 3].properties.principalId
+      principalType: 'ServicePrincipal'
+      roleDefinitionId: receiverRole
+    }
+  }
+]
+
+output namespaceId string = messaging.id
+output namespaceHost string = '${messaging.name}.servicebus.windows.net'
+output identityIds array = [for (name, index) in ['web', 'relay', 'fulfilment', 'notifications', 'timeline']: {
+  name: name
+  resourceId: identities[index].id
+  clientId: identities[index].properties.clientId
+}]
 ```
 
-*Figure 30.1. Infrastructure, schema and runtime verification have distinct evidence. A successful resource deployment is only one stage.*
+The [companion template](../../infra/azure/messaging.bicep) contains the same source. It uses Azure's built-in sender and receiver role definitions at entity scopes. Those roles do not authorise application review or provider administration. [Service Bus data roles](https://learn.microsoft.com/en-us/azure/role-based-access-control/built-in-roles/integration)
 
-Provisioning a database server does not prove schema readiness. Starting a container does not prove its identity can receive from the intended queue. The verification stage must exercise the operations under the actual workload identities.
+## Read the declaration as an ownership decision
 
-## Preview changes before application
+Work through the file from resources to grants.
 
-A what-if operation previews proposed resource changes for the selected scope. It helps reviewers see additions, modifications and deletions. It does not establish application behaviour or guarantee that every provider effect is fully predicted.
+1. **Choose scope and location.** The deployment targets one resource group. Its namespace name is deterministic for that group.
+2. **Create the runtime identities.** Web, relay, Fulfilment, Notifications and Timeline have separately addressable identities. Attaching them to hosts is a later host-deployment step.
+3. **Create the directed and observed paths.** The fulfilment queue distributes work. The approvals topic has separate observer subscriptions. Resource outcomes return to Requests.
+4. **Grant the relay send access.** It can publish the outgoing paths assigned to it. It does not receive subscriber work.
+5. **Grant each receiver its destination.** Fulfilment receives the queue. Each observer receives its own subscription. The Requests role receives resource outcomes.
+6. **Return safe configuration.** Resource IDs, client IDs and endpoint names are configuration facts. No connection secret is emitted.
 
-To preview a deployment in your own environment, substitute your Azure resource group, Bicep template and parameter file. Run this command before applying changes.
+The one-minute lock and five-delivery settings are teaching configuration. They are not a workload recovery objective. A rejected or exhausted delivery needs the consumer and dead-letter/quarantine policy developed in Chapter 31. Configure retention against the actual supported recovery window.
+
+The web identity has no Service Bus sender role in this template. Requests creates outgoing work in its database transaction and the relay publishes it. Testing a direct send denial under the web identity can reveal an accidental broad grant.
+
+## Compile locally, then preview a selected sandbox
+
+Use Azure CLI with Bicep installed. From the repository root, compile without creating cloud resources.
 
 ```shell
-az deployment group what-if --resource-group RESOURCE_GROUP --template-file MAIN_FILE --parameters PARAMETERS_FILE
+az bicep build --file infra/azure/messaging.bicep --outfile artifacts/messaging.json
 ```
 
-Record the reviewed template revision and scope. Apply deployment only in an authorised sandbox with the intended cost boundary. [Bicep what-if](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-what-if)
+The printed template was compiled locally with Bicep 0.43.8. Successful compilation establishes syntax and resource-type interpretation for that tool. It does not establish region availability, the deployment identity's permissions or runtime access.
 
-## Plan schema compatibility
+For the cloud exercise, sign in with a deployment identity authorised for the selected resource group and its role assignments. Use a dedicated sandbox and inspect the active subscription before applying resources.
 
-A release may overlap old and new instances. An additive schema change can allow both versions to run. Removing a column used by the old worker can strand existing jobs during rollout.
+```powershell
+$resourceGroup = 'servicemind-book-sandbox'
+az account show --query '{subscription:id,tenant:tenantId}' --output json
+az deployment group what-if --resource-group $resourceGroup --template-file infra/azure/messaging.bicep
+az deployment group create --resource-group $resourceGroup --template-file infra/azure/messaging.bicep
+```
 
-Use an expand-and-contract approach when needed: introduce compatible structures, deploy readers/writers that tolerate the transition, migrate data, then retire the old shape after no active version relies on it. The exact migration depends on the schema and stored work.
+The resource group must already exist in the intended subscription and location. The preview describes proposed resource changes. It does not exercise a worker or make the release an all-or-nothing transaction. [Bicep what-if](https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-what-if)
 
-Sagas and queued messages can outlive several releases. Keep compatible readers for outstanding contract versions and a strategy for process-state upgrades. Successful HTTP smoke tests do not establish compatibility with yesterday's pending operation.
+After deployment, record outputs and attach the correct identities to the host roles. Allow for the actual permission propagation observed in the sandbox. Verify a send and receive under those identities and test a prohibited operation. Success under the deployment account does not prove runtime identity access.
 
-## Walk a first sandbox deployment
+## Automate the preview with a federated identity
+
+**Federation** allows the pipeline to authenticate using an accepted identity relationship instead of a stored long-lived client secret. The Azure identity must trust the intended repository and execution context. The pipeline's token permission alone does not grant Azure access. [Azure Login with OpenID Connect](https://learn.microsoft.com/en-us/azure/developer/github/connect-from-azure-openid-connect)
+
+The companion `infra/azure/deploy.example.yml` is an example to adapt, rather than an automatically activated repository workflow. Configure its sandbox environment and identity variables before using it.
+
+```yaml
+name: Preview ServiceMind messaging
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    environment: servicemind-sandbox
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Compile the template
+        run: az bicep build --file infra/azure/messaging.bicep
+      - name: Preview the selected resource group
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: >
+          az deployment group what-if
+          --resource-group "$RESOURCE_GROUP"
+          --template-file infra/azure/messaging.bicep
+```
+
+The job compiles and previews. A later apply stage should use the reviewed source and intended scope, then retain deployment outputs and test results. Freeze the chosen action revisions and application artifacts for a release record.
+
+Keep provisioning rights separate from routine runtime. Creating a role assignment is a deployment operation. Receiving an allocation command is a worker operation. A missing receive grant should not be repaired by giving every host resource-owner privileges.
+
+## Roll out a schema change while work remains
+
+Suppose a new worker records a classified failure reason on allocation jobs. Old jobs have no such reason. A deployment can overlap old and new application instances, so immediately requiring a non-null reason would break valid retained work.
+
+An **expand-and-contract migration** introduces a compatible representation, moves readers and writers, then removes obsolete structure after it is no longer needed.
+
+```mermaid
+flowchart TB
+    Expand[Add optional classified reason] --> Readers[Deploy readers that understand unknown]
+    Readers --> Writers[Deploy writers that record a reason]
+    Writers --> Backfill[Backfill only supported historical facts]
+    Backfill --> Inspect[Check active versions and retained jobs]
+    Inspect --> Contract[Remove obsolete representation when compatible]
+```
+
+*Figure 30.1. Schema evolution preserves both running versions and stored work. Unknown historical reasons remain unknown.*
+
+Do not backfill every old job as ProviderRefused. A timed-out attempt may have succeeded. Inventing a reason changes the meaning of history.
+
+A **release manifest** associates web and worker image digests, infrastructure revision, schema version, supported message contracts and configuration shape. A digest identifies immutable image content. A mutable tag can point to something else later.
+
+The manifest answers a rollback question that an image name cannot. Can the previous worker read the jobs and messages the current web host has already accepted?
+
+## Recover from a partially applied release
+
+The infrastructure and migration succeed. The new worker fails to receive because its host uses the wrong identity. Requests has already accepted more decisions.
 
 ```mermaid
 sequenceDiagram
     participant O as Operator
-    participant D as Deployment pipeline
-    participant A as Azure resources
-    participant M as Migration step
-    participant H as Hosts
-    O->>D: Supply reviewed revision and parameters
-    D->>A: Provision infrastructure and scoped grants
-    D->>M: Apply compatible schema
-    M-->>D: Report schema version
-    D->>H: Start application revisions
-    H->>A: Exercise connections as workload identities
-    D-->>O: Functional and denial evidence
+    participant P as Release pipeline
+    participant I as Infrastructure
+    participant D as Database migration
+    participant W as Worker
+    O->>P: Select manifest and sandbox
+    P->>I: Apply entities and scoped grants
+    P->>D: Apply compatible expansion
+    P->>W: Start selected worker image
+    W-->>P: Receive denied under actual identity
+    P-->>O: Retain failed-stage evidence
+    O->>W: Correct identity or select compatible prior worker
+    W->>W: Resume original retained operations
 ```
 
-*Figure 30.2. Each stage records its own success or failure. A host identity must demonstrate its intended operations after provisioning.*
+*Figure 30.2. The release can stop after some stages commit. Recovery must preserve work already accepted under that deployed combination.*
 
-1. **Inventory artifacts.** Require the host images, migration command, infrastructure modules and parameter schema.
-2. **Validate inputs.** Check scope, naming, expected SKU assumptions and intended external dependencies.
-3. **Preview the resource plan.** Investigate unexpected deletion or broad role assignments.
-4. **Provision dependencies.** Record resource identities and safe outputs.
-5. **Migrate once under control.** Keep routine runtime privileges narrower than deployment privileges.
-6. **Start hosts and verify access.** Run required operations and at least one denied operation per relevant identity.
-7. **Run recovery acceptance.** Repeat broker unavailability and subscriber pause scenarios.
-8. **Export evidence and clean up.** Inspect resources that remain, including data and telemetry retention.
+1. **Locate the failed stage.** Record actual image, identity, schema and contract versions.
+2. **Account for accepted obligations.** Confirm the decisions, receipts and original outgoing work that must survive.
+3. **Choose a compatible recovery.** Correct the narrow identity configuration or run a prior worker that can read the retained shape.
+4. **Avoid a destructive shortcut.** Reverting an image cannot undo a committed schema change or remove a provider resource.
+5. **Prove continuation.** Observe the original operation identities through processing and reconciliation.
+6. **Retest the intended denial.** The web identity should still lack unrelated provider and broker authority.
+7. **Record what ran.** Preserve the selected manifest, failed stage, repair and observed outcomes.
 
-## Treat rollback as a data question
+If old code cannot read the new state, an image rollback is not a valid recovery. Keep the forward path compatible and repair it under the chosen operating policy. Pause intake where continuing accepted work would exceed the adopted service or retention limits.
 
-Reverting the application image does not necessarily undo a schema change or a provider allocation. A rollback plan needs compatible application versions, migration consequences and reconciliation of work already accepted.
+### Exercise the rollback boundary
 
-If an upgrade introduces a new contract, the old image may reject it after rollback. An old coordinator may also fail to read new persisted state. Plan compatibility before release rather than assuming an image switch reverses the environment.
+A previous worker reads only job format 1. The web host has already committed format-2 jobs. Would switching the image restore service? It may strand precisely the work the system owes. Choose a compatible reader, controlled translation or forward repair, then account for every retained operation.
 
-For a failed migration, preserve diagnostic evidence and identify whether it committed partially or transactionally. Use the migration tool's documented semantics. Avoid an automatic reset of durable business data to make a demo appear healthy.
-
-## Keep deployment evidence reproducible
-
-Save the reviewed parameter set without secrets, template revision, image references, schema version and integration outputs. Those records connect a working environment to the code that created it.
-
-A successful deployment report without application revision can become ambiguous after a mutable image tag changes. A screenshot of a resource page proves less than a reproducible inventory plus workload tests under the intended identities.
-
-Record cleanup too. Resource deletion can leave retained logs, storage, registry artifacts or separately created dependencies. The teardown owner needs an inventory of what was created and what intentionally remains.
-
-## Explain declarative deployment and its limits
-
-A declarative template describes the desired resources and configuration. The platform determines the operations needed to reconcile that declaration with the selected environment. The template is therefore a reviewable record of intended infrastructure.
-
-Declarative deployment is often described as idempotent when repeating the same desired state does not intentionally create unrelated resources. That property does not make the entire release a transaction. One resource can be created before a later operation fails. A data migration can commit changes that an image rollback cannot undo.
-
-A **parameter** supplies an environment-specific input. A **module** groups a reusable infrastructure declaration. An **output** exposes a resulting value to another stage. Keep each one's purpose narrow. A parameter for an image revision is appropriate. A secret copied into ordinary output is an avoidable disclosure.
-
-## Design a release manifest
-
-A **release manifest** associates the artifacts that must be understood together. For this application, it should identify the web and worker images, database schema, supported message contracts, infrastructure revision and configuration shape.
-
-The manifest helps answer an important rollback question. Can the previous worker understand the work the current web host has already accepted? An image tag alone cannot answer it. Compatibility applies to retained messages and process state as well as live endpoints.
-
-Do not embed private keys or connection secrets in the manifest. Record secret references and the workload identities expected to resolve them. Evidence should be shareable enough to diagnose a synthetic deployment without granting access to its resources.
-
-## Work an expand-and-contract migration
-
-Assume a new consumer needs a classified failure reason on allocation jobs. An **expand-and-contract migration** first introduces a compatible shape, then moves readers and writers, and finally removes the obsolete representation when it is safe.
-
-1. **Expand the schema.** Add the new field with a documented representation for existing records.
-2. **Deploy tolerant readers.** They handle old jobs without inventing a reason that was never recorded.
-3. **Deploy the new writer.** It populates the field for new attempts while compatible old readers can continue.
-4. **Backfill only supported facts.** Derive reasons from trustworthy retained evidence or mark them unknown.
-5. **Drain or migrate old work.** Verify which application revisions and job formats remain active.
-6. **Contract the schema later.** Remove obsolete fields only after no supported process relies on them.
-
-A blanket default such as ProviderRefused would change the meaning of old uncertain jobs. Unknown historical data should remain unknown unless evidence establishes it.
-
-## Stop safely after a partial release
-
-The infrastructure and migration stages succeeded. The new Fulfilment worker cannot receive from Service Bus. Requests has already accepted new decisions, and pending work has begun to accumulate.
-
-1. **Locate the failure stage.** Record the deployed schema, both host revisions and the workload identity that received the denial.
-2. **Account for accepted work.** Confirm the original decisions and outgoing instructions exist. This tells you what recovery must preserve.
-3. **Choose a safe recovery.** Restore the worker’s narrow permission or run a compatible earlier worker. If old code cannot read the current schema or message contracts, keep the newer writers compatible and repair the forward path. Pause intake when retained work or the agreed service limit warrants it.
-4. **Prove the repair.** Observe the worker process the original identities. Check provider results for duplicate effects and run a denied-operation test for an identity that should still lack access.
-
-A resource preview establishes what Azure intends to change before you apply the template. A release manifest identifies what actually ran. The recovery test establishes whether that deployed combination can continue accepted work.
-
-## Exercise and worked reasoning
-
-A parameter change accidentally gives the web identity permission to provision resources. Functional tests still pass. Which check finds the regression? A denied-operation test performed as the web identity establishes the intended privilege boundary.
-
-Then simulate an application rollback with outstanding version-2 messages. Require either compatible handlers or a controlled drain/translation plan. Write the acceptance case before calling the deployment repeatable. The next chapter gives operators the evidence needed when one stage fails.
+Next compare the namespace deployment output with a real allowed and denied receive test. Explain what each proves. Chapter 31 starts with those release records and asks Oliver to diagnose one stalled case.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](29-mapping-the-reference-architecture-to-azure.md) · [Next chapter](31-observability-diagnostics-and-operational-recovery.md)

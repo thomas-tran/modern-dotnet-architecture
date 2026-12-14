@@ -1,151 +1,116 @@
 # Chapter 36. Scaling event consumers and AI workloads
 
-The allocation queue grows during a busy morning. Alex starts a second worker. Incoming messages leave the queue faster, but employees see no improvement in the time their databases take to arrive. Both workers are now waiting on the same provider limit.
+Alex adds a second Fulfilment replica after the outage in Chapter 35. The broker queue shrinks, but Maya's database still takes just as long to arrive. Waiting has moved into the provider-job table. The provider allows forty operations per second across the account, and new work is still arriving at forty per second.
 
-**Concurrency** allows multiple operations to overlap. **Parallelism** executes work simultaneously when resources permit. **Competing consumers** share deliveries for one logical recipient. **Independent subscribers** each process their own copy of an event. **Backpressure** limits new work when downstream capacity is constrained.
+There is no spare capacity to clear the backlog. Two workers each configured for forty operations per second do not increase the provider's allowance. They can instead produce refusals, retries and more waiting.
 
-Scaling increases capacity only where independent work and sufficient downstream resources exist. ServiceMind must preserve deduplication, state guards and provider limits while adding workers. This chapter designs the scaling experiment rather than claiming a measured capacity.
+This chapter follows that bottleneck through worker admission, ordering and local inference. Its calculations are illustrative. The experiment at the end specifies the evidence needed before choosing a production setting.
 
-## Identify the logical recipient
+## Distinguish the work that can scale
 
-Two Fulfilment replicas reading the same queue share allocation work. Two Notifications replicas share notification work. Timeline needs a separate subscription because it must observe approvals independently.
+**Concurrency** is the number of operations allowed to overlap. **Parallelism** is simultaneous execution using separate processing resources. **Throughput** is completed work per unit of time. Increasing concurrency can improve throughput while a dependency has spare capacity. Once that dependency is saturated, additional overlap can increase waiting and memory without increasing useful completion.
 
-Their inbox scope follows the logical consumer, not the process instance. Giving every replica a new consumer name can make a repeated delivery look like unhandled work and create unintended effects.
+A **competing consumer** is one of several workers receiving work for the same logical recipient. Fulfilment replicas share allocation instructions. An **independent subscriber** receives its own copy of a fact. Notifications and Timeline each need to observe E9, regardless of how many replicas either runs.
 
 ```mermaid
 flowchart TB
-    Q[Fulfilment queue] --> F1[Fulfilment replica 1]
-    Q --> F2[Fulfilment replica 2]
-    F1 --> Store[Shared Fulfilment inbox and operations]
-    F2 --> Store
-    X[Approval destination] --> N[Notifications subscription]
-    X --> T[Timeline subscription]
+    Q[Fulfilment queue] --> F1[Replica one]
+    Q --> F2[Replica two]
+    F1 --> S[(Shared inbox and operation records)]
+    F2 --> S
+    F1 --> P[Provider account quota]
+    F2 --> P
+    A[Approval topic] --> N[Notifications subscription]
+    A --> T[Timeline subscription]
 ```
 
-*Figure 36.1. Replicas cooperate within one recipient. Independent subscribers retain their own delivery and inbox scopes.*
+*Figure 36.1. Replicas share work within one logical recipient. Separate subscribers retain independent delivery, while all Fulfilment replicas remain subject to the same provider quota.*
 
-## Define the ordering requirement
+Keep the inbox identity Fulfilment across replicas. A process identifier can describe which instance handled a delivery, but it must not create a new deduplication scope. Otherwise a delivery repeated on replica two may appear new even though replica one already committed O7.
 
-An application may require order per case while allowing unrelated cases to proceed. Global ordering can let one slow key block every other request. Per-key delivery can reduce that coupling when the chosen transport supports the required semantics.
+The same rule applies to provider operations. The retry remains an attempt at O7. Starting another replica must not turn that retry into a fresh allocation intention.
 
-Ordering does not eliminate stale facts or retries. External provider replies can arrive late. Guard state by case revision and operation identity even if normal broker delivery is ordered.
+## Calculate the capacity that can drain a backlog
 
-The pinned RabbitMQ and Service Bus adapters expose different ordering mechanisms and tested scopes. Verify the actual transport configuration before relying on it. [RabbitMQ transport](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/transports/rabbitmq.md) · [Service Bus transport](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/transports/azure-service-bus.md)
+Chapter 35's model accumulated 2,400 operations during a sixty-second outage at forty arrivals per second. At sixty completions per second after recovery, twenty per second remain available for draining. The ideal drain time is 120 seconds.
 
-## Locate saturation before adding replicas
+Change the available completion rate to forty. New arrivals consume the whole capacity, so the backlog stays at 2,400. Reduce arrivals to thirty while retaining forty completions per second and the ideal drain time becomes 240 seconds.
 
-Database connections, row locks, provider quotas, CPU and model memory can each become the limiting stage. Adding workers may increase contention or retries without improving useful completion.
+These calculations assume steady rates, no retries and equally sized operations. Use them to expose an impossible expectation before running a test. Real drain time also depends on the distribution of provider delays, database contention and failures.
 
-Observe wait time and oldest pending age per stage. A low average CPU across hosts does not prove the database or one hot request key has spare capacity.
+Measure completed resource outcomes as well as queue settlement. A consumer may settle a delivery after saving a durable job. That is correct when the job remains discoverable, but it means broker depth no longer measures all outstanding allocations. Keep oldest pending age for the outbox, consumer jobs and provider reconciliation separately.
 
-For local inference, model memory and runner concurrency deserve a separate limit from lightweight message handling. Sharing one thread or connection pool policy across those workloads can make both less predictable.
+## Bound admission at the constrained resource
 
-## Walk a controlled scaling comparison
+**Backpressure** limits admission when a downstream stage cannot safely accept more work. A bounded queue or concurrency limit gives waiting a defined place and prevents unbounded resource consumption.
+
+The provider may impose an operation rate, a concurrent-call limit, or both. A rate limit controls starts per interval. A concurrency limit controls calls still in progress. Ten slow calls can exhaust a concurrency allowance even when the start rate is low.
+
+A process-local limiter coordinates one process. If two replicas each use the account's full allowance, the combined starts can exceed it. Choose an admission mechanism whose scope matches the quota. A shared coordinator, a conservative partition of a fixed allowance, or a dedicated provider dispatcher can serve different workloads. Each needs failure and ownership rules.
+
+Transport **prefetch** receives deliveries ahead of available handlers. It can reduce receive latency but also retains work inside a busy client. Large prefetch cannot repair provider saturation. It can make redistribution slower and consume message-lock time before useful processing begins.
+
+Start with bounded handler concurrency and prefetch, then inspect the chosen Sinew transport's actual controls. The pinned adapters have different settlement and ordering behaviours. Do not assume that an option name carries identical guarantees across RabbitMQ and Service Bus. [RabbitMQ adapter](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/transports/rabbitmq.md) · [Service Bus adapter](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/transports/azure-service-bus.md)
+
+## Preserve order where the business needs it
+
+**Per-key ordering** serialises related work while allowing other keys to proceed. A case identifier is one possible key. A single global lock would instead let a slow operation for R42 delay unrelated onboarding.
+
+Ordering is a useful execution constraint, but the database still needs state and revision guards. A provider reply may arrive after cancellation through another path. Processing broker deliveries in order does not order that external reply with a human action.
+
+Transport features also differ in scope. RabbitMQ's single-active-consumer configuration concerns a queue. Service Bus sessions can group related deliveries under a session identifier when the client and receiver are configured accordingly. Neither establishes that every path changing the same case has joined one global ordering mechanism.
+
+Test one slow case alongside many independent cases. Require unrelated work to progress within the declared objective. Then deliver a late success for the cancelled operation and require the original cleanup obligation to survive. A throughput improvement that revives a cancelled case fails the experiment.
+
+## Separate inference admission from fulfilment
+
+The local model introduces a different bottleneck. Loading weights consumes memory even when no request is generating text. Concurrent inference also needs runtime working memory. Those demands depend on model, quantisation, context and runner settings.
+
+Give analysis its own bounded admission policy. Lightweight status reads should not wait behind an unlimited number of generations. If the runner is full, keep a visible analysis-pending state or offer the manual terms path introduced earlier. Do not quietly replace a failed interpretation with accepted terms.
+
+Preserve the input revision and analysis attempt. A result produced for an old request can be obsolete even if generation succeeds. Rejecting that result prevents a business error, but its compute cost remains part of the capacity result.
+
+Evaluate accepted interpretations, clarification and invalid-output rates alongside generation latency. Doubling token throughput while increasing incorrect terms does not establish a useful improvement.
+
+## Implement one controlled scaling experiment
+
+Use the provider simulator and a fixed set of intended operations when the durable host is available. Keep this as a test specification while working only with the printed local lessons.
 
 ```mermaid
 sequenceDiagram
-    participant H as Workload harness
-    participant Q as Queue
-    participant W as Worker replicas
-    participant D as Database
-    H->>Q: Same seeded operations
-    Q->>W: Distribute deliveries
-    W->>D: Commit guarded local effects
-    H->>H: Record throughput, pending age and duplicates
-    H->>W: Change only replica or concurrency limit
-    H->>Q: Repeat equivalent workload
+    participant H as Experiment harness
+    participant W as Fulfilment replicas
+    participant G as Shared admission boundary
+    participant P as Provider simulator
+    participant L as Outcome ledger
+    H->>W: Fixed independent operations plus one hot case
+    W->>G: Request permission for original operation
+    G->>P: Start within account allowance
+    P-->>W: Outcome or controlled delay
+    W->>L: Retain outcome and any cleanup
+    H->>H: Change one concurrency or replica setting
+    H->>L: Compare useful completions and identities
 ```
 
-*Figure 36.2. One configuration change is compared against the same business work. Correctness remains part of the result.*
+*Figure 36.2. A scaling result includes both admitted work and reconciled outcomes. The shared quota and business guards remain in the path for every configuration.*
 
-1. **Establish one-worker behaviour.** Reconcile intended operations and outcomes.
-2. **Set resource limits.** Record connection pools, CPU/memory and provider concurrency.
-3. **Add another replica.** Preserve logical consumer identity and inbox scope.
-4. **Introduce a hot key.** Stall one case while unrelated keys continue.
-5. **Force redelivery and reordering.** Require one intended effect and no invalid transition.
-6. **Observe the bottleneck.** Compare useful throughput, age, lock waits and failure rate.
-7. **Stop when capacity stops improving.** Diagnose the saturated stage before adding more replicas.
+1. **Record the control configuration.** Include replicas, handler concurrency, prefetch, connection pools, provider rate and model settings.
+2. **Run fixed independent work.** Save accepted operation identities and an uninterrupted baseline.
+3. **Introduce the limiting rate.** Hold the simulator at forty completions per second while arrivals remain forty. Observe the predicted lack of drain.
+4. **Change one variable.** Add a worker without changing the provider allowance. Compare starts, refusals, pending age and useful completion.
+5. **Test a hot case.** Delay R42, cancel it and deliver its late result while unrelated operations continue.
+6. **Release capacity deliberately.** Reduce arrival rate or increase a justified downstream allowance. Measure the resulting drain.
+7. **Reconcile every operation.** Account for completed, blocked, uncertain and cancelled work, plus outstanding releases.
+8. **Repeat inference separately.** Change one runner-admission setting with the same labelled inputs and resource limits.
 
-The same procedure can compare 1, 2 and 4 workers without presenting those counts as universally suitable settings.
+Retain an improvement only when its stated benefit appears without violating the identity ledger or business guards. Stop adding replicas when the limiting stage cannot do more work.
 
-## Scale the relay consciously
+### Exercise the decision
 
-The relay's claim and lease mechanism prevents two active publishers from owning the same row indefinitely, but a crash after send can still cause another delivery. Fencing protects stale state updates; it cannot erase a message already accepted by a broker.
+One Fulfilment replica and the web host compete for memory with local inference. The provider quota is unchanged. Would another Fulfilment replica help?
 
-Scaling relays therefore still relies on consumer idempotency and stable message identity. Observe claim contention and oldest pending age rather than assuming more publishers always help.
+First separate the hypotheses. Is memory pressure delaying the web path, or is the provider limiting completion? A separate inference host may protect request latency without increasing allocation throughput. A provider quota change may improve completion without fixing memory pressure. These require different measurements and different changes.
 
-Keep relay wake-up separate from consumer queue scaling. An empty queue can coexist with unsent outbox work.
-
-## Decide how AI work affects the queue
-
-Long inference tasks can hold capacity needed for quick status work. Use separate logical destinations or hosts when justified by resources and service objectives. Bound requests to the runner and record queue wait separately from generation.
-
-A timeout can lead to repeated inference cost even if no suggestion is accepted. Preserve input version and attempt identity, and suppress stale results after edits. Faster generation of obsolete suggestions does not improve onboarding throughput.
-
-## Set backpressure before overload
-
-A consumer can accept more concurrent deliveries than the database or provider can sustain. Bound in-flight work and align it with connection pools, provider quotas and memory.
-
-A queue is useful for absorbing a burst, but an indefinitely growing backlog indicates an arrival/completion imbalance. Report the oldest age as well as depth because a small number of long-stalled jobs can be significant.
-
-For inference, reject or defer work according to a clear overload policy instead of launching unlimited model requests. Preserve the original case so a later retry or manual path can recover.
-
-## Calculate what adding another worker can change
-
-Suppose approved cases arrive at 80 per minute, one worker could dispatch 100 operations per minute, and the provider permits 60 across the account. Even with a second worker, at least 20 operations per minute accumulate while those rates hold. Messages can leave the broker queue faster while provider jobs wait in another place. These numbers are illustrative.
-
-Limit concurrent provider work at the scope that owns the quota. Give operators pending job count and oldest job age, rather than relying on broker queue depth alone. When new arrivals drop to 30 per minute, the same 60-per-minute capacity leaves an ideal 30 per minute for draining the accumulated work. Verify the actual drain rate because retries and provider service times can change it.
-
-If a database lock is limiting progress instead, look for lock wait and transactions competing on the same record. Change how the work is partitioned or claimed before adding replicas. Keep the guard that prevents a late success from reviving a cancelled case in both experiments.
-
-## Explain the work already held by a consumer
-
-**Prefetch** allows a transport client to receive deliveries before a handler is ready to process each one. It can reduce delivery wait, but prefetched work may remain assigned to a busy consumer. A large value can increase memory use or delay redistribution when processing slows.
-
-**In-flight work** includes accepted deliveries that have not completed the required acknowledgement or settlement. Handler concurrency is only one contributor. A provider worker can also hold pending calls, database connections and local jobs. Bound each resource according to its actual lifecycle.
-
-Increasing concurrency can therefore move waiting from the broker into a less visible place. Measure pending age across queue, local job and provider stages. A smaller broker depth is not necessarily improved useful throughput if all work now waits inside overloaded workers.
-
-## Work a rate limit through two replicas
-
-Assume the provider permits a fixed operation rate for one account. Two replicas each configured with that full limit can exceed the shared allowance. A process-local limiter coordinates only its process.
-
-Choose a strategy that matches the quota scope. Options include a shared coordination mechanism, partitioning a known quota across replicas, or a provider-aware admission service. The reference design leaves the mechanism to a qualified adapter, but the quota scope must be explicit.
-
-A provider refusal due to rate limits can invite retries that increase traffic further. Use bounded delay and avoid synchronising every retry at the same instant. **Jitter** varies retry timing to reduce aligned retry bursts. It does not create additional provider capacity.
-
-## Walk an ordering requirement through the transports
-
-If cancellation and allocation affect the same case, per-key ordered processing can simplify normal execution. It still cannot prevent a provider reply from arriving after cancellation. Preserve the operation and state guards independently.
-
-The pinned RabbitMQ guide's ordering mechanisms differ from Service Bus sessions. A single active consumer can constrain a queue, while a session-aware configuration can group work under a session key where supported. Neither label establishes that the desired case key is configured correctly.
-
-Test a hot case alongside many unrelated cases. If one stalled case prevents every other case from progressing, the ordering scope may be broader than the business requires. If concurrent outcomes revive cancelled state, the application guard is incomplete even when aggregate throughput looks good.
-
-## Walk the saturation experiment
-
-1. **Establish one-worker behaviour.** Fix workload, provider delay and inference settings.
-2. **Measure stage waits.** Include database connections, locks, queued jobs and active provider calls.
-3. **Increase one limit.** Change replica count or handler concurrency, keeping other settings fixed.
-4. **Observe useful completion.** Reconcile operations as well as delivered messages.
-5. **Inject one slow dependency.** Verify bounded in-flight work and an honest pending state.
-6. **Restore capacity.** Measure backlog drain without creating duplicate effects.
-7. **Identify the new limit.** Record whether the constraint moved to memory, database, quota or another stage.
-
-The result may show improvement, a plateau or deterioration. All three can be useful evidence. Stop treating additional replicas as progress when the bottleneck is unchanged.
-
-## Isolate inference admission from lightweight queries
-
-A status read and model inference have different resource profiles. Letting unlimited inference requests compete for memory can disturb otherwise inexpensive HTTP work. The application can preserve case intake while deferring analysis under a bounded queue.
-
-Give manual triage an explicit state instead of silently switching interpretations. Record which analysis method produced accepted terms. If a cheaper rules path is used for known phrases, evaluate that path and its precedence.
-
-The goal is useful completed onboarding under declared quality and authority constraints. More generated suggestions per second is an intermediate observation whose value depends on how many become correct, accepted terms.
-
-## Exercise and worked reasoning
-
-One request receives cancellation and two late provider outcomes while a thousand unrelated cases arrive. Compare a single global lock with per-key processing plus state guards. Explain which cases can proceed and which evidence proves the cancelled operation never becomes ready.
-
-Then double inference concurrency while memory is nearly exhausted. Predict possible effects on throughput, tail latency and failures, and measure rather than assuming linear improvement. A scaling decision should state the bottleneck it addresses and the new limit it creates.
+Chapter 37 uses that distinction to evolve the modular monolith. The next boundary should address the pressure the experiment actually found.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](35-measuring-application-and-workflow-performance.md) · [Next chapter](37-evolving-the-modular-monolith.md)

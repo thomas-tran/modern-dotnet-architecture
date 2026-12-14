@@ -1,143 +1,119 @@
 # Chapter 38. When to introduce microservices
 
-Sarah wants to restrict database creation to a worker that uses its own credentials. Alex can do that by separating the running processes. The team then has a further choice about whether the worker needs a separate release cycle, a service contract and its own data store.
+Fulfilment now has a team that maintains several provider adapters and releases fixes independently of the ServiceMind web team. It also needs a restricted network path and an identity allowed to create development resources. Sarah can isolate that privilege in a worker process, as the previous chapter proposed. The additional question is whether execution and its data should become a separately owned service.
 
-A **microservice** is a separately deployed application responsible for a bounded capability and its data. A **service boundary** is both an ownership and a communication boundary. A **distributed monolith** is a commonly used description for separately running components that still require tightly coordinated changes and shared assumptions.
+The team has a concrete reason to evaluate extraction. It still needs to show that the new boundary preserves outstanding work, supports compatible releases and can be operated during a failure. Moving code into a container proves none of those properties by itself.
 
-ServiceMind should introduce a separate service when a concrete requirement benefits from independent deployment, privileges, scaling or ownership enough to justify the additional operating cost. This chapter evaluates Fulfilment as a candidate and describes the acceptance path.
+This chapter makes that decision and walks a cutover with O7 already uncertain. Treat it as a migration specification until the corresponding service and provider tests exist.
 
-## Require a reason that survives review
+## Define the service boundary
 
-| Pressure | Potential benefit of extraction | New responsibility |
+A **microservice** is an independently deployable application responsible for a bounded capability and the data it owns. Its contracts allow other capabilities to collaborate without changing its private tables.
+
+A **bounded context** is the scope within which a model's terms have consistent meaning. Requests models reviewed terms and human decisions. Fulfilment models an intended provider operation, its attempts and its known external result. Those meanings already differ before the modules move into separate processes.
+
+A **distributed monolith** is a common description for separate processes that still require coordinated releases and share internal assumptions. Shared-table writes and exact-version dependencies can produce that outcome even when each process has a service name.
+
+Microsoft's architecture guidance describes both independent deployment and the added complexity of distributed communication and operations. The decision here must account for both. [Microservices architecture style](https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices)
+
+## Separate three possible decisions
+
+| Choice | What changes | What remains to justify |
 | --- | --- | --- |
-| Provider administration must be isolated | Separate runtime identity and network reachability | Grant and denied-operation verification |
-| Workload scales differently | Independent capacity and concurrency limits | Backlog-based scaling and overload control |
-| Separate team owns provisioning | Independent release and support ownership | Versioned contracts and compatibility |
-| Provider failures destabilise web work | Process and resource isolation | Remote diagnosis and recovery |
+| Separate privileged worker | Runtime identity and resource boundary | Whether a shared application release is sufficient |
+| Independently deployed Fulfilment | Release, contract and support ownership | Whether its data boundary supports that independence |
+| Separately owned operation store | Write authority and migration responsibility | How pending and external effects transfer safely |
 
-Code size alone is weak evidence. A large module with stable local ownership can remain manageable. A small privileged worker may deserve a process boundary early.
+For ServiceMind's hypothetical new team, choose independent Fulfilment deployment and owned operation data. The reason is a combined release and operational responsibility, not an expectation that distribution will make a quota-bound provider faster.
 
-Clarify whether the requirement needs a separate host or a fully independent service. A worker deployment can use shared release tooling initially while retaining an explicit path toward independent ownership.
+Retain Requests as owner of approval and visible readiness. Fulfilment accepts a directed instruction naming R42, its accepted revision and O7. It publishes outcomes that retain those relationships. Notifications does not become a dependency of execution.
 
-## Prepare the boundary before moving it
+## Make the new availability dependency explicit
 
-The target Fulfilment interface consumes a directed instruction with case, revision, O7 and accepted resource terms. It reports a provider outcome associated with O7. Requests remains responsible for approval and visible readiness.
-
-Remove direct cross-module writes before extraction. A service cannot safely own its schema while another deployment updates its job status through a convenient shared connection.
-
-Also identify synchronous reads required at execution. If Fulfilment must obtain a current eligibility verdict, that dependency and its unavailable behaviour become part of the service contract.
+Before starting a contractor allocation, the execution path still requires a current prerequisite verdict. After extraction, a direct in-process query becomes a network dependency unless another authority protocol replaces it.
 
 ```mermaid
-flowchart LR
-    R[Requests service or module] -->|Committed FulfilRequest| B[Broker]
+flowchart TB
+    R[Requests and current prerequisites] -->|Committed instruction| B[Broker]
     B --> F[Fulfilment service]
-    F --> FD[(Owned operation store)]
+    F --> S[(Owned operations and inbox)]
+    F -->|Current prerequisite query| R
     F --> P[Provider]
     F -->|Committed outcome| B
     B --> R
-    F -. current prerequisite query .-> R
 ```
 
-*Figure 38.1. The extracted service owns operations and external effects. The prerequisite query is an explicit availability dependency rather than a hidden shared-table read.*
+*Figure 38.1. Fulfilment owns provider execution. Current prerequisite checking remains an explicit dependency on the authority that can answer it.*
 
-## Define when the old worker must stop
+Under the policy established in Chapter 27, an unavailable verdict leaves new execution waiting. The last approval event establishes historical approval, not current training validity. A local copy can be useful for diagnosis without becoming sufficient authority to start.
 
-Choose the point where the old Fulfilment worker loses permission to accept new work. Waiting for the broker queue to empty is insufficient if a worker still has O7 in progress or a timed-out provider call could have succeeded. Record each outstanding operation, who can act on it, and which store is authoritative at the cutover.
+A portable execution grant could change this dependency, but it would require a defined scope, validity period, revocation policy and enforcement boundary. Calling an old event a grant supplies none of those properties.
 
-If old in-flight calls cannot be drained, reconcile them before assigning the operation to the new worker. Keep the provider key and reference unchanged across the transfer. Operational rollback has to follow the same ownership rule in reverse. Starting the previous image while the new worker is still acting introduces two active owners of the same effect.
+Readiness is checked again when the outcome returns. A successful provider call does not remove the possibility that cancellation or evidence expiry won during the call. The extracted service must retain Ref7 and report it even when Requests can no longer offer the resource for use.
 
-## Walk the extraction acceptance test
+## Design compatible releases
+
+A **compatibility window** is the set of producer, consumer and retained-data versions that may coexist. Define it before allowing independent deployment.
+
+For example, suppose instruction version two adds an optional correlation field that an older consumer can ignore. Prove that the omission does not change execution meaning. If a new field changes the authority or resource requested, ignoring it is unsafe. Use an explicit contract change and controlled adoption.
+
+Keep old queued instructions and stored jobs in the tests. Upgrading only the messages generated by the newest producer ignores work that may have waited through an outage. Record which older service image can read any new persisted state before selecting it as a rollback target.
+
+Independent releases also require an owner for credentials, alerts, patching and uncertain provider outcomes. The web team should know whom to contact when O7 cannot be resolved, rather than needing to edit Fulfilment's database themselves.
+
+## Cut over while O7 is uncertain
+
+Use a separate migration run of R42. The old worker sent the O7 allocation call. Its response was lost. Ref7 may already exist. A release instruction K7 may also be owed if cancellation has since been accepted.
+
+Stopping message intake does not prove the worker has stopped acting. It may hold a prefetched delivery, a background job or an in-flight provider call. Revoking an identity may also take time to become effective. A database fencing token cannot retract a request already accepted by the provider.
+
+For this worked procedure, choose a controlled execution pause. Drain or terminate old workers, restrict further provider access through the applicable controls, and reconcile outstanding calls before enabling the new owner. If the provider cannot determine whether O7 exists, keep O7 unresolved. The migration must not manufacture certainty.
 
 ```mermaid
 sequenceDiagram
-    participant O as Operator
-    participant R as Requests
-    participant F as New Fulfilment service
+    participant O as Migration operator
+    participant W as Old worker
     participant P as Provider
-    O->>F: Stop new worker
-    R->>R: Accept approval and retain obligation
-    O->>F: Start worker under restricted identity
-    F->>P: Reconcile or execute original O7
-    P-->>F: Ref7
-    F-->>R: Outcome for O7
-    O->>R: Attempt forbidden direct provider administration
-    R-->>O: Denied by runtime privilege boundary
+    participant N as New Fulfilment service
+    participant R as Requests
+    O->>W: Stop intake and execution under control
+    O->>P: Reconcile original O7
+    P-->>O: Ref7 found or outcome still uncertain
+    O->>N: Transfer ledger and ownership while paused
+    O->>N: Verify retained identities and compatible state
+    O->>N: Enable execution after old owner is fenced
+    N-->>R: Report retained outcome for O7
+    R-->>N: Current cancellation requires K7
+    N->>P: Release the original Ref7 under K7
 ```
 
-*Figure 38.2. Correct progress and the intended isolation both need evidence. Functional success alone does not establish the reason for extraction.*
+*Figure 38.2. The new owner inherits an existing operation and its liabilities. An uncertain provider outcome blocks a fresh allocation rather than justifying one.*
 
-1. **Preserve the contract.** Record accepted payload versions and operation identity.
-2. **Transfer ownership.** Include pending and uncertain jobs, not only completed history.
-3. **Test unavailability.** Requests should retain the approved obligation while the service is stopped.
-4. **Test redelivery.** Repeated instructions must converge on the same logical O7.
-5. **Test authority.** The web identity lacks provider privileges while the worker has only its required scope.
-6. **Test rollback compatibility.** Demonstrate what the fallback version can read and execute.
-7. **Rehearse support.** Diagnose a fault across the new boundary from the intended telemetry.
+1. **Inventory active effects.** Include pending jobs, inbox entries, outbox rows, schedules, uncertain attempts, resources and releases.
+2. **Pause intake and execution.** Record how each old worker is prevented from initiating further effects. Account for in-flight calls separately.
+3. **Reconcile provider state.** Look up original operation keys. Record unresolved cases instead of assigning replacement identities.
+4. **Copy consistent state.** Preserve message identity, consumer scope, O7, Ref7, K7 and supported payload versions.
+5. **Verify the copy.** Compare identity sets and relationships, including obligations absent from the main queue.
+6. **Transfer authority once.** Make the new store and execution owner authoritative before resuming. Route new deliveries to that owner.
+7. **Test replay and denial.** Repeat M9 and require the same O7. Verify the web identity cannot administer provider resources.
+8. **Exercise rollback constraints.** Pause and reconcile again before reversing ownership. Check that the old image can interpret all retained state.
 
-## Avoid distributing accidental coupling
+Do not start the previous image against the previous database as a convenient rollback while the new service still operates. That creates two plausible owners of the same outside effect.
 
-A request that synchronously calls four services, each of which calls back into the others, can have poor availability and difficult diagnosis. Splitting classes does not automatically create independent capabilities.
+## Decide whether the extraction succeeded
 
-Similarly, a shared database schema with unrestricted writers can make service releases dependent on one another. Use owned writes, explicit contracts and migration planning. Shared infrastructure is possible, but ownership must remain clear.
+Compare the reason for extraction with observed outcomes. Can the provider team release a compatible adapter change without a web release? Does a provider fault leave intake and current status usable? Does the privilege test deny provider administration from the web host?
 
-A service also creates governance costs: deployment credentials, operational rotation, dashboards, alerts, patching and incident ownership. Include those in the decision rather than comparing only CPU costs.
+Then account for the cost. There is a new deployment, another data recovery procedure and a network dependency for current prerequisites. Trace and incident ownership must cross the boundary. If the team cannot support those obligations, the simpler worker split may remain the better arrangement.
 
-## Distinguish deployment independence from release independence
+Keep the extraction decision with its acceptance evidence. A larger service count is not an acceptance condition. Independent release, restricted privilege and recoverable outstanding work are.
 
-Two services can run in separate containers but still require simultaneous releases because each assumes the other's exact schema or message version. That arrangement has gained network failure without much release freedom.
+### Exercise the decision
 
-Establish compatible contract windows and migration sequencing. A reader deploying one service version should know which producer and consumer versions it can coexist with and what happens to queued work during rollback.
+Requests is unavailable, but Fulfilment has a ten-minute-old approval event and a valid-looking cached training receipt. May it start O84?
 
-Data ownership also matters. If another service writes directly to Fulfilment's tables, its schema is effectively a shared API. Narrowing that access before extraction makes the service contract explicit.
+Under this book's strict current-check policy, it waits. The cache cannot establish that no revocation or cancellation occurred. If availability requirements make that choice unacceptable, write a different authority protocol and its residual risks before changing the implementation.
 
-## Evaluate the support burden
-
-An extracted service needs logs, metrics, tracing, health policy, deployment credentials, patch ownership and a recovery runbook. A team should be able to explain who responds when the queue grows at night.
-
-Those obligations can be justified by meaningful isolation or ownership. They remain real even when the platform makes container deployment convenient. Compare the benefit against both infrastructure cost and the team's ability to operate the new boundary.
-
-## Separate extraction from merely adding a process
-
-A worker in another process can still belong to the same application release and data owner. That host split may be enough for provider privilege or resource isolation. A separately owned service adds a stronger contract and operating boundary.
-
-A **bounded context** defines the scope in which a model and its terms have a consistent meaning. It can guide a service boundary, but it is not automatically a container. Requests' meaning of approved terms and Fulfilment's meaning of a provider operation should already be explicit before extraction.
-
-A service that still writes another service's private tables has retained data coupling. A release that changes both sides' contracts simultaneously has retained release coupling. These conditions can undermine the independent ownership the extraction was meant to obtain.
-
-## Work the current-prerequisite dependency honestly
-
-The proposed Fulfilment service may ask Requests whether current evidence permits initiation. That dependency is purposeful. It affects availability because Fulfilment cannot establish the required verdict when Requests is unavailable under a strict current-check policy.
-
-A copied approval event can establish historical approval. It cannot automatically establish that training remains current now. If the team wants a portable execution grant, it must define scope, validity, revocation and the provider's enforcement boundary. Renaming an old event to a grant does not supply those properties.
-
-This illustrates an important extraction trade-off. A clear module boundary can become a real network dependency. Measure its latency, failure and freshness consequences. Keep the synchronous query if it is justified, or design a different authority protocol with explicit residual risk.
-
-## Walk the cutover with O7 already outstanding
-
-1. **Inventory retained operations.** Identify pending, uncertain and cleanup work, including O7.
-2. **Stop the old execution owner under control.** Allow or reconcile in-flight calls before another owner acts.
-3. **Transfer required state.** Preserve operation keys, provider references, attempts and contract versions.
-4. **Verify the new owner's data.** Compare the operation set and classified outcomes.
-5. **Switch routing.** New deliveries target the intended logical recipient and its shared deduplication scope.
-6. **Start the new owner.** It resumes or reconciles O7 instead of creating a replacement intention.
-7. **Test rollback conditions.** Decide which retained state the previous version can still read and what must be reconciled before reverting.
-
-A cutover that copies only pending jobs can lose late outcomes or cleanup records. Include every state that can still produce or reverse an external effect.
-
-## Evaluate independent operation after extraction
-
-Stop the new service and run a permitted approval. Requests should retain the obligation and expose pending fulfilment under the chosen availability policy. Restore the service and require progress without another approval.
-
-Then attempt provider administration from the web identity. A denied result supports the new privilege boundary. Run the test through the actual identity and network path, rather than assuming a diagram establishes isolation.
-
-Finally deploy a compatible new Fulfilment version while Requests remains unchanged. Process both current and retained contracts. That demonstrates the intended release independence more directly than showing two deployment pipelines.
-
-The extraction earns its cost when it improves the named requirement while retaining the approval, evidence and recovery invariants. Otherwise the simpler host or module arrangement remains a credible outcome.
-
-## Exercise and worked reasoning
-
-The platform team wants a separate service solely because microservices are its default template. Ask for the requirement, expected benefit and acceptance observation. If those remain absent, the current modular layout may already meet the needs.
-
-Then introduce an independent team with a different release schedule and scoped provider authority. The rationale is now concrete. Write a decision record that states the new contracts, data owner, failure behaviour and condition that would reverse or refine the decision.
+Chapter 39 tests transfer to another domain. The boundaries remain useful, but the business decisions and recovery actions will change.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](37-evolving-the-modular-monolith.md) · [Next chapter](39-applying-the-architecture-to-another-business-domain.md)

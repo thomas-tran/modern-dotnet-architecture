@@ -1,75 +1,79 @@
 # Chapter 35. Measuring application and workflow performance
 
-A **measurement boundary** defines when timing starts and stops. A **latency percentile** describes the value below which a stated proportion of observations falls. **Throughput** counts completed work per unit of time. **Offered load** describes what clients attempt to send. These quantities answer different questions.
+Both eligibility executables return the same tested answers. Alex can now ask whether their startup behaviour differs. Maya has a different question: how long does it take before all required onboarding resources are usable?
 
-ServiceMind needs a small HTTP runtime comparison and a workflow completion test. This chapter reports a measured first-response exercise for the existing eligibility lab and specifies the later workflow experiment. An executable accounting lesson explains the expected shape of recovery.
+Both are legitimate performance questions. They require different clocks, workloads and completion rules.
 
-## Compare the same program fairly
+A **measurement boundary** defines when timing starts and ends. **Latency** measures elapsed time for one defined operation. **Throughput** counts completed work per unit of time. **Offered load** describes attempted arrivals. A **percentile** describes a boundary within a distribution of observations. Define those quantities before comparing results.
 
-Build the same source, target and functionality in self-contained JIT and Native AOT form. Establish the contract parity from Chapter 34 first.
+## Measure the first useful response
 
-For startup, create a fresh process and measure time to the first useful successful eligibility response. A listening log may appear before all relevant first-request work is complete. Keep image download and infrastructure activation separate from the process-only interval.
+The existing startup script measures from immediately before process creation to the first decoded eligible HTTP response. It includes process launch, host startup, loopback HTTP, dispatch, the duration rule and response decoding. It also includes the harness observing the listening announcement.
 
-For warm traffic, use the same input mix, resource limits, duration and client policy. Record warmup, failures, timeouts and achieved throughput. A load generator that is itself saturated can cap both results and hide a server difference.
+A listening message ends an earlier interval. A response accepted by Azure after a replica is scheduled ends a wider one. Neither is automatically the same as this local measurement.
 
 ```mermaid
 flowchart TB
-    Source[Same source and target] --> J[JIT output]
-    Source --> A[AOT output]
-    J --> Cold[Fresh-process useful-response experiment]
-    A --> Cold
-    J --> Warm[Warmed HTTP workload]
-    A --> Warm
-    Cold --> Results[Raw observations with environment]
-    Warm --> Results
+    Clock[Start clock before process creation] --> Launch[Launch selected executable]
+    Launch --> Listen[Observe host listening]
+    Listen --> Http[Send fixed manager request]
+    Http --> Decode[Decode and verify eligible response]
+    Decode --> Stop[Stop clock for this sample]
+    Stop --> Pair[Alternate build order in the next paired sample]
 ```
 
-*Figure 35.1. Startup and warmed load have separate boundaries. Both compare equivalent behaviour and retain failures.*
+*Figure 35.1. The observed interval ends at a useful answer, not merely an open process. Build and publication occur before the timed exercise.*
 
-## Understand sampling limits
-
-Thirty fresh starts can reveal a median and variability, but a high percentile from such a small sample has limited resolution. Report raw observations and sample size. Do not label the largest of a few starts a stable p99 prediction.
-
-Alternate build order where practical to reduce drift from background activity or thermal conditions. Record machine state and repeat when results vary enough to affect the conclusion.
-
-Process memory also needs a definition. Idle resident memory, peak resident memory and managed allocated bytes differ. Artifact size should include all shipped files needed for the self-contained output, not just one DLL or executable.
-
-## Reproduce the measured first-response exercise
-
-Use the Windows x64 binaries from Chapter 34 and Python 3. Run the command from the repository root. The script starts each application on a fresh loopback port, waits for the listening announcement, submits a manager's ticket and checks the decoded response. Each pair alternates which build runs first.
+Use the Windows x64 binaries from Chapter 34 and Python 3. From the repository root, run the recorded procedure.
 
 ```powershell
 python benchmarks/startup.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/aot/ServiceMind.Eligibility.exe --pairs 12 --output artifacts/startup-observations.json
 ```
 
-The clock starts immediately before launching the process and stops after decoding an eligible HTTP response. It includes process launch, host startup, localhost transport, dispatch, the duration rule and serialisation. It also includes the harness observing the listening announcement. The script checks matching response bodies across both builds and stops on a failed sample.
+The script starts fresh processes on new loopback ports and alternates which build runs first. It checks matching decision bodies and stops on a failed sample. A failed run needs its diagnostic output retained and investigated, rather than being silently treated as a completed comparison.
 
-| Build | Samples | Median | Observed range |
+| Build | Recorded samples | Median | Observed range |
 | --- | ---: | ---: | ---: |
 | Self-contained JIT | 12 | 298.80 ms | 286.85–2,360.06 ms |
 | Native AOT | 12 | 58.04 ms | 52.15–119.70 ms |
 
-These observations are from one Windows 11 x64 machine with an Intel Core i7-10700K, Python 3.14.5 and the documented .NET 10 lab artifacts. The first JIT observation was the longest. It remains in the raw record. This experiment did not control operating-system file caches or establish which component caused the outlier. [Raw ordered samples and executable hashes](../../benchmarks/startup-observations.json)
+These are recorded observations from one Windows 11 x64 machine with an Intel Core i7-10700K, Python 3.14.5 and the stated .NET 10 artefacts. The first JIT sample was the longest and remains in the record. The exercise did not control operating-system file caches or identify the cause of that observation. [Ordered samples and executable hashes](../../benchmarks/startup-observations.json)
 
-1. **Check the reported environment.** Keep SDK, build flags and target consistent with Chapter 34.
-2. **Read the samples in order.** Find the first pair and compare it with subsequent pairs before drawing conclusions.
-3. **Compare equivalent outputs.** Confirm the bodies match and both runs exercise the declared manager path.
-4. **Describe the scope of the result.** This observation concerns a first useful response from a fresh process on this machine. Broker processing, model loading and Azure activation each require a separate boundary.
-5. **Repeat when selecting a runtime.** Collect more samples and add the warmed case mix if the decision also depends on steady HTTP load.
+Read the result in order.
 
-The lesson reports the measured difference for this small host. The workflow section defines how to build a second experiment that tracks complete onboarding.
+1. **Identify the exact binaries.** Compare their hashes with the record and retain build settings.
+2. **Inspect ordered samples.** Find the first pair before looking only at the summary.
+3. **Confirm useful behaviour.** Both builds must return the declared manager result.
+4. **Keep the long observation.** Explain uncertainty instead of discarding it without a documented reason.
+5. **Limit the claim.** This comparison concerns a fresh process and one request shape on that machine.
 
-## Define workflow completion independently
+Twelve observations per build are useful evidence of that exercise. They are insufficient to establish a stable tail under every host condition. An adopting team should repeat the relevant workload on its intended platform.
 
-A cohort benchmark generates a fixed set of cases and required task identities. It separates acceptance from completion and counts terminal failures, blocked work and unresolved operations.
+## Design a warmed comparison separately
 
-Use deterministic suggestions, automated approval fixtures and a provider simulator when measuring application throughput. Live inference and human review add different variables. Report their costs in separate experiments before combining them.
+A **median** is the middle ordered observation. Tail latency concerns the slower observations an average can hide. A sustained HTTP experiment should record a declared case mix, warmup, arrival model, successful answers, denials, failures and timeouts.
 
-A case completes only when its required outcomes satisfy the agreed rule. Counting responses or queue acknowledgements can overstate successful onboarding.
+A **closed-loop client** waits for a response before sending more work from that client. An **arrival-rate workload** attempts requests according to a schedule. Under overload, a closed loop can reduce arrivals precisely because responses are slow. The two models answer different questions.
 
-## Run a backlog accounting lesson
+Use the same proportions of manager, employee, agent, malformed and ambiguous inputs for both runtime forms. Watch the generator's CPU, connections and scheduling misses. A client that cannot offer the intended load measures its own limit as well as the server's.
 
-Save this as backlog_lesson.py and run it with Python 3. It is a discrete illustrative calculation, not a benchmark of ServiceMind.
+Keep that warmed experiment separate from the first-response record. The existing measurements do not contain a sustained mixed HTTP load.
+
+## Define the plan's actual finish line
+
+For the wider ServiceMind journey, use a cohort of independent plans based on P12's required-task template. Give every plan, task and operation its own identity. Reusing the template does not reuse another employee's O7.
+
+Start at the committed plan approval when measuring approval-to-completion. The finish is the accepted completion of every required task under that plan. Human review wait and interpretation time belong to separately named intervals.
+
+Use deterministic candidate fixtures, automated review actors and a provider simulator to isolate application processing. Add live inference and human timing in separate experiments before combining their effects.
+
+Consider ten plans requiring five tasks each. Forty-nine distinct tasks are ready and one required workspace task is blocked. Nine plans can be complete and one remains actionable. If a successful task replies twice, counting fifty-one messages does not change either result.
+
+The plan ledger in Chapter 22 supplies the accounting rule. Its owner-versioned outcomes distinguish progress from repeated communication.
+
+## Predict recovery before timing it
+
+A small calculation helps establish what a recovery curve should look like. Save the Python 3 listing as `backlog_lesson.py`.
 
 ```python
 arrival = 40
@@ -85,104 +89,45 @@ assert elapsed == 120
 print("Illustrative backlog: 2400 operations; idealised drain: 120 seconds.")
 ```
 
-The model assumes constant arrival and service, no startup delay and no additional retries. The net drain is 20 operations per second. If sustained completion is at or below continuing arrival, the backlog will not drain under those assumptions. A real drill measures the curve and reconciles identities.
+Run `python backlog_lesson.py`. With no service for sixty seconds, forty accepted operations per second produce 2,400 pending operations. Recovery at sixty completions per second leaves twenty per second after continuing arrivals. Under those idealised assumptions, drain takes 120 seconds.
 
-## Walk the measurement programme
+This is arithmetic, not a measured broker or provider capacity. It assumes constant rates, immediate recovered capacity and no permanently blocked work. If actual service is at or below continuing arrival, the backlog cannot drain under the same model.
 
 ```mermaid
 sequenceDiagram
-    participant H as Harness
-    participant A as Application
-    participant O as Operator
-    participant S as Simulator
-    H->>A: Repeatable arrival schedule
-    A->>S: Intended operations
-    O->>A: Interrupt broker access for defined interval
-    H->>A: Continue stated intake
-    O->>A: Restore dependency
-    A->>S: Drain pending work
-    H->>H: Reconcile expected identities and raw timings
+    participant H as Cohort harness
+    participant A as Approval path
+    participant W as Worker and simulator
+    participant L as Outcome ledger
+    H->>A: Submit fixed independent plans
+    A->>L: Record accepted intentions
+    Note over A,W: Pause downstream work for the chosen interval
+    A-->>W: Retain outgoing obligations
+    H->>W: Restore the selected capacity
+    W->>L: Report original task outcomes
+    H->>L: Reconcile all accepted plans
+    L-->>H: Completion times, blocks, uncertainty and cleanup
 ```
 
-*Figure 35.2. Recovery includes both resumed processing and backlog drain. The result must account for every intended operation.*
+*Figure 35.2. A recovery measurement pairs the drain curve with an identity ledger. An empty queue cannot account for work that was lost or isolated elsewhere.*
 
-1. **State the question.** Choose startup, HTTP latency, task throughput or recovery time.
-2. **Fix the workload.** Record seed, tenant distribution, resource mix and offered rate.
-3. **Define completion.** Identify the durable or provider outcome that stops timing.
-4. **Run a small accounting case.** Reconcile every intended task before scaling the cohort.
-5. **Observe each stage.** Capture pending age, queues, contention and provider outcomes.
-6. **Inject one failure.** Record its precise start and end.
-7. **Export raw results.** Include unresolved and failed operations.
-8. **Interpret scope.** Compare only configurations the experiment actually exercised.
+## Implement the workflow experiment
 
-## Keep cost and quality visible
+1. **Freeze the workload.** Record plan template, task mix, input fixtures and simulator behaviour.
+2. **Set the timing boundaries.** State whether the interval starts at submission, accepted terms or approval.
+3. **Record accepted identities.** Retain the set against which results will be reconciled.
+4. **Run an uninterrupted control.** Establish the ordinary completion pattern before adding a fault.
+5. **Pause one stage.** Choose publisher, consumer, provider or inference and record its exact interval.
+6. **Restore capacity and observe.** Measure stage age and useful completions, not only message settlement.
+7. **Reconcile outcomes.** Classify each accepted plan exactly once in its current business state, while tracking cleanup obligations separately.
+8. **Retain raw evidence.** Save configuration, source revision, timing and identity accounting together.
 
-A fast AI suggestion that often needs correction is a different unit of useful work from an accepted correct draft. Record model quality, abstention and review load alongside inference latency.
+A cancelled plan can still owe release. Counting it once as cancelled should not erase that separate operational liability. A quarantined instruction can leave the main queue empty while an approved case remains unresolved.
 
-Likewise, a workflow with many early denials can show high HTTP throughput while completing few useful cases. Report outcomes by category and include the intended request mix.
+### Exercise the claim
 
-Cost estimates should identify rates, date and assumptions. Local model energy or human effort should remain unmeasured when no supporting data exists rather than being filled with a convenient estimate.
+Explain why the recorded native startup median cannot establish faster completed onboarding. Then use the forty-per-second model to predict what happens if recovered capacity is only forty per second. The backlog remains because there is no spare drain capacity.
 
-## Detect a load-generator limit
-
-If increasing client concurrency no longer raises offered work but the server has spare resources, inspect the generator. Connection limits, CPU, serialisation and client-side queuing can cap the experiment.
-
-Record the scheduling model. A closed-loop client waits for a response before sending its next request. An arrival-rate workload attempts requests according to a schedule and exposes queueing differently. The two can produce different latency pictures under overload.
-
-Include timeouts and rejected requests in the report. Counting only completed successes can make a saturated system appear to have stable latency while callers fail outside the sample.
-
-## Preserve accounting across an outage
-
-At the end of the drill, reconcile the expected operation set against committed outcomes. A queue that drained to zero may have delivered malformed messages into quarantine. A completed HTTP call may have created a case that never received an allocation instruction.
-
-Use identities and outcome classes to distinguish successful completion, authorised rejection, blocked work and unresolved uncertainty. The time-series chart becomes interpretable only when those classes account for the intended workload.
-
-Raw measurements and reconciliation output belong together. A fast graph without an operation ledger can hide lost work.
-
-## Pick the right start and finish for your claim
-
-The executable measurement above ends at the first correct HTTP response from a fresh process. A server announcing that it is listening ends an earlier interval. A cloud platform accepting a request after scheduling a replica, retrieving an image and opening connections measures a wider interval.
-
-For onboarding, start at the named case transition you are evaluating. If you start at committed approval, report approval-to-completion and keep human review time separate. Finish when every required business task has an accepted outcome. Five replies for five intended tasks can still conceal one blocked task and one duplicate reply.
-
-## Understand a latency distribution
-
-A **median** is the middle observation in an ordered sample. A percentile such as p95 identifies a boundary below which a stated proportion of observations falls, under the chosen calculation. Report the sample count and calculation because small samples cannot establish a stable tail.
-
-Tail latency describes slower observations that an average can hide. A system with many quick responses and a few very long waits can have an acceptable average while frustrating some users. Timeouts and failures must remain visible in the report rather than disappearing from the timing set.
-
-A **closed-loop workload** waits for a response before sending more work from that client. An **open-loop workload** attempts arrivals according to a schedule independent of previous completion. They answer different capacity questions. When a slow server causes a closed-loop client to send less, the experiment may reduce offered load precisely when the system is overloaded.
-
-## Walk a fair runtime comparison
-
-1. **Fix the artifacts.** Use the same source revision, target architecture, configuration and contract checks.
-2. **Isolate the process-start interval.** Avoid including build or model download on only one side.
-3. **Repeat fresh starts.** Save each useful-response duration and any failed start.
-4. **Warm both applications.** Define the warmup condition before measuring steady requests.
-5. **Offer the same case mix.** Include denied, eligible, ineligible and malformed cases in the declared proportions.
-6. **Watch the generator.** Record scheduling misses and local resource saturation.
-7. **Publish the complete set.** Include raw timing, counts, environment and the limits of inference.
-
-The reported first-response exercise covers fresh processes and one successful case. Apply the warmed case mix above in a separate experiment to measure sustained HTTP behaviour.
-
-## Read backlog arithmetic as a model
-
-The executable lesson uses fixed arrival and completion rates. During a complete 60-second outage at 40 incoming operations per second, 2,400 operations accumulate. With continued arrivals of 40 per second and recovered completion capacity of 60, the spare drain rate is 20 per second. The idealised backlog therefore takes 120 seconds to clear.
-
-This arithmetic assumes stable rates, immediately available capacity and no permanently blocked work. It does not measure RabbitMQ, Service Bus or the provider. A real experiment can reveal variable service time, retry traffic, lock contention or a slower ramp-up.
-
-Use the model to predict the shape of a recovery curve, then compare actual observations. A discrepancy is evidence to investigate, not a reason to adjust the reported workload after the run.
-
-## Keep a conservation check beside the chart
-
-For each accepted operation, report confirmed completion, actionable block, cancellation or unresolved state according to the defined outcome model. Avoid double counting an operation in several current outcome classes. Historical attempts can be counted separately.
-
-A graph showing queue depth returning to zero can coexist with lost or quarantined work. The identity ledger exposes that gap. Performance and correctness become assessable together when the report accounts for the entire accepted workload.
-
-## Exercise and worked reasoning
-
-A ten-case cohort requires five tasks each. Forty-nine tasks succeed and one is blocked. Report successful cases, blocked cases and task outcomes separately. A total of fifty responses cannot establish ten successful cases if one response duplicates another task.
-
-Then change the simulator's service time. The result is a sensitivity experiment for the application configuration. It cannot establish the capacity of a real provider with different limits. Use the next chapter to identify the stage that scaling can actually help.
+That second result is the starting condition for Chapter 36. Adding replicas helps only if the constrained stage can actually perform more useful work.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](34-source-generation-sinew-and-native-aot.md) · [Next chapter](36-scaling-event-consumers-and-ai-workloads.md)

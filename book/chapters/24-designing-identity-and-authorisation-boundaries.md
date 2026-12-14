@@ -1,137 +1,133 @@
 # Chapter 24. Designing identity and authorisation boundaries
 
-**Authentication** establishes an identity. **Authorisation** decides whether that identity may perform an operation on a particular resource. A **claim** is an assertion supplied by an identity or evidence source. **Trust** is the application's decision to accept an assertion for a defined purpose.
+Priya can read P12 through the delegated assistant, but the assistant cannot approve it. The C# table in Chapter 23 established the decision over trusted facts. Sarah now asks where those facts come from.
 
-ServiceMind needs all four concepts. Priya's authenticated account does not establish her assignment to every team. A contractor's valid training credential does not grant approval authority. An agent's delegation does not turn it into a human reviewer.
+A browser session identifies Priya. A tool call identifies software acting for her. A background job identifies a worker. Daniel presents a training credential signed by an outside organisation. These inputs may all contain something called a subject or tenant, yet they establish different relationships.
 
-Use the eligibility lab to observe how declared caller types affect access. A deployed application must establish those identities before invoking the policy. Chapters 25 and 26 apply the same reasoning to external training evidence.
+**Authentication** establishes an accepted identity. **Authorisation** decides whether that identity may perform an operation on a resource. A **claim** is an assertion supplied by an identity or evidence source. **Trust** is a decision to accept that assertion for a specified purpose. The work in this chapter is to connect each assertion to the authority entitled to make it.
 
-## Explain the data the identity adapter produces
+## Translate verified identities into application actors
 
-A **claim** is an assertion about an identity, such as an account identifier or organisation membership. A **principal** is the application representation of the authenticated actor and relevant verified claims. A **credential** is evidence used in establishing an identity or another assertion. These words describe related objects with different jobs.
+A **principal** represents the authenticated actor and relevant verified claims. A **credential** is evidence used to establish an identity or another assertion. A signed token can be one credential. The application still needs to validate its protocol and map the result into its own accounts.
 
-The entry adapter validates the accepted credential or session according to its protocol. It constructs caller context from trusted results. A JSON body that says role is manager remains ordinary input. The same rule applies when a model produces an owner or tenant field.
+An **entry adapter** performs that translation. The browser adapter verifies the accepted session or access token. The agent adapter establishes software identity and delegation. A consumer adapter establishes its workload context under the configured transport and application policy.
 
-A workload identity identifies a running component. A Fulfilment worker can be authenticated as its own service identity without impersonating Priya's browser session. Its ability to execute a queued obligation comes from the configured operation and workflow policy. If an action needs current human authority, the design must state how that authority is rechecked.
+Keep external subject identifiers qualified by their source. The same subject string from two issuers does not necessarily identify one person. Map the accepted issuer-and-subject relationship to a local account, then establish tenant membership through the application's policy.
 
-## Establish the source of each fact
-
-Identity often crosses several systems. A browser session, an external credential and a workload token can all contain a tenant or subject. Do not merge those fields solely because their names match.
-
-| Fact | Accepted source in the reference design | Purpose |
+| Fact needed by ServiceMind | Accepted authority | What the fact permits the application to conclude |
 | --- | --- | --- |
-| Signed-in user identity | Verified application authentication | Associate the interaction with an account. |
-| Tenant scope | Trusted context and membership policy | Partition resource access. |
-| Reviewer assignment | Requests' current local grant | Authorise review of this case. |
-| Training completion | Accepted issuer and verified presentation | Satisfy one eligibility condition. |
-| Agent scope | Trusted adapter and current grant | Permit a narrow tool action. |
+| Priya's signed-in identity | Accepted authentication provider and validated session | This interaction is associated with Priya's account. |
+| Inventory membership | Current membership policy | The account has the stated relationship to Inventory. |
+| Reviewer assignment | Requests' local grant | Priya may attempt the specified review while its conditions hold. |
+| Assistant delegation | Trusted tool identity and current grant | This software may perform a restricted action for Priya. |
+| Worker identity | Validated workload identity and configured role | This component may perform its designated background operations. |
+| Training completion | Accepted issuer and verified evidence | Daniel can satisfy one defined course prerequisite. |
 
-A credential signature can prove that an issuer signed a payload. The verifier still decides whether it trusts that issuer's training programme and how the presented subject maps to the account.
+A token that merely decodes as JSON establishes none of these relationships. Validate the signature, accepted issuer, intended recipient and relevant time conditions under the chosen authentication protocol. Then interpret the validated claims according to their purpose.
 
-## Apply authorisation at the resource boundary
+For Daniel, a genuine training credential is not a ServiceMind login and is not a manager assignment. For the worker, a valid service identity is not permission to manufacture Priya's decision.
 
-The query should use tenant and case identity together. A globally unique ID can reduce accidental collisions, but it is still a reference. Knowing R42 does not establish a right to read or approve it.
+## Put resource relationships behind the operation
 
-A resource policy may consider owner, team, operation, current state and caller kind. Keep the projection minimal. An assistant explaining status needs less information than an authorised reviewer deciding a case.
+The HTTP approval body contains an expected review revision. It does not need a writable actor, role or tenant.
+
+```http
+POST /requests/R42/approve HTTP/1.1
+Content-Type: application/json
+
+{"expectedRevision":2}
+```
+
+The trusted context supplies the caller. The resource lookup uses its permitted tenant scope. The operation then checks the review relationship and the pending revision.
+
+For a simple authorised lookup, the storage boundary includes both partition and resource.
+
+```sql
+SELECT request_id, requester_id, team_id, review_revision, state
+FROM requests.cases
+WHERE tenant_id = @trusted_tenant
+  AND request_id = @request_id;
+```
+
+This query is a design excerpt, not the full authorisation decision. It constrains what the operation can load. The application still checks the relationship between caller, requested action and returned case. A globally unique identifier is a reference, not a permission.
+
+Microsoft's resource-based authorisation guidance distinguishes an entry declaration from a decision requiring the loaded resource. Use that distinction when designing the adapter and operation boundary. [Resource-based authorisation](https://learn.microsoft.com/en-us/aspnet/core/security/authorization/resource-based?view=aspnetcore-10.0)
 
 ```mermaid
 sequenceDiagram
-    participant C as Caller
-    participant A as Authentication adapter
+    participant C as Browser, agent or worker
+    participant A as Trusted entry adapter
     participant O as Requests operation
-    participant D as Scoped store
-    C->>A: Present session or workload evidence
-    A->>A: Verify and construct caller context
-    A->>O: Typed request with fixed caller
-    O->>D: Read by trusted tenant and resource
-    D-->>O: Permitted facts
-    O->>O: Check operation-specific authority
-    O-->>A: Limited result or documented denial
-    A-->>C: Return public response
+    participant D as Requests store
+    C->>A: Present accepted identity evidence
+    A->>A: Verify protocol and establish actor
+    A->>O: Typed operation with fixed caller
+    O->>D: Load case within trusted tenant scope
+    D-->>O: Scoped resource facts
+    O->>O: Check action and relationship
+    alt Read permitted
+        O-->>A: Minimal projection
+    else Write permitted
+        O->>D: Attempt guarded acceptance transaction
+        D-->>O: Committed result or conflict
+    else Hidden or forbidden
+        O-->>A: Non-disclosing denial
+    end
+    A-->>C: Map the public response
 ```
 
-*Figure 24.1. Authentication precedes resource access. Application policy uses the established context and resource facts, rather than accepting identity from ordinary tool arguments.*
+*Figure 24.1. Adapters establish actors, while resource owners determine permitted effects. A valid entry identity does not bypass the resource or write guards.*
 
-A missing or hidden case can share an outward 404 response when existence is sensitive. Internal audit can retain the reason for diagnosis. Returning the current revision or requester name in the denial would defeat the hidden-resource policy.
+## Preserve the facts on which a write depends
 
-## Preserve authority through a write
+There are three decisions in approval. May this kind of actor invoke approval? Does the actor have the required relationship to R42? Do the reviewed terms and required local assignment still hold when the decision commits?
 
-Authorisation evaluated before a write can become stale. Chapter 10 protects the relevant local reviewer grant through commit and uses an expected revision for the case. Those checks cover different mutable facts.
+Chapter 10 implements the last relationship. Reuse that conditional-write and grant protocol. Repeating an authentication check alone cannot protect an edit or local grant change after a handler loaded its facts.
 
-An external directory cannot be locked by the application's local transaction. Define the accepted freshness or authority protocol. A system that needs immediate revocation must include the availability and cache behaviour of that decision path in its operating model.
+An external directory introduces a separate freshness boundary. The local transaction cannot lock an outside provider's membership service. Choose the accepted freshness or authority protocol and explain its availability cost. A cached allow must not silently represent a stronger promise of immediate revocation.
 
-A read has its own freshness requirements. Cached results must not outlive permission according to an unexamined policy. A cache that only keys by case ID can cross user or tenant boundaries.
+The browser's old Approve button is not authority. After a conflict, return only what this caller may see. A reviewer who can still read R42 can be invited to reopen its current terms. An unrelated tenant should not receive the requester, duration or latest revision as part of a detailed refusal.
 
-## Choose between a directory and portable evidence
+Keep reads narrow too. A plan status projection can report a training prerequisite is missing without returning Daniel's credential or examination score. Granting access to P12 does not automatically grant access to every linked record.
 
-For an employee already known to the organisation, a first-party training system can answer whether training is current. An external contractor may hold portable evidence from an accepted issuer.
+## Walk the same intention through three adapters
 
-Selective disclosure is useful when it reduces the information shared while preserving the evidence needed. It adds issuer trust, claim semantics, **holder binding**, which associates a presentation with control of its designated key, and subject association work. A purpose-specific partner endpoint can be simpler when a live relationship already exists.
+Use this as an implementation review for real identity integration. The current eligibility host uses synthetic actors and does not authenticate production identities.
 
-Daniel's scenario needs a current training assertion. It does not need his examination score or complete personnel record. This gives Chapter 25 a precise reason to introduce SD-JWT.
+1. **List the incoming protocols.** Identify browser, tool and message-consumer entry paths. State which component verifies each credential.
+2. **Define the application actor.** Include fixed actor kind, accepted local identity and tenant. Retain the represented user separately for delegation.
+3. **Document source mappings.** Explain which validated fields establish the account and which authority supplies membership or assignment.
+4. **Reject authority in ordinary input.** Supplying role=manager in a tool body must not change the established actor.
+5. **Enter the same operation boundary.** A handwritten endpoint must not bypass the application's resource and state guards.
+6. **Inspect the public result and effect.** A denied call must disclose no protected projection and create no approval or outgoing allocation.
+7. **Repeat after a relationship changes.** Keep the session or conversation and remove the relevant assignment. Observe the documented freshness behaviour.
 
-## Give each operation its own authority question
+A broker message is not a saved browser session. The receiving worker executes under its own configured identity. The instruction identifies accepted business work, and the owner checks any prerequisites that must remain current. Forwarding a serialised user object cannot establish a freshly authenticated human.
 
-A good way to expose an overly broad policy is to test three people or services against the same case. Maya can read her case, but cannot approve her own request. Priya can review requests in her assigned scope, but an otherwise valid manager account in another tenant sees no case details. Fulfilment can register an allocation job after a committed instruction, but its service identity cannot record a manager’s decision.
+### Test what a denial reveals
 
-For each operation, name the trusted identity, the tenant partition and the relationship the owner must verify. The operation can then deny an unrelated caller before reading unnecessary data. For a write that relies on a mutable assignment, Chapter 10 shows where the last check must hold through the commit.
+Compare a hidden case and an absent case under the chosen outward contract. Check fields as well as HTTP status. If both return 404 but one includes a current revision, existence and business information have still escaped.
 
-## Review alternate entry points
+Then test Maya reading her own request and attempting self-approval. She may be allowed to see the case and receive an understandable explanation of the forbidden action. That is different from exposing a cross-tenant case. Visibility and action permission should have separate, inspectable rules.
 
-An HTTP controller, background consumer and agent tool can all reach application behaviour. Identify which adapter establishes each caller and what the downstream operation trusts.
+A cache must preserve those distinctions. Keying a status response only by R42 can return a projection created for another actor. Including identity and tenant helps, but membership changes still need a freshness rule.
 
-A policy applied only as a browser filter can be bypassed by an internal tool path that invokes the same write without that filter. Placing declared operation access alongside the typed message helps keep the first guard visible, while resource invariants remain enforced by the owner at the write.
+## Decide where contractor evidence should come from
 
-Background messages need their own workload context. A consumer should not deserialize a user object from the payload and treat it as a freshly authenticated session. If the work depends on current user permission, the application must explicitly re-evaluate that requirement.
+Internal training can often be checked through the organisation's authoritative system. The service can ask whether the course is current without introducing portable credentials.
 
-## Test response minimisation
+Daniel is an external contractor. His accepted training provider already attests to completion, but ServiceMind does not need his score. A portable assertion can help when the parties need that issuer relationship and the holder can disclose only the necessary facts.
 
-A correctly denied read can still disclose information through its body, cache behaviour or related list endpoint. Compare a hidden case with a genuinely missing case under the documented public policy. Check status, fields and identifiers.
+Compare three options.
 
-When a reviewer can read a case but cannot approve it, the UI may offer a precise explanation such as self-approval being disallowed. That is a separate policy choice from hiding a cross-tenant resource. Keep visibility and action permission distinct.
+| Source | Useful condition | Cost or limitation |
+| --- | --- | --- |
+| Internal directory | The organisation owns the assertion and current status. | Requires reliable account and course mapping. |
+| Purpose-specific partner API | One issuer and a live integration can answer the needed question. | Availability and data-sharing depend on that service. |
+| Selectively disclosed credential | The holder needs portable issuer-attested evidence with fewer revealed values. | Adds verification, holder/account association and lifecycle policy. |
 
-A minimal tool projection is also a useful defence against overcollection. An assistant explaining status rarely needs private reviewer notes, credential contents or provider secrets. Select those fields deliberately before handing data to generation.
+Choose the simplest source that establishes the required fact. For Daniel's separate R84, the reference design uses a selectively disclosed completion assertion. It supplies eligibility evidence, while human approval and current execution authority remain independent decisions.
 
-## Apply three guards to the same approval
-
-First determine whether this actor may invoke the operation. Sinew's declared caller kinds and policy contribute to that entry guard. Then determine whether the actor may act on this case. That resource policy checks tenant, reviewer relationship and self-approval. Finally preserve mutable facts through the write that accepts the decision.
-
-These guards can fail independently. Priya can be an accepted human reviewer but have no relationship to R42. She can hold the right relationship while reviewing an old revision. A service can authenticate correctly while having no permission to approve anything.
-
-The database query should enforce the trusted partition before returning sensitive facts to application code that may disclose them. Querying by case ID globally, then returning a detailed permission error, can reveal that a hidden case exists. Choose the public hidden-resource behaviour and apply it consistently.
-
-## Work an access decision through caching
-
-A **cache** reuses previously obtained data to avoid repeating work. Its key identifies what result may be reused. Its freshness policy identifies how long that reuse is valid. Both affect authorisation.
-
-A status cache keyed only by R42 can return one user's projection to another. Including account and tenant helps separate results, but current membership can still change. Decide whether cached entries must be invalidated, rechecked or allowed within a stated freshness window.
-
-The write path has a stronger requirement when its accepted decision must reflect a current local grant. Read and preserve that grant through the relevant transaction protocol. A cached page showing an Approve button supplies no such guarantee.
-
-## Walk an authority review across adapters
-
-1. **Choose one operation.** Use approval of the displayed R42 revision.
-2. **List entry paths.** Include HTTP, an internal call and a potential agent tool.
-3. **Identify the trusted adapter for each.** State how it constructs actor kind, tenant and account.
-4. **Find resource authorisation.** Confirm all paths reach the same required resource guard.
-5. **Find commit protection.** Confirm current revision and required mutable authority hold at acceptance.
-6. **Inspect every response.** A denial must not include hidden case terms or a fresh protected projection.
-7. **Repeat after removing a grant.** Verify the documented behaviour with a retained caller session.
-
-The current eligibility lab isolates caller-kind and policy outcomes with synthetic identities. This review specifies the stronger requirements for real identity integration. Keep that distinction when presenting the lab to a reader.
-
-Authentication answers who the application accepts as the actor. Authorisation answers which action that actor may perform here. Evidence verification can establish a training assertion. None of those answers automatically supplies the other two.
-
-> **Common mistake**
->
-> Copying an account or tenant field from a tool argument into caller context crosses the trust boundary. Construct the context at the verified entry point and use the tool body only for the operation's validated inputs.
-
-## Exercise and worked reasoning
-
-Daniel presents another contractor's valid training credential while signed into his own account. The issuer signature may verify. The account association must still fail.
-
-Then have an assistant acting for Priya call approval. Even if Priya could approve, the agent's caller-kind restriction should deny it. Finally, remove Priya's assignment and repeat a retained-session call. Explain which current authority check observes the change.
-
-These three cases prevent signature verification, delegation and authentication from being treated as interchangeable forms of permission. The next chapter narrows the credential itself to the data Daniel needs to disclose.
+The next chapter constructs that disclosure relationship and shows exactly what ServiceMind receives before the verifier accepts it.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](23-governing-agent-identity-capabilities-and-human-approval.md) · [Next chapter](25-understanding-selective-disclosure-with-sd-jwt.md)

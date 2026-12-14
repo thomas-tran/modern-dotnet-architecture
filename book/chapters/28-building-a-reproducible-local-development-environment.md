@@ -1,78 +1,113 @@
 # Chapter 28. Building a reproducible local development environment
 
-Imagine ServiceMind has added request storage. In a restart test, Oliver reports that a saved approval disappeared. Alex follows the same steps on another computer and sees the case return. Before changing the code, they need to check whether the two runs used the same configuration and kept their data in the same place.
+Oliver repeats Daniel's expiry test after restarting the lab. Alex follows the same steps on another machine and sees a different result. One machine retained its database volume. The other started with new data. Both containers show as running.
 
-A **reproducible environment** records the application revision, tools, dependencies and configuration needed to repeat an experiment. A **container image** packages a process and its dependencies. A **container** is a running instance. A **volume** retains data beyond one container's lifetime. A **network** connects named services.
+Before diagnosing application code, establish which processes, data and configuration the exercise actually used. A **reproducible environment** records enough of those inputs for another developer to repeat the observation.
 
-ServiceMind begins with the single-process eligibility lab. The durable target adds PostgreSQL, RabbitMQ and a provider simulator. This chapter explains that topology and provides a standalone infrastructure recipe. The Compose recipe runs the database and broker. The subsequent design walkthrough starts from those dependencies and traces the checks a working application must pass.
+A **container image** packages a process and its dependencies. A **container** is an instance of that image. A **volume** retains data independently of a container's lifetime. A **network** supplies communication between named services. Those terms describe different parts of the restart experiment.
 
-## Identify what each process does
+## Locate each responsibility
 
-PostgreSQL stores cases, decisions and messaging state. RabbitMQ accepts configured deliveries. The web host accepts requests and commits local decisions. A relay polls committed outgoing work. Consumers commit local effects, and provider workers reconcile external operations.
-
-The same executable can initially host web and background components. Naming them separately in the design helps the developer understand which process must stay active during each failure exercise.
-
-A local model runner is optional for inference evaluation. Keep deterministic input available so an infrastructure problem is distinguishable from a model download or resource shortage.
+The eligibility application runs without a database or broker. The durable reference design adds PostgreSQL, RabbitMQ and a provider simulator. Keep those two scopes visible.
 
 ```mermaid
 flowchart TB
-    Browser[Browser on host] --> Web[ServiceMind web process]
-    Web --> PG[(PostgreSQL)]
+    Browser[Host browser] --> Web[ServiceMind web process]
+    Web --> PG[PostgreSQL with retained volume]
     Relay[Relay component] --> PG
-    Relay --> MQ[RabbitMQ]
-    MQ --> Worker[Consumer and provider worker]
-    Worker --> PG
-    Worker --> Sim[Provider simulator]
-    Analysis[Optional analysis worker] --> Model[Local inference runner]
+    Relay --> MQ[RabbitMQ with retained volume]
+    MQ --> Consumer[Consumer and provider worker]
+    Consumer --> PG
+    Consumer --> Simulator[Independently controlled provider simulator]
+    Analysis[Optional Analysis worker] --> Model[Local inference runner]
 ```
 
-*Figure 28.1. The target local topology distinguishes responsibilities even when several components share one application process.*
+*Figure 28.1. The local target separates responsibilities and retained state. Several application components may share one host while keeping their owners and failure points distinct.*
 
-## Start infrastructure deliberately
+PostgreSQL holds owned application tables and messaging state. RabbitMQ retains configured deliveries. A relay discovers outgoing rows. A consumer commits a local effect. A later worker calls the simulator. Stopping one stage should leave the records needed by its successor.
 
-Install Docker with Compose support for the host platform. Save the following illustrative compose.yaml in a dedicated directory for synthetic book data. The recipe uses PostgreSQL 17.6 and RabbitMQ 4.1.8. Both returned to a healthy state after an isolated Compose restart.
+A simulator should retain its resources independently when testing an application restore. Otherwise resetting both systems can conceal the very divergence Chapter 32 investigates. It also needs controls for delayed success, lost replies and lookup by original operation identity.
+
+## Start the two infrastructure dependencies
+
+Use Docker with Compose support. Save this as `compose.yaml` in a dedicated exercise directory. It uses the same PostgreSQL 17.6 and RabbitMQ 4.1.8 recipe exercised in the local restart proof.
 
 ```yaml
 services:
+
   postgres:
+
     image: postgres:17.6
+
     environment:
+
       POSTGRES_DB: servicemind
+
       POSTGRES_USER: lab
+
       POSTGRES_PASSWORD: sample-local-only
+
     ports:
+
       - "127.0.0.1:5432:5432"
+
     volumes:
+
       - pgdata:/var/lib/postgresql/data
+
     healthcheck:
+
       test: ["CMD-SHELL", "pg_isready -U lab -d servicemind"]
+
       interval: 5s
+
       timeout: 3s
+
       retries: 20
+
   rabbitmq:
+
     image: rabbitmq:4.1.8-management
+
     hostname: rabbitmq
+
     environment:
+
       RABBITMQ_DEFAULT_USER: lab
+
       RABBITMQ_DEFAULT_PASS: sample-local-only
+
     ports:
+
       - "127.0.0.1:5672:5672"
+
       - "127.0.0.1:15672:15672"
+
     volumes:
+
       - mqdata:/var/lib/rabbitmq
+
     healthcheck:
+
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+
       interval: 5s
+
       timeout: 5s
+
       retries: 20
+
 volumes:
+
   pgdata:
+
   mqdata:
+
 ```
 
-These are development-only synthetic credentials. Published ports bind to loopback so the sample is intended for local access. Review host port conflicts before starting. A containerized app would connect using service names such as postgres and rabbitmq; a host process uses its mapped loopback ports.
+The credentials are synthetic local values. Published ports bind to loopback. The fixed RabbitMQ hostname keeps the default node name stable across recreation with a retained volume.
 
-From that dedicated directory, validate and start only this project.
+Run from that directory.
 
 ```shell
 docker compose -p servicemind-book config
@@ -80,128 +115,91 @@ docker compose -p servicemind-book up -d
 docker compose -p servicemind-book ps
 ```
 
-A running container is not proof that migrations, credentials or application permissions work. Health checks establish limited dependency readiness. The RabbitMQ probe checks that the broker application is running. A node-level ping can succeed before broker boot finishes. The fixed container hostname gives RabbitMQ a stable default node name when a developer recreates its container with the retained volume. Compose startup ordering can use health conditions, while application retry and recovery still need to handle a dependency disappearing later. [Compose startup order](https://docs.docker.com/compose/how-tos/startup-order/)
+The first command checks the composed configuration. The next starts this named project. The last shows process and health state. A conflicting host port can prevent the intended mapping even when the image itself is usable.
 
-## Distinguish readiness from schema compatibility
+The PostgreSQL health check asks whether the server accepts connections. RabbitMQ's check asks whether the broker application is running. A node-level ping can succeed before that application finishes booting. Dependency health is one prerequisite, followed by application configuration, schemas and actual work.
 
-The database can accept connections before the application schema exists. A migration step must install the owned tables and the selected Sinew store schema before the durable application runs. Record schema version and failure behaviour.
+### Inspect readiness without confusing it with correctness
 
-Likewise, a healthy RabbitMQ instance may have no destinations, bindings or retry queues. The chosen topology mode must create or verify them. A mismatch should produce an actionable startup or configuration failure, rather than a silently unused queue.
+Run the dependency probes.
 
-The current eligibility project does not use these dependencies. Running it alongside them verifies only the existing advisory feature. Resist interpreting that as an end-to-end durable workflow result.
+```shell
+docker compose -p servicemind-book exec -T postgres psql -U lab -d servicemind -c "SELECT 1;"
+docker compose -p servicemind-book exec -T rabbitmq rabbitmq-diagnostics -q check_running
+```
 
-## Follow startup and acceptance in order
+The SQL query establishes that the selected database can execute the statement under that container-side connection. The broker probe establishes application readiness. They do not verify the host application's exact credential path, module grants, schemas or message destinations.
 
-Once Compose reports the services healthy, a workflow test must still check the application's schema, permissions and behaviour. The sequence shows where those checks belong.
+A running durable application needs further checks. It must connect from its actual host, find the expected schema, use the correct roles and send or receive under the configured topology. Keep those checks separate so a failure can be assigned to the right layer.
+
+## Configure addresses from the caller's location
+
+A loopback address means the machine or network namespace of the calling process. A host application can use the published localhost ports. An application container normally uses service names such as postgres and rabbitmq on its Compose network.
+
+Putting localhost:5432 into an application container points back to that application container. It does not identify the database container. Likewise, a model runner on the host needs a deliberately configured path from a container. Host-gateway conventions differ by platform, so record the actual configuration tested.
+
+A **configuration source** supplies settings to the host, such as environment variables or a development settings file. Record the selected database, broker, provider endpoint, model endpoint and enabled background roles. Keep secrets out of ordinary startup output. Safe diagnostics can show the environment name and configured destination names.
+
+| Observation | Likely boundary to inspect |
+| --- | --- |
+| Host port cannot be bound | Another process or project owns the published port. |
+| Name resolution fails in a container | The configured service name or network is wrong. |
+| TCP connection works but login fails | Credentials, role or target database differ. |
+| Login works but tables are absent | Migrations or selected schema are missing. |
+| Queue exists but messages never arrive | Publisher routing, bindings or permissions need inspection. |
+
+The table supplies starting hypotheses. Inspect the actual error before widening access or changing unrelated code.
+
+## Add the application in dependency order
+
+The Compose file runs the two dependencies only. The following walkthrough specifies the next application integration. It cannot be completed by starting these containers alone.
+
+1. **Record the source revision.** Keep SDK, image versions, project name and safe configuration with the experiment.
+2. **Apply owned schemas.** Install Requests and Fulfilment tables and the selected Sinew message-store schema using the deployment identity.
+3. **Create the message topology.** Establish the fulfilment destination and independent approval subscribers before publishing their facts.
+4. **Start the implemented roles.** Confirm that web, relay and consumers point to this same intended environment.
+5. **Submit and approve a synthetic case.** Inspect the decision, receipt and outgoing obligations from the actual entry path.
+6. **Follow one effect.** Confirm the consumer job, original operation and simulator reference before claiming readiness.
+7. **Interrupt a dependency.** Stop broker delivery, accept another approval and verify retained work.
+8. **Restore and reconcile.** Resume the original operation, then count intended effects and remaining uncertainty.
+
+Use Chapters 14 and 15 to observe the smaller storage relationship before this integration exists. The continuous application must acquire evidence on its real PostgreSQL, transport and simulator path.
 
 ```mermaid
 sequenceDiagram
     participant D as Developer
-    participant C as Compose
-    participant I as Infrastructure services
-    participant A as ServiceMind workflow
-    D->>C: Validate dedicated project configuration
-    D->>C: Start PostgreSQL and RabbitMQ
-    C->>I: Create containers and volumes
-    I-->>D: Report limited health observations
-    D->>A: Apply migrations and start configured hosts
-    D->>A: Submit and approve synthetic case
-    A-->>D: Return observable application state
+    participant I as Infrastructure
+    participant M as Migration step
+    participant H as Application hosts
+    participant A as Acceptance exercise
+    D->>I: Start named project
+    I-->>D: Dependency probes pass
+    D->>M: Apply expected schema revision
+    M-->>D: Schema result
+    D->>H: Start roles with selected configuration
+    H-->>D: Actual connection and topology results
+    D->>A: Run one approved case and interrupt delivery
+    A-->>D: Retained records and reconciled outcome
 ```
 
-*Figure 28.2. Infrastructure startup, schema readiness and successful application behaviour are separate observations.*
+*Figure 28.2. Process health, schema compatibility and business recovery are separate observations collected in a deliberate order.*
 
-## From healthy containers to a working workflow
+## Choose restart or reset deliberately
 
-1. **Record the checkout.** Save source revision, SDK, container tool and selected image versions.
-2. **Validate infrastructure configuration.** Inspect ports, project name, credentials and persistent volumes.
-3. **Start and observe dependencies.** Check health, then explicitly test the credentials intended for the application.
-4. **Apply migrations.** Use a defined operation with clear ownership and a recorded schema version.
-5. **Start the implemented hosts.** Verify their actual configuration points to the intended local services.
-6. **Run the acceptance journey.** Submit, review and approve a case, then inspect decision, outbox, job and provider result.
-7. **Interrupt a dependency.** Stop broker delivery, approve another case and verify recoverable pending work.
-8. **Restore and reconcile.** Count logical operations and confirm there are no stranded cases or unintended allocations.
+A **restart** should preserve the project's named volumes. A **reset** deliberately discards selected state. They answer different questions.
 
-Use steps 1–3 with the Compose recipe. Steps 4–8 specify an acceptance test for a workflow implementation that uses those dependencies. To exercise the transaction rule by itself, use the SQLite listing in Chapter 14.
+Restart the dependencies with `docker compose -p servicemind-book restart`. After they recover, inspect the same database records. In the durable application drill, a retained outbox row should remain discoverable.
 
-## Preserve and remove data consciously
+Stopping the project with `down` retains named volumes by default. Adding `--volumes` removes that project's volumes and its exercise data. Before a deliberate fresh run, confirm the directory and project name identify only the disposable lab.
 
-Stopping the project retains named volumes. That allows a restart exercise to verify that pending work survives process replacement. Record which synthetic case IDs belong to the test so the result can be inspected afterward.
+Do not reset data merely because a migration or replay test failed. Preserve the evidence needed to understand the failure. A reproducible bug includes the configuration and surviving state that caused it.
 
-```shell
-docker compose -p servicemind-book down
-```
+### Exercise the two machines
 
-For a deliberate reset of this dedicated synthetic project, the additional --volumes option removes its retained data. Confirm the project and directory before using it. A reset destroys the evidence needed for a restart test, so export the intended results first.
+Give Alex and Oliver the same case identity and ask what they must compare before examining code. They need the application revision, environment selection, schema version, project volumes and actual provider state.
 
-The image initialization credentials also interact with retained volumes. Changing an environment variable does not necessarily rewrite a database user already initialized in existing storage. Diagnose the actual stored credentials instead of repeatedly editing the compose file.
+Then restart only the database and broker while keeping the application configured. Connection retries may occur. Correct recovery requires the original business identities to remain intact, not an operator recreating the request.
 
-## Check the database and broker from inside their containers
-
-Once the services are healthy, connect to the sample database using the account in the Compose file. Separately ask the broker whether its application is running. From the directory that contains the recipe, use the named project for both checks.
-
-```shell
-docker compose -p servicemind-book exec -T postgres psql -U lab -d servicemind -Atc "SELECT current_database()"
-docker compose -p servicemind-book exec -T rabbitmq rabbitmq-diagnostics -q check_running
-```
-
-The database command prints `servicemind`. The broker reports that its application is running. These checks run inside the respective containers. Check the connection again from the application process if you need evidence about published ports, application credentials or queue permissions.
-
-## Keep environment state discoverable
-
-Record the Compose project name, file path and image digests with the experiment. A second copy started from another directory can create a different project and different volumes, making an apparent “lost case” simply a different environment.
-
-Use a dedicated synthetic data boundary. Export the intended case and operation identities before reset. This makes cleanup predictable and prevents a later reader from mistaking leftover data for a fresh successful run.
-
-The same discipline applies to optional model files and generated outputs. They can be large and platform-specific. Keep their acquisition and cleanup separate from the source checkout so a contributor understands what the exercise changes locally.
-
-## Explain addresses from the caller's location
-
-**Loopback** identifies the current machine or network namespace. A host process using localhost reaches the host's loopback interface. A process inside a container using localhost reaches that container. Those are different places.
-
-A **published port** maps a host port to a container port. The Compose recipe publishes PostgreSQL on the host's loopback port 5432. A .NET process running on the host uses that address. An application container on the Compose network normally reaches the postgres service name and container port instead.
-
-The same distinction applies to Ollama. A host-only model runner is not automatically available as localhost from an application container. Choose and document the supported host-to-container route for the platform, or run the model adapter on the host. Diagnose the address before changing credentials or disabling access controls.
-
-A network diagram should therefore identify where the caller runs. The topology in Figure 28.1 is logical. When implementing it, add host and container boundaries so every configured address has a clear interpretation.
-
-## Trace startup across four readiness questions
-
-The process can exist while the application remains unusable. Separate these observations.
-
-| Question | Evidence | What it still leaves open |
-| --- | --- | --- |
-| Did the container start? | Container state | Whether the service accepts connections |
-| Does the dependency answer? | Its health probe | Whether application credentials and schema work |
-| Can the application use it? | Connection and schema checks | Whether the intended business transaction works |
-| Does the journey recover? | Fault exercise and reconciled operations | Other untested failures and workloads |
-
-A readiness probe reports a chosen condition for accepting work. A liveness probe reports whether a process should be treated as running according to the platform's policy. Restarting a process because a remote dependency is temporarily unavailable can create unnecessary churn. Define probe behaviour for the host's responsibility.
-
-## Walk a failed local connection in order
-
-1. **Locate the client process.** Establish whether it runs on the host or inside a container.
-2. **Check the selected address and port.** Compare them with the Compose service and published mapping.
-3. **Check dependency state.** Use the named project's service status and bounded logs.
-4. **Check credentials.** Confirm the synthetic configured account matches the retained dependency state.
-5. **Check schema.** A successful connection with missing application tables needs migration diagnosis.
-6. **Run the narrowest application operation.** Distinguish a connection success from a committed case or consumer effect.
-7. **Preserve the result.** Record configuration without secrets and the first boundary that failed.
-
-A volume can retain the database created under an earlier password or schema. Changing an environment variable does not necessarily recreate existing data. Investigate the retained state rather than assuming each up command creates a new database.
-
-## Make reset semantics visible to the reader
-
-Stopping a process, removing a container and removing a volume are different actions. A normal restart should preserve accepted work. A deliberate reset of synthetic data creates a new experiment boundary. Name that boundary in the run record.
-
-Do not use broad cleanup commands to diagnose an unexplained failure. A reset can make the next run pass while erasing the evidence needed to understand the previous one. Export the synthetic identities and relevant classified records first.
-
-Separate three questions when diagnosing locally. Can the application reach the service? Is the correct schema present? Can an accepted operation recover after interruption? Use the same questions when switching to managed services.
-
-## Exercise and worked reasoning
-
-Start the dependencies, create synthetic data through the eventual application, stop the application and restart it without resetting volumes. The cases and pending operations should remain discoverable.
-
-Then repeat with a fresh isolated project name. Its empty volumes should not inherit the previous case. This distinguishes process restart, durable storage and environmental isolation. The Azure chapters preserve those distinctions while replacing local infrastructure with managed services.
+The environment now has explicit addresses, retained dependencies and a procedure for proving the application path. Chapter 29 maps those same responsibilities to Azure while preserving the meaning of each accepted record.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](27-integrating-verifiable-evidence-into-business-workflows.md) · [Next chapter](29-mapping-the-reference-architecture-to-azure.md)

@@ -1,0 +1,26 @@
+name: Preview ServiceMind messaging
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    environment: servicemind-sandbox
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Compile the template
+        run: az bicep build --file infra/azure/messaging.bicep
+      - name: Preview the selected resource group
+        env:
+          RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: >
+          az deployment group what-if
+          --resource-group "$RESOURCE_GROUP"
+          --template-file infra/azure/messaging.bicep

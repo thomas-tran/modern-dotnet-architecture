@@ -16,9 +16,9 @@ The [expanded ServiceMind use case](book/SERVICEMIND-USE-CASE.md) supplies one c
 
 ## Immediate work
 
-Update the canonical history and revise Chapters 13–17 around receipt recovery, producer commitment, receiver effects, delayed views and targeted cleanup. Connect the printed producer and consumer lessons, update references and verify their outputs. Draft the implementation responsibilities before building the full durable application.
+Chapters 13–40 have received the journey revision in three batches. The final batch connects digital trust, operating conditions, measurement and architectural change. Chapter 26 now has a pinned .NET protocol exercise, and Chapter 30 has a locally compiled messaging foundation with an inactive OIDC preview example.
 
-Next implement submission and approval in .NET, then complete delivery and simulator recovery. Revise later chapters against actual model, agent, credential and cloud integrations as their milestones pass.
+Next implement submission and approval in .NET, then complete delivery and simulator recovery. Revise the practical walkthroughs against actual model, durable-agent, authenticated credential and full cloud integrations as their milestones pass. Keep the isolated executable lessons distinct from these integration claims.
 
 ## Repository and edition conventions
 

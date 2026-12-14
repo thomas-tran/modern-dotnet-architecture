@@ -1,154 +1,121 @@
 # Chapter 39. Applying the architecture to another business domain
 
-A buyer opens a purchase request for ten laptops. Finance has enough budget for the quote, and the manager approves the listed price. Before the order is sent, the supplier changes it. Should the old approval still authorise the purchase, and who can tell whether the money remains reserved?
+A buyer uploads a supplier quote for ten equipment units. An assistant extracts the supplier, quantity and price. A manager approves the purchase, but Finance has not yet reserved the budget. Should the ordering worker send the quote to the supplier?
 
-**Transfer of architecture** means applying the reasoning behind a design to another domain while re-establishing its business rules. A **domain invariant** describes what must remain true for that business. Similar endpoints or message names do not guarantee identical invariants.
+In ServiceMind, Notifications could observe an approval independently of allocation. Here, budget acceptance is a prerequisite for placing the order. Reusing the same fan-out without changing that relationship would create a commercial commitment before the application knew whether funds were available.
 
-This chapter adapts ServiceMind's ideas to procurement. A buyer submits a supplier quote, a manager reviews it, Finance reserves funds and an ordering system places the order. We will follow one price change and one late outcome to distinguish reusable structure from policy that must be decided again.
+This chapter transfers the architectural method to a fictional procurement workflow. It defines new sample policies for the exercise. The money, supplier and recovery rules would need their own domain review in an actual purchasing system.
 
-## Define the procurement terms
+## Establish the new terms
 
-A **quote** contains supplier, items, quantities, currency and price. A **quote revision** identifies the terms shown to the reviewer. A **reservation** sets aside a budget amount. A **purchase order** requests fulfilment from the supplier.
+A **quote** records proposed supplier terms. An **approval** is an authorised decision about a particular quote revision. A **budget reservation** allocates available spending capacity to the intended purchase. A **purchase order** is the instruction sent to the supplier under the accepted terms.
 
-Use stable identities for the case, approved revision, reservation and supplier order. A retry of the same reservation should retain its operation identity. A replacement quote can require a new review and new intention.
+A reservation is not a supplier order. An order is not proof of shipment, delivery or payment. Model those as separate facts when the application needs them.
 
-| ServiceMind responsibility | Procurement counterpart |
-| --- | --- |
-| Requests owns resource terms and approval | Purchasing owns quote terms and spending decision |
-| Fulfilment owns provider operations | Ordering owns supplier submission and acknowledgement |
-| Evidence establishes training eligibility | Supplier or budget evidence supports purchasing policy |
-| Coordinator accounts for onboarding tasks | Coordinator tracks reservation and order progress |
-| Timeline projects recorded facts | Spend history projects approved and ordered activity |
+Use independent identities in this domain. Q51 is the quote, B51 its intended budget reservation, and OP51 the intended supplier-order operation. PO51 is the supplier's order reference if it accepts the order. These are not aliases for ServiceMind's R42 and O7.
 
-The mapping identifies candidates. It does not decide whether a manager may approve their own purchase or whether a reduced price preserves an earlier decision.
+For this example, the quote is ten identical units at AUD 100.00 each, with a total of AUD 1,000.00. Assume no tax, delivery fee or currency conversion in the synthetic quote. Store amounts in integer cents, so the unit amount is 10,000 and the total is 100,000. This convention is part of this example's single-currency contract; do not assume every currency uses two decimal places.
 
-## Revisit the approval invariant
+## Choose what the manager approves
 
-ServiceMind requires exact current terms. Procurement might allow a price reduction within an approved ceiling while prohibiting quantity, currency or supplier changes. That policy needs an explicit model.
+There are several possible purchasing policies. An approval might authorise exact items and quantities, a spending ceiling, a supplier, or a combination. Select one before writing a generic Approve command.
 
-If approval authorizes a ceiling, record that ceiling, currency and scope. A later order must fit all required conditions. Reusing a single expected revision equality without discussing the ceiling could reject legitimate work. Omitting revision checks entirely could authorise a different supplier or larger quantity.
+Here, the manager approves the exact supplier, item, quantity, currency and total in Q51 revision 1. Any change to those terms requires a new quote revision and another review. That is deliberately stricter than approving a ceiling.
 
-Write examples for both acceptable and unacceptable changes before implementing the rule. The persistence boundary must guard the facts the chosen policy relies on.
+The expected revision protects the recorded terms from a concurrent edit. Current role and budget authority remain separate checks. A manager allowed to review a quote is not automatically allowed to change Finance's available balance.
 
-## Draw the business dependency
+AI supplies candidate extracted fields. The buyer compares them with the quote and establishes the reviewable terms. A generated total may be a useful cross-check, but the application still calculates and validates the agreed amount under its explicit rules.
+
+## Draw the prerequisite before the observers
 
 ```mermaid
 flowchart TB
-    Q[Submitted quote] --> V[Validate terms]
-    V --> A[Manager review]
-    A --> F[Reserve funds]
-    F -->|Accepted| O[Place supplier order]
-    F -->|Refused| B[Blocked for buyer action]
-    O --> C[Confirm order outcome]
-    C --> T[Update spend projection]
+    Q[Confirmed quote revision] --> A[Manager approval]
+    A --> B[Request budget reservation B51]
+    B --> D{Finance accepts}
+    D -->|Yes| O[Place order under OP51]
+    D -->|No| X[Blocked without supplier call]
+    O --> R[Reconcile supplier outcome]
+    A --> H[Independent activity history]
 ```
 
-*Figure 39.1. Funds reservation is a prerequisite in this example. Publishing an approval fact to two independent subscribers would not by itself enforce that ordering.*
+*Figure 39.1. Budget reservation is on the path to the supplier effect. Activity history can lag without changing that prerequisite.*
 
-A different organisation might treat managerial approval as provisional until funds exist. Another may permit placing an order before reservation. Those policies change visible states and failure consequences. Agree the promise before selecting commands and events.
+Finance owns whether sufficient unreserved budget exists. A reporting dashboard may show yesterday's balance and remain useful for history. It cannot authorise a new reservation.
 
-## Walk a concurrent quote change
+To accept B51, Finance needs a transaction that checks available capacity and records the reservation without allowing concurrent purchases to overspend the same capacity. It must also make the reservation outcome discoverable after a lost reply. The exact locking or concurrency method belongs to Finance's persistence design.
+
+The approval owner retains the obligation to request B51. The ordering owner starts OP51 only after the accepted reservation for the expected quote terms is known. The relationship is explicit even if all three owners begin in one modular monolith.
+
+## Implement the accepted path
 
 ```mermaid
 sequenceDiagram
     participant M as Manager
-    participant P as Purchasing
-    participant B as Buyer
-    participant D as Database
-    M->>P: Open quote revision 1
-    P-->>M: Display price and supplier
-    B->>P: Change supplier and price
-    P->>D: Commit revision 2
-    M->>P: Approve expected revision 1
-    P->>D: Conditional decision attempt
-    D-->>P: Conflict
-    P-->>M: Reopen current quote
+    participant Q as Quote owner
+    participant F as Finance
+    participant O as Ordering
+    participant S as Supplier
+    M->>Q: Approve Q51 revision one
+    Q->>Q: Commit decision and reservation obligation
+    Q-->>F: Reserve B51 for accepted terms
+    F->>F: Guard capacity and commit B51
+    F-->>O: Reservation accepted for Q51
+    O->>O: Retain OP51 and supplier terms
+    O->>S: Place order with stable OP51
+    S-->>O: Accepted as PO51
+    O->>O: Record original supplier reference
 ```
 
-*Figure 39.2. An approval tied to old terms cannot silently become permission for a changed supplier. The revision guard preserves the decision's meaning.*
+*Figure 39.2. Each owner retains its next obligation. Supplier acceptance follows budget acceptance and remains associated with the original order operation.*
 
-1. **Capture the terms.** Preserve the supplier's submitted quote and its version.
-2. **Validate the resource-specific rule.** Check amounts, currency and required supplier evidence.
-3. **Present complete terms.** Identify what the manager's approval covers.
-4. **Guard the decision.** Protect current terms and authority at commit.
-5. **Stage the reservation.** Preserve the obligation with the decision under the chosen workflow.
-6. **Order only after accepted prerequisites.** Use stable order identity and reconcile uncertain acknowledgement.
-7. **Project history independently.** A reporting delay must not authorise another order.
+1. **Confirm the quote.** Validate supplier identity, item, quantity, currency and total. Keep extracted candidates separate.
+2. **Review the same revision.** Present the terms the guarded command will identify. Reject a decision made against an older revision.
+3. **Commit approval and the next obligation.** Retain the instruction to request B51 in the approval transaction.
+4. **Accept or refuse B51.** Finance checks current capacity, deduplicates the intended reservation and retains its outcome.
+5. **Establish ordering prerequisites.** Match the reservation to Q51's accepted revision and amount. A generic reservation for the buyer is insufficient.
+6. **Retain OP51 before the call.** Save the original operation and exact supplier terms under the ordering owner.
+7. **Reconcile the reply.** Associate PO51 with OP51. If the reply is lost, look up or otherwise resolve that original operation before repeating an effect.
+8. **Project the history.** Show approval, reservation and supplier state separately so the buyer can understand the delay.
 
-## Keep the architecture useful
+Reuse the outbox and inbox mechanisms where their local guarantees apply. They do not make Finance's transaction and the supplier's acceptance one atomic commit.
 
-Vertical slices make SubmitQuote, ReviewQuote and ApproveQuote understandable operations. Selective dependency inversion keeps the spending rule testable without HTTP. The outbox preserves accepted reservation work. The inbox protects local repeated deliveries. Provider operation identities support reconciliation.
+## Recover according to the actual outside effect
 
-AI can interpret free-text purchasing requests or suggest catalogue items. It should not invent a supplier commitment, budget approval or accepted currency conversion. External credentials may support supplier qualification only if the verifier accepts the issuer and claim meaning.
+The supplier adapter needs to state whether it supports an idempotency key, lookup by client reference, definitive refusal and cancellation. A simulated supplier can make those behaviours explicit for the lab. An actual supplier may provide fewer guarantees.
 
-The same boundaries remain useful because each has a clear decision to protect. The concrete policy, data and failure cost need fresh analysis.
+| Known state | Safe next reasoning under the sample policy |
+| --- | --- |
+| Finance definitively refuses B51 | Keep the quote blocked and make no supplier call |
+| Finance's response is lost | Reconcile original B51 before requesting another reservation |
+| Supplier definitively refuses OP51 | Retain refusal and release the original B51 under Finance's rules |
+| Supplier response is lost | Keep OP51 uncertain and retain B51 while investigating |
+| Supplier accepts after buyer cancellation | Preserve PO51 and follow the supplier's cancellation or return process |
 
-## Revisit evidence semantics
+Releasing B51 while OP51 may already have succeeded can free spending capacity that is still committed. Retrying with a new supplier-operation identity can place another order. Neither action is justified by a timeout alone.
 
-Supplier qualification evidence may assert insurance, certification or account ownership. Accepting such an assertion requires issuer trust and claim meaning appropriate to the purchasing decision.
+**Compensation** records a domain-appropriate counter-action. Releasing an unused budget reservation differs from cancelling an accepted physical order. Shipment may require a return. A fee may require another review. The coordinator should keep unresolved obligations visible rather than mark the purchase undone because it sent a cancellation request.
 
-The training-credential example supplies a pattern for selected evidence and binding. It does not establish that an arbitrary supplier credential is sufficient for payment. The business must identify the fact required, its freshness and the account relationship.
+Target every counter-action at the original reservation or supplier reference. A broad cancel-by-buyer call risks affecting another legitimate purchase.
 
-AI can help classify the submitted documents or propose fields, but the application should preserve the verified source and accepted terms. A generated summary is useful for review and still needs a traceable relationship to the evidence.
+## Reconsider credentials and AI
 
-## Choose compensation according to the domain
+Supplier qualification could involve an issuer-attested certificate. Before adopting the SD-JWT pattern, name the required claim, accepted issuer, supplier-account association, freshness and status policy. A valid training credential from ServiceMind says nothing about a supplier's qualification.
 
-Releasing a reserved budget can be straightforward while cancelling an accepted physical order may incur fees or be impossible after shipment. Write the acceptable next action for each state.
+Selective disclosure is useful only when it reduces unnecessary disclosure while providing sufficient evidence. A first-party supplier registry may already answer the question more simply.
 
-A compensation command should identify the original reservation or order. A generic cancel-by-name call risks affecting a replacement transaction. Preserve original identities and expose unresolved obligations to the buyer and operator.
+AI extraction is similarly bounded. Evaluate candidate fields against labelled quotes, including ambiguous units, missing currency and inconsistent totals. Ask for clarification rather than inventing absent terms. Keep the accepted commercial terms under the application and human decision path.
 
-This exercise is the test of architectural transfer. The mechanisms carry over only where their promises fit the new business effects.
+These choices preserve the method from the earlier chapters while changing the domain-specific authority.
 
-## Compare the domains before copying the design
+### Exercise the decision
 
-Procurement introduces money, quantities and supplier commitments. A development database duration is an integer with a simple unit. A purchase amount needs a currency, rounding rule and definition of what the approval covers. Reusing the same duration-shaped model for those terms would hide important meaning.
+The supplier offers a lower unit price but increases the quantity from ten to twelve. The total remains below AUD 1,000.00. May the old approval be reused?
 
-The human decision can authorise exact items and quantities, a spending ceiling, a supplier, or some combination. Establish that policy before choosing the concurrency token. A revision guards the recorded terms, while the business decides which changes require a new revision and renewed review.
+Under the exact-terms policy, no. Quantity changed, so the buyer establishes Q51 revision 2 and seeks another review. If the organisation instead wants a ceiling policy, define its limits and tests explicitly. Do not infer it from a convenient total comparison.
 
-AI can extract candidate line items from a supplier document. It cannot establish the accepted quote, the available budget or the manager's authority. A credential can attest to a supplier qualification. Its accepted meaning and current status require a new trust policy.
+Now lose the supplier reply for revision 1 before the buyer accepts the new terms. Keep OP51 and B51 unresolved until the original commitment is known. A newly reviewed quote cannot erase an earlier uncertain purchase.
 
-## Walk an amount through its authority boundaries
-
-Use a synthetic quote for ten units at 100 each in a stated currency. The arithmetic total is 1,000 before any specified tax or fees. Write those assumptions explicitly so a model or test does not fill missing price semantics.
-
-1. **Save the quote revision.** Include supplier identity, quantities, units, currency and the agreed total calculation.
-2. **Present the exact terms.** The manager reviews the same revision the command will name.
-3. **Accept the guarded decision.** Preserve current authority and expected quote revision.
-4. **Request the budget reservation.** Finance owns the authoritative available-funds decision and original reservation key.
-5. **Wait for reservation acceptance.** The ordering owner must not place the supplier order merely because approval occurred.
-6. **Place the intended order.** Use its stable supplier-operation identity and the accepted quote.
-7. **Reconcile the outcome.** A lost supplier response means uncertain order state, not proof of refusal.
-
-This sequence changes the ServiceMind task graph. Finance is a mandatory prerequisite, rather than an independent observer of approval.
-
-## Keep reservation and supplier outcomes distinct
-
-Start with the approved quote and one budget reservation. If Finance’s reply is lost, look up the original reservation before creating another. Once Finance confirms it, a supplier response can still leave the order in three different states.
-
-| Supplier outcome | What the application knows | Next action |
-| --- | --- | --- |
-| Definitive refusal | The known order attempt did not create an order. The budget may still be reserved. | Send a release command for the original reservation. |
-| Reply lost | An order may exist. | Reconcile the original supplier operation before releasing funds or retrying it. |
-| Accepted after the buyer cancelled | The original order exists. Shipment or a cancellation cost may already apply. | Follow the supplier’s cancellation or return procedure and preserve the original reservation and order references. |
-
-A database can often be released by targeting its resource identifier. A physical order can require a return, fee or credit. The coordinator can track those consequences and keep the case open for recovery. The procurement policy determines which actions are allowed.
-
-## Choose a second AI use case by the same criteria
-
-Supplier-document extraction is useful when the candidate fields can be inspected and compared with accepted terms. A status assistant can explain that an order is awaiting budget reservation. A policy assistant can retrieve permitted purchasing guidance.
-
-Autonomous supplier selection is a different capability. It can change commercial terms and introduce new fairness, accountability and approval requirements. It should not be added simply because the application already has a language model.
-
-The transferable method remains concrete. Define the task, label examples, preserve candidates separately, establish authoritative terms, record a human decision and retain the next obligation. Then interrupt the external effect and explain recovery.
-
-A successful transfer changes the business vocabulary and invariants while preserving the reasoning about ownership, identity, time and evidence. That is stronger than renaming ServiceMind entities and keeping all its sample policies.
-
-## Exercise and worked reasoning
-
-A supplier reduces the unit price but increases quantity. Is the new total still permitted by the old approval? Define whether the decision authorizes exact items, a ceiling or both. Include currency and supplier identity.
-
-Then let the spend dashboard lag during a second order request. The current budget authority must decide whether funds remain available. A stale projection can explain history but cannot stand in for that reservation decision.
-
-Write the four records an operator needs after a lost supplier reply: approved terms, reservation, intended order identity and known supplier acknowledgement. If any is absent, the architecture has a recovery gap to address.
+The final chapter returns to ServiceMind with the same test of judgement. Cancellation must account for the effects this plan actually owns, including access that another plan still needs.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](38-when-to-introduce-microservices.md) · [Next chapter](40-architectural-lessons-and-future-evolution.md)

@@ -1,149 +1,142 @@
 # Chapter 31. Observability, diagnostics and operational recovery
 
-**Observability** is the ability to infer an application's behaviour from its emitted evidence. A **log** records an event, a **metric** measures a quantity over time, and a **trace** follows related execution through spans. A **runbook** describes an operator's steps for a known situation.
+The release is recorded and its worker can receive. Maya still sees **Awaiting fulfilment** for R42. The web endpoint answers health probes and the fulfilment queue is empty. Oliver has to decide whether to replay a message, restart a process or investigate the provider.
 
-ServiceMind's support question is concrete: why has R42 remained awaiting fulfilment for an hour? A green HTTP health endpoint cannot answer it. Oliver needs to locate the next outstanding obligation and identify who owns recovery.
+Begin with the records, before choosing a repair. In this independent sandbox run, R42 has the familiar three-day approval D4 and original operation O7.
 
-Follow the case through the diagnostic walkthrough. At each stage, decide which record can tell Oliver what should happen next.
+| Observation | Available evidence |
+| --- | --- |
+| Requests | D4 exists and R42 is awaiting fulfilment. |
+| Outgoing publisher | M9 is recorded as sent. |
+| Fulfilment consumer | Its inbox entry and job O7 committed. |
+| Provider attempt | The call timed out before a result was saved. |
+| Timeline | The approval activity exists. |
 
-## Correlate business work across attempts
+What is the last confirmed effect? It is the local job, followed by an uncertain external attempt. Replaying approval would target an earlier boundary that already succeeded. The safe next investigation is the provider's original O7.
 
-Use case, revision, decision and operation identities alongside delivery message IDs. A trace ID identifies a particular execution path. A single operation can have several traces because of retries and delayed outcomes.
+## Give each observation a job
 
-Do not force an HTTP span to remain open throughout a multi-hour workflow. End it when its immediate operation completes. Link later publish, consume and provider spans with safe business metadata and causation.
+**Observability** concerns whether available signals let an operator understand the system's behaviour. A **log** records an event with context. A **metric** measures an aggregated quantity over time. A **span** describes a bounded execution, and a **trace** connects related spans.
 
-Logs should record a classified failure and identifiers. Default telemetry should exclude raw ticket text, private prompts, credentials and presentations. An investigation usually needs where work stopped, not a copy of every value that passed through it.
+A log can say the provider response timed out. A metric can show the age of unresolved allocations. A trace can show how long the attempt waited. The durable operation record establishes the business work still owed.
 
-## Observe the stages independently
+Sampling may omit ordinary traces. A missing span cannot prove an attempt never ran. Keep enough durable decision, handling and operation evidence to investigate a case independently of a sampled trace.
 
-| Stage | Useful evidence | What a quiet metric cannot establish |
-| --- | --- | --- |
-| Requests commit | Last decision and pending obligation | HTTP success does not prove delivery. |
-| Outbox relay | Pending count, oldest age, last successful send | Zero broker depth does not prove no work is owed. |
-| Consumer | Attempts, inbox outcome, quarantine reason | Acknowledgement alone does not prove a remote effect. |
-| Provider | O7 attempts, uncertainty and external reference | A timeout does not prove failure to allocate. |
-| Projection | Last applied source version and lag | A missing activity does not prove no decision. |
+.NET exposes ActivitySource and Activity for custom tracing. Instrument meaningful boundaries and configure the host's collector or exporter separately. Creating an activity source alone does not establish that observations are being collected. [Distributed tracing instrumentation](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/distributed-tracing-instrumentation-walkthroughs)
 
-Observe oldest age and unresolved counts as well as throughput. An average can hide one stranded case.
+## Connect attempts without confusing their identities
 
-## Follow an outage
+Use the identifiers already introduced.
 
-```mermaid
-sequenceDiagram
-    participant U as Employee
-    participant O as Operator
-    participant R as Requests records
-    participant B as Delivery records
-    participant F as Fulfilment
-    U->>O: R42 still awaiting fulfilment
-    O->>R: Inspect decision and outgoing obligation
-    R-->>O: D4 committed and M9 sent
-    O->>B: Locate delivery and rejection
-    B-->>O: Contract failure, quarantined
-    O->>F: Check whether O7 or provider effect exists
-    F-->>O: No allocation attempt
-    O->>O: Repair compatibility before authorised replay
-```
+| Identifier | What it answers in the incident |
+| --- | --- |
+| R42 | Which continuing case does Maya mean? |
+| Review revision 2 and D4 | Which terms did Priya accept? |
+| M9 | Which incoming command delivery led to local work? |
+| O7 | Which intended provider allocation must be reconciled? |
+| Attempt identifier | Which execution or lookup are we examining? |
+| Release manifest | Which code, schema and configuration ran? |
 
-*Figure 31.1. Investigation follows evidence from the last committed business transition to the failed boundary. Replay follows diagnosis and reconciliation.*
+A **correlation identifier** groups related observations. A **causation identifier** points to an event or command that initiated another action. Neither replaces a uniqueness constraint or establishes completion.
 
-If M9 remains pending, investigate the relay. If it was sent, locate the consumer's handling. If O7 exists but the provider reply is uncertain, reconcile externally. Each result directs the next step.
+Record environment and run identity too. The same abbreviated teaching label can appear in local and Azure exercises. An operator must not confuse their records.
 
-## Distinguish dead-lettering and quarantine
-
-A transport dead-letter queue retains deliveries rejected under broker policy. An application quarantine can retain a copy with application-specific failure context and replay tooling. They may differ in retention and authority.
-
-Decide where the original evidence lives, who can inspect it and how replay preserves message and operation identity. Replaying with a new ID can bypass the consumer inbox while still needing the business operation guard.
-
-A malformed or unknown contract is unlikely to improve through endless retries. Classify it separately from transient unavailability. Bound retries and expose the final actionable state.
-
-## Walk a recovery runbook
-
-1. **Confirm the case.** Check caller authority and identify the current case, decision and operation.
-2. **Locate the obligation.** Inspect the owning outbox and its attempt/claim state.
-3. **Follow delivery.** Find consumer outcome, inbox status and quarantine or broker failure.
-4. **Check external uncertainty.** Query or reconcile O7 before creating new work.
-5. **Correct the cause.** Restore a permission, compatible reader or dependency.
-6. **Replay under policy.** Use an authorised recovery command with stable business identity.
-7. **Confirm completion.** Reconcile expected operations, visible state and remaining backlog.
-8. **Record the incident.** Preserve safe evidence and update the runbook where diagnosis was unclear.
-
-A replay button without current state checks can turn an operator into an unguarded provisioning path. It must be a reviewed operation like any other command.
-
-## Define health according to responsibility
-
-Liveness asks whether a process can run. Readiness asks whether it can accept its assigned work under the chosen policy. Backlog and recovery signals describe progress after acceptance.
-
-If the web process can durably accept approval during a broker outage, making its readiness depend unconditionally on broker reachability can remove that useful behaviour. A worker may instead need broker connectivity to perform its assigned role. Document the health policy for each host.
-
-Keep overload distinct from outage. A queue can grow while every dependency is available because the offered work exceeds sustainable completion. The performance chapters measure that boundary.
-
-## Preserve causation without leaking payloads
-
-A publish span can identify the event it caused, and a consume span can identify the message that started it. Include case and operation identities in a controlled metadata convention rather than serializing the full payload into every span.
-
-An operation can have multiple delivery attempts and provider attempts. A useful trace view shows those attempts as related executions. A flattened log that records only the final success hides how recovery occurred and can make a repeated external effect harder to detect.
-
-Sampling also affects diagnosis. If ordinary traces are sampled, retain sufficient durable business and failure records to investigate an individual stalled case. A missing sampled span cannot be treated as proof that a step never ran.
-
-## Test the runbook with limited context
-
-Give a reviewer only a case ID and the intended operator tools. Introduce one known synthetic failure. Observe whether they can locate the owning stage and choose the safe next action without opening production tables manually.
-
-If the runbook requires private source knowledge to interpret an opaque status, improve the operational reason and documentation. The test evaluates the system's supportability as well as the operator's familiarity.
-
-A successful drill records both recovery time and correctness. Fast replay that creates two resources is not an acceptable recovery outcome.
-
-## Explain logs, metrics and spans through one operation
-
-A **span** records one bounded execution, such as handling M9 or calling the provider. A trace connects related spans for a particular attempt. Delayed work can start a new trace with a link to earlier context. The case and operation identities provide a durable route across those separate attempts.
-
-A log can record that O7 moved to Reconciling after a provider timeout. A metric can count uncertain operations or measure their oldest age. A trace can show how long the timed-out attempt spent connecting and waiting. Those observations complement one another.
-
-For high-volume metrics, avoid making each case ID a separate dimension. **Cardinality** is the number of distinct dimension values. Unbounded per-case labels can make a metric system expensive and difficult to query. Keep case identities in appropriately protected logs, traces and durable operational records, then aggregate stage measurements.
-
-## Read a synthetic diagnostic record
-
-The following is a proposed structured log record. It illustrates fields an operator needs and does not claim to be emitted by the current eligibility application.
+This synthetic structured event describes the uncertain call. It is an example for the proposed instrumentation, rather than an event emitted by today's eligibility host.
 
 ```json
 {
   "event": "provider.outcome-uncertain",
-  "environment": "local-synthetic",
+  "environment": "azure-synthetic",
   "caseId": "R42",
-  "revision": 2,
+  "reviewRevision": 2,
   "operationId": "O7",
-  "deliveryId": "M9",
-  "attempt": 2,
+  "messageId": "M9",
+  "attempt": 1,
+  "phase": "allocation",
   "reason": "response-timeout",
   "nextAction": "reconcile-original-operation"
 }
 ```
 
-The operation identity tells Oliver what effect is uncertain. The delivery identity identifies the incoming communication, while attempt identifies the local execution being described. The record avoids copying ticket text, tokens or provider secrets. It should lead to the protected operation view where the retained evidence can be inspected.
+The record names the original operation and the uncertain phase. It omits the ticket, raw credential and provider secret. A later reconciliation has its own attempt and phase while retaining O7.
 
-The field nextAction is operational guidance. The recovery tool must still authorise the operator and validate current state. Editing a log field cannot grant permission to execute a provider call.
+The nextAction field is guidance. Editing a log cannot authorise a provider operation. The operator tool must check current access and state.
 
-## Decide which alert should have fired
+## Implement a stage-based investigation path
 
-In the R42 incident, D4 is saved, the relay sent M9 and the consumer rejected the contract. The live queue can be empty even though O7 was never registered. An alert based only on queue depth cannot identify that case.
+Build the protected operator view around the next outstanding obligation.
 
-Follow the age of outstanding obligations across ownership boundaries. A growing age for unsent outbox records points to the relay. A contract rejection points to the consumer and its quarantine records. A job with an unresolved provider attempt belongs to Fulfilment. An alert should identify the oldest affected operation and the team that can act. Keep per-case details in an authorised investigation view rather than attaching every case identifier to a metric series.
+1. **Read the permitted case.** Show current state, reviewed terms and decision identity.
+2. **Inspect publication.** Report pending, claimed, retrying or sent outgoing work with its last classified error.
+3. **Inspect receiving commitment.** Locate the intended consumer's handling record and business job.
+4. **Inspect external uncertainty.** Show the original provider identity, attempts, known reference and supported lookup action.
+5. **Inspect return delivery.** A resource can be confirmed in Fulfilment while its outcome still waits for Requests.
+6. **Inspect acceptance.** Requests can reject readiness after cancellation or evidence expiry while retaining a cleanup obligation.
+7. **Link the responsible procedure.** Offer the authorised action appropriate to the actual stage.
 
-Test with an old undelivered operation and a steady flow of new successes. Completion rate can look healthy while one operation remains stranded. The age signal should lead Oliver to the original affected case.
+The view combines information without giving it permission to write every owner's tables. Each repair enters through the operation responsible for that transition.
 
-## Keep alerts tied to actionable conditions
+```mermaid
+sequenceDiagram
+    participant O as Oliver
+    participant R as Requests view
+    participant F as Fulfilment operation
+    participant P as Provider simulator
+    O->>R: Investigate R42 under operator access
+    R-->>O: D4 recorded, M9 sent, O7 unresolved
+    O->>F: Request reconciliation of original O7
+    F->>F: Check current operation and recovery authority
+    F->>P: Lookup original operation
+    P-->>F: Existing Ref7
+    F->>F: Commit reference and outgoing outcome
+    F-->>R: Deliver original outcome
+    R->>R: Accept readiness or retain targeted cleanup
+    R-->>O: Explain resolved or remaining obligation
+```
 
-Queue depth can rise during a healthy burst. Oldest age can reveal a small stranded set. Error rate can be low while the relay is stopped and performs no attempts. Observe progress, age and classified failure together.
+*Figure 31.1. Investigation moves forward from confirmed local work to the uncertain external effect. Reconciliation preserves the original operation instead of starting a replacement.*
 
-An alert needs a condition, a named stage, an owner and a runbook entry. Choose thresholds from the workload's objectives rather than copying an arbitrary value. Include the environment and deployment revision so a synthetic drill cannot be mistaken for a production incident.
+If the provider confirms Ref7, record it and let the owner evaluate current case policy. If the provider cannot establish the outcome, retain uncertainty and escalate under its contract. A fast restart is not evidence that another creation is safe.
 
-A **dead-letter queue** retains deliveries that the broker or consumer policy cannot complete normally. **Quarantine** is the application's controlled isolation of work that should not be retried blindly. In either case, zero main-queue depth does not mean all obligations succeeded. The reconciliation report must account for isolated work too.
+## Distinguish retryable, rejected and isolated work
 
-## Exercise and worked reasoning
+A transient connection error may clear. An unsupported contract will remain unsupported until a compatible reader or mapping is supplied. Classify them before selecting retry.
 
-Inject a permission failure on one consumer while leaving the relay and other subscriptions active. Diagnose it using the intended telemetry, restore the narrow grant and replay. Require one logical effect for O7 and no unexplained gap in Timeline.
+A **dead-letter queue** retains deliveries that normal broker handling could not complete under its policy. **Quarantine** is application-controlled isolation of rejected work with a reason and recovery path. Neither is equivalent to successful business completion.
 
-Then suppress a provider response after allocation. The same runbook must lead to reconciliation, not simply another queue replay. Compare the two investigations and identify which evidence prevents a duplicate resource.
+Sinew's pinned consumer quarantine is opt-in. Its replay path re-enters the recorded consumer and its checks. A failed replay can remain active. The built operator endpoints have service-wide policy scope, so a tenant filter is not itself tenant authorisation. [Pinned quarantine guide](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/durability/quarantine.md)
+
+For ServiceMind, expose those operations only to the intended operator scope or build a narrower application facade. Do not present them as a safe employee replay API without additional policy.
+
+Outbox failure is a separate stage. The pinned consumer-quarantine mechanism does not provide an automatic quarantine for every outgoing row. Diagnose unreadable or unsendable publication using the publisher's actual records and repair procedure.
+
+A changed payload must not be republished under an old message identity as if it were an ordinary retry. A corrected business action needs its own explicit contract and relationship to the original work.
+
+## Alert on absence of progress
+
+A queue can be empty while one O7 remains unresolved. New cases can complete quickly and hide the old case in an average. Track stage age and progress as well as attempt counts.
+
+| Signal | What it may reveal | Owner who can act |
+| --- | --- | --- |
+| Oldest pending outgoing age | Relay stopped or unable to publish | Publishing role |
+| Age of retained deliveries | Consumer unavailable or too slow | Receiving owner |
+| Contract rejection count | Incompatible input or mapping | Producer and consumer maintainers |
+| Uncertain provider-operation age | Unresolved remote effect | Fulfilment |
+| Cleanup age | Known resource still owed release | Cleanup owner |
+| Projection lag | Reporting behind authoritative progress | Timeline |
+
+**Cardinality** is the number of distinct label values. Avoid using every case ID as a metric dimension. Keep per-case details in protected logs, traces and operational records, while metrics aggregate by bounded stage and outcome.
+
+Liveness asks whether the process can run. Readiness asks whether it can accept its assigned work under policy. An HTTP role able to commit approval during a broker outage should not lose that ability merely because an unrelated observer is behind. Health probes must reflect the role's chosen promise.
+
+## Rehearse the runbook with incomplete information
+
+Give another operator R42 and the intended tools. Hide the provider reply in the simulator and ask them to locate the last confirmed boundary without direct database surgery.
+
+A useful drill records diagnosis, selected action, elapsed recovery and correctness. Require one intended allocation, an explainable provider result and no unexplained pending cleanup. Fast replay that creates two resources fails the drill.
+
+Then repeat with a missing receive grant and with an unsupported contract. The investigation should lead to permission repair or compatible handling rather than the provider lookup used in the first case. Same symptom, different evidence, different next action.
+
+The release manifest now explains what ran, and the runbook explains how one stalled case can be recovered. Chapter 32 removes part of the local history through a database restore and asks whether the same operating promises still hold.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](30-infrastructure-as-code-and-deployment-automation.md) · [Next chapter](32-reliability-security-and-production-readiness.md)

@@ -3,6 +3,7 @@
 from argparse import ArgumentParser
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -23,6 +24,11 @@ def lesson(filename, language):
 
 
 def check_csharp_lessons(directory):
+    shutil.copyfile(ROOT / "NuGet.Config", directory / "NuGet.Config")
+    credential = directory / "CredentialLesson.cs"
+    credential.write_text(lesson("26-verifying-contractor-credentials.md", "csharp"),
+                          encoding="utf-8")
+    subprocess.run(["dotnet", "run", "--file", str(credential)], cwd=ROOT, check=True)
     source = directory / "ApprovalLesson.cs"
     source.write_text(lesson("07-combining-vertical-slices-with-clean-architecture.md", "csharp"), encoding="utf-8")
     subprocess.run(["dotnet", "run", "--file", str(source)], cwd=ROOT, check=True)

@@ -1,144 +1,122 @@
 # Chapter 37. Evolving the modular monolith
 
-**Architectural evolution** changes a system as its requirements, workload and ownership become better understood. **Migration** moves code, data or execution through a controlled transition. **Compatibility** allows overlapping versions to collaborate safely. A **revisit trigger** identifies evidence that should reopen an earlier decision.
+The capacity experiment gives Sarah two findings. Allocation throughput is constrained by the provider account. Separately, running the model beside the web host creates memory pressure during bursts. A larger Fulfilment deployment would address neither finding by itself.
 
-A modular monolith gives ServiceMind a coherent starting deployment. It also gives the team boundaries to evaluate as the application grows. This chapter revisits those boundaries without presuming that growth requires distribution.
+The team keeps Requests and its database decisions together. It moves inference into a bounded runner process and tightens the contract through which other modules ask for analysis. Later, support reports a different problem. A growing activity view performs expensive joins across private module tables and delays approval writes.
 
-## Begin with observed pressure
+These pressures concern resources and ownership. They do not yet establish a need for separately owned services. This chapter improves the application boundary first, using a projection migration as the worked change.
 
-A new feature can reveal missing ownership. A second team can need an independent release. A provider role can require isolation. A model workload can compete for memory with short HTTP queries. Each is a different pressure and may justify a different response.
+## Define what is evolving
 
-Start with an incident or measured constraint, not a preferred target diagram. If a support projection requires access to private credential data, the first fix may be a narrower contract. If a long-running query blocks approval writes, the first fix may be query/index design. A new service adds little if it retains the same problematic shared writes.
+A **module** owns a capability, its rules and the writes that change its state. A **modular monolith** deploys those capabilities together while preserving their boundaries. A separate process can isolate memory or privilege and still belong to the same application release and owner.
 
-The decision record should identify the present limitation, alternatives, expected improvement, new operating responsibility and rollback.
+**Architectural evolution** changes those arrangements in response to evidence. A **migration** is the controlled movement from one working arrangement to another. It needs an end condition, an account of overlapping versions and a recovery route.
 
-## Preserve ownership through change
+The modular monolith remains useful while a shared release cycle and local transactions simplify delivery. Its value depends on meaningful boundaries. If Timeline reads and changes every module's private tables, a single deployment is concealing coupling rather than containing it.
+
+## Choose a change that answers the pressure
+
+| Observed pressure | First candidate change | Evidence required |
+| --- | --- | --- |
+| Inference competes with web memory | Bound and separate the runner process | Web latency and memory recover under the same analysis load |
+| Activity queries delay approval writes | Build a dedicated Timeline projection | Approval waits improve and history remains complete |
+| Catalogue changes create optional fields everywhere | Separate resource-specific terms and validation | Each slice rejects invalid combinations clearly |
+| Provider administration needs narrower privilege | Separate execution identity and host | Web execution cannot use provider administration |
+| A new team needs an independent release | Evaluate a service boundary | Compatible contracts and operational ownership exist |
+
+A **projection** is a view built from authoritative facts for a particular query. It can improve Timeline reads without becoming the authority for approval or available provider capacity.
+
+For the worked migration, Timeline will own an activity table populated from accepted facts. Requests continues to own decisions. Fulfilment continues to own provider operations. The migration changes how support reads history, not who may authorise work.
 
 ```mermaid
-flowchart LR
-    Before[One ServiceMind deployment] --> Boundary[Explicit Requests and Fulfilment contracts]
-    Boundary --> OptionA[Retain host and tune bottleneck]
-    Boundary --> OptionB[Split worker runtime]
-    Boundary --> OptionC[Separate owner and data]
-    OptionA --> Evidence[Repeat the original acceptance journey]
-    OptionB --> Evidence
-    OptionC --> Evidence
+flowchart TB
+    R[Requests decisions] --> E[Retained facts]
+    F[Fulfilment outcomes] --> E
+    E --> T[Timeline projector]
+    T --> V[(Owned activity view)]
+    V --> Q[Support history screen]
+    R --> A[Current authority query]
+    Q -. Recheck before action .-> A
 ```
 
-*Figure 37.1. Several evolutions can address a constraint. Each must preserve the business journey and demonstrate the claimed improvement.*
+*Figure 37.1. A dedicated history view removes query coupling while preserving the owners of current decisions and provider outcomes.*
 
-A module can become better isolated without moving processes. Separate assemblies, narrow contracts and schema ownership can reduce accidental coupling. Conversely, moving a module to a process while leaving shared table writes can retain the most expensive dependencies.
+## State the acceptance condition before changing code
 
-The question is which boundary needs stronger enforcement and why. Use the capability and transaction maps from Chapters 8 and 14 to trace effects.
+Today, support can find D4, the intended O7 and a later release K7 through a costly join. Tomorrow, the activity view must show those same related facts even if one arrived twice or later than another.
 
-## Design a data transition
+Define a stable activity key from the source owner and source fact identity. Store the original case and operation relationships, occurrence time and observation time. Do not use insertion order as proof of business order. A delayed allocation outcome can be observed after a cancellation that it causally preceded at the provider.
 
-Suppose Fulfilment eventually needs its own database. Inventory its operation rows, inbox, outgoing messages, pending schedules and cleanup obligations. Migrating only completed jobs loses the work the system still owes.
+Set a visible freshness condition for the new view. The support interface can show its latest processed position or last refresh time. It must still ask Requests for current action eligibility. Catching up the activity table does not convert it into an approval authority.
 
-Choose a cutover strategy appropriate to the workload. A brief pause can simplify a small controlled environment. An online transition needs a consistent snapshot, capture of concurrent changes and a verified handoff. Duplicate overlap can be reconciled by stable identities; an unnoticed gap can strand operations.
+The migration succeeds when the original history is accounted for, duplicate replay is harmless, and the operational pressure improves under the same query load.
 
-Restrict write ownership during transition. Dual writers require an explicit consistency design and conflict policy. “Write to both databases for a while” creates another dual-write problem if either commit can fail independently.
+## Design the historical backfill
 
-## Walk an evolution decision
+A **backfill** populates a new representation from historical records. A **watermark** identifies a position used to relate that history to later changes.
+
+A timestamp alone is a weak watermark when several records can share a time or arrive late. Use a source-defined stable position where available. If sources have independent positions, retain one per source instead of inventing a global order.
+
+Choose how to obtain a consistent history. In a small lab, a controlled write pause and snapshot may be enough. An online system needs a qualified snapshot and change-capture or retained-event procedure. An outbox that deletes delivered rows is not automatically a permanent replay archive.
+
+For this design, assume each owner can export the required accepted history and a corresponding change position. If that capability does not exist, build it or choose the controlled pause. Do not proceed with a backfill that cannot account for changes made during the copy.
+
+The activity upsert must be idempotent because historical export and live delivery may overlap. Its key prevents duplicate entries; its payload rules must also detect conflicting facts rather than silently replacing history.
+
+## Walk the migration
 
 ```mermaid
 sequenceDiagram
-    participant T as Team
-    participant O as Current system
-    participant N as Candidate arrangement
-    participant H as Acceptance harness
-    T->>O: Observe concrete limitation
-    T->>N: Implement one boundary change
-    H->>O: Record baseline behaviour
-    H->>N: Repeat same journey and failures
-    H-->>T: Correctness, capacity and operating evidence
-    T->>T: Accept, revise or roll back the change
+    participant O as Operator
+    participant S as Source owners
+    participant T as New Timeline projector
+    participant V as Activity view
+    participant Q as Support query
+    O->>S: Obtain history and matching positions
+    S-->>T: Export accepted facts
+    T->>V: Upsert by source and fact identity
+    S-->>T: Replay later retained changes
+    T->>V: Apply overlap idempotently
+    O->>V: Reconcile identities and lag
+    O->>Q: Switch a controlled share of reads
+    Q->>V: Query owned activity view
 ```
 
-*Figure 37.2. A migration is judged against the original requirement and behaviour, including recovery.*
+*Figure 37.2. Historical copy and later changes meet at verified source positions. Switching reads follows reconciliation, rather than the completion of a copy command.*
 
-1. **Name the pressure.** Define the current problem and the evidence supporting it.
-2. **Map affected guarantees.** Identify approval, delivery, provider and operator behaviours that must survive.
-3. **Choose the smallest sufficient change.** Compare code, configuration, host and data changes.
-4. **Plan overlapping versions.** Account for queued messages and persisted process state.
-5. **Move outstanding work safely.** Reconcile identities before and after cutover.
-6. **Repeat failure exercises.** Include broker outage, stale revision and late provider success.
-7. **Record the new limit.** An accepted change creates new dependencies and revisit conditions.
+1. **Inventory the current read.** Record every field and relationship the support join supplies, including unresolved and cleanup states.
+2. **Create the owned view.** Add its schema and projector without removing the existing query.
+3. **Define export consistency.** Select the controlled pause or a verified snapshot-and-changes procedure. Save source positions.
+4. **Backfill history.** Preserve stable identities and test duplicates, late arrival and conflicting payloads.
+5. **Catch up live changes.** Compare source and projected identity sets through known positions. Count totals as an additional check.
+6. **Shadow the query.** Run old and new reads for the same cases without exposing the candidate result to users. Investigate differences.
+7. **Switch reads gradually.** Record query latency, database waits and view freshness under the original workload.
+8. **Retain a compatible fallback.** Keep the old read while the validation window remains open. Remove it only after acceptance.
 
-## Manage the growing catalogue
+A count of ten activities in each view is insufficient if they represent different facts. Reconcile identities and important relationships as well as totals.
 
-Adding repository access or another provider can reveal a domain concept that was previously hidden. Keep raw intake separate from validated resource-specific terms. Avoid expanding one mutable request object until every field is optional.
+## Keep rollback from creating another owner
 
-The approval model may remain shared while eligibility differs by resource. A provider adapter may reuse transport helpers while retaining distinct operation and compensation semantics. Reuse according to meaning rather than matching field names.
+This migration introduces a new read path, so rollback can switch reads back while retaining the new view for diagnosis. Neither path writes decisions. That makes the recovery scope smaller than a transfer of business writes.
 
-The onboarding coordinator needs versioned task definitions. New task types should affect new plans or explicitly reviewed amendments. A code deployment must not silently widen an old approved plan.
+A later migration of Fulfilment data is more demanding. It must transfer inbox scope, jobs, provider keys, uncertain attempts, outgoing outcomes and releases. Copying only completed operations loses outstanding obligations.
 
-## Keep evidence useful
+Never enable a second writer merely because its database copy appears current. Choose one authoritative writer and a handoff procedure that also accounts for in-flight external calls. A database lease can fence local updates without preventing a stale process from sending a provider call. Chapter 38 examines that stronger transition.
 
-Preserve source and configuration revisions with benchmark and recovery records. When conditions change, the old result remains historical evidence rather than a current capacity claim.
+## Keep catalogue evolution explicit
 
-Operator knowledge should evolve alongside the code. A split worker needs separate health, tracing and recovery ownership. A smaller deployment footprint does not compensate for an incident path nobody can diagnose.
+The same discipline applies to adding repository access beside database allocation. Store repository terms with their own validation and provider semantics. Do not add a series of nullable database fields until every combination becomes representable.
 
-## Review the cost of keeping a decision
+A shared approval envelope may identify the resource-specific terms being reviewed. It must still bind the human decision to their exact revision. Changing a task template affects new plans or an explicitly reviewed amendment. A deployment cannot silently add repository administration to an already approved P12.
 
-Evolution does not require changing every earlier choice. Keeping one deployment can remain appropriate after the catalogue grows if the same team owns releases and the workload remains within its envelope.
+This is where vertical slices help the evolution. The new operation has a clear input, policy and result. Clean dependency rules keep provider mechanisms outside the policy. Neither requires a universal base request that erases the differences between resources.
 
-Record why the decision still holds. That prevents a later reviewer from mistaking continuity for neglect. The record should cite the tested load, failure recovery and team responsibilities that matter.
+### Exercise the decision
 
-A new requirement can also invalidate a narrow assumption. If the first implementation allowed direct catalogue reads in one process, an externally owned catalogue may introduce availability and versioning concerns. Revisit that boundary specifically rather than rebuilding every feature around a new platform.
+The new activity query is faster, but its projector is delayed. Support asks to approve requests from that screen without another read.
 
-## Try an ownership correction inside the current deployment
+Keep the faster history view. Before presenting an enabled action, obtain current authority and terms from Requests, then guard the command again when it executes. The projection's performance benefit does not justify transferring a decision to stale data.
 
-Timeline requests direct access to the Requests schema to show a new approval field. Granting it would turn an internal table into a contract. The next schema change would require knowing which columns Timeline reads and when it reads them.
-
-Give the activity view the smaller fact it needs. If historical records need the field too, run a backfill that reads through a permitted query or approved export. Test one old activity and a new approval created during the transition. The display should become complete without giving Timeline authority to change Requests.
-
-If the updated view still creates an unacceptable database load, you have a separate, measured reason to evaluate storage or execution isolation. Resolve the ownership problem first so that a later move has a stable boundary to preserve.
-
-## Turn a pressure into a bounded experiment
-
-An architectural change needs a baseline and an acceptance condition. Suppose review-page latency rises whenever a model is loaded. That observation suggests resource contention, but it does not yet show which deployment boundary is needed.
-
-First measure the relevant process memory, CPU and request latency under a fixed case mix. Then limit inference concurrency and repeat. If the disturbance remains, move the runner or worker while keeping business ownership unchanged. Only evaluate a separately owned Analysis service when the requirement needs that stronger boundary.
-
-A **fitness check** is a repeatable check that protects a desired architectural property as the system changes. For this reference, examples include no cross-module writes, one intended allocation after redelivery and denial of agent approval. Such checks complement the performance acceptance condition.
-
-## Work a read-model migration without freezing intake
-
-Timeline needs a new current-status projection. Creating an empty table and immediately routing readers to it would hide existing cases. A safe transition needs an initial population and a way to capture concurrent changes.
-
-1. **Choose the source and cutoff.** Identify the authoritative records and source version represented by the backfill.
-2. **Begin retaining subsequent changes.** Use the agreed publication or change mechanism before a gap can arise.
-3. **Populate the candidate view.** Preserve source identities and versions on derived records.
-4. **Apply overlapping changes safely.** Deduplicate by fact identity and use the projection's version policy.
-5. **Compare views.** Account for every expected case and investigate mismatches.
-6. **Move reads under control.** Keep the documented rollback path until the candidate meets its acceptance condition.
-7. **Retire the old path later.** Remove dependencies only after supported callers have moved.
-
-The exact snapshot and capture protocol depends on the store and contracts. This sequence specifies what the implementation must prove. An unqualified timestamp cutoff alone may miss a concurrent commit.
-
-## Keep one writer during an ownership change
-
-Moving a table into another database creates a transition risk. Two writable copies can diverge, and a naive dual write can fail between them. Identify which owner accepts changes at each stage.
-
-A transition can pause new writes briefly, drain in-flight work, copy a verified state and switch ownership. Another workload may need an online migration with explicit capture and reconciliation. Either design requires a measured cutover boundary and a recovery strategy.
-
-Do not let old and new Fulfilment workers create independent O7 records under different stores during overlap. Preserve the operation identity and the authority that decides which worker may execute it. A new network address does not resolve split ownership.
-
-## Record the cost of retaining the current design
-
-Choosing to keep the modular monolith is still a decision. It may preserve simpler deployment while requiring resource limits, stronger internal boundary checks or a scheduled schema-maintenance window. State those consequences.
-
-A revisit trigger should name observable evidence. A second independently responsible team, an unresolvable privilege boundary or measured saturation can justify reopening the design. An arbitrary number of classes or folders is a weaker trigger because it says little about the actual constraint.
-
-Record the reason for a change alongside the contract version and the test that confirms its behaviour. During an upgrade, that record helps the team decide whether an outstanding operation can continue under the new release.
-
-## Exercise and worked reasoning
-
-The model consumes enough memory to disturb review-page latency. Compare limiting inference concurrency, moving the runner to another host and extracting Analysis as a separately owned service.
-
-The first options may address resource pressure while preserving local business ownership. The last adds contracts, deployment and possibly data migration responsibilities. Measure the required improvement and record why the selected change earns those costs.
-
-Then apply a stricter provider privilege requirement. A host split may be justified even without traffic growth. The next chapter examines when independent services become the appropriate response.
+The next chapter considers a stronger pressure. A separate team will own provider execution and its release cycle. That changes the operating boundary as well as the code.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](36-scaling-event-consumers-and-ai-workloads.md) · [Next chapter](38-when-to-introduce-microservices.md)

@@ -43,7 +43,7 @@ The [Part II contents](CONTENTS.md) now link Chapters 5–10. Chapter 9 supplies
 
 ## Executable lessons in the remaining parts
 
-The tests/exemplars.py command also reads and runs the Python listings from Chapters 12, 20, 21, 22, 25, 26 and 35. They verify additive contract reading, output-shape checks with a deliberate semantic limitation, task accounting, disclosure digest integrity and illustrative backlog arithmetic. These focused lessons do not contact a model, wallet, provider or cloud service. Chapter 28's Compose listing has configuration validation evidence; its infrastructure and the durable ServiceMind hosts still need the integration runs identified in the roadmap.
+The tests/exemplars.py command also reads and runs the Python listings from Chapters 12, 20, 21, 22, 25, 26 and 35. They verify additive contract reading, output-shape checks with a deliberate semantic limitation, task accounting, disclosure digest integrity and illustrative backlog arithmetic. These Python lessons do not contact a model, wallet, provider or cloud service. Chapter 26 also contains the separate .NET protocol lesson described below. Chapter 28's dependency recipe has configuration and isolated boot/restart evidence. The durable ServiceMind hosts still need the integration runs identified in the roadmap.
 
 ## Connected AI chapter lessons
 
@@ -52,3 +52,13 @@ Chapter 19 now requests the complete candidate shape and supplies an authored sa
 Chapter 21 demonstrates that a permitted passage can still contain a hostile instruction. Chapter 22 exercises original task identities, owner-versioned outcomes, scoped recorded tool choices, denied operations and a finite run budget. The recorded selections stand in for a model. The lesson makes no live-agent or persistent-workflow claim.
 
 The runner also compiles Chapter 23's plain C# delegated-read policy and checks one permitted and eight denied cases. This verifies decisions over synthetic trusted facts. A real authentication and grant adapter still requires application-entry tests.
+
+## Digital-trust and operating chapter revision
+
+Chapters 24–40 now follow identity provenance, Daniel's minimal training assertion, proof verification, expiry, local environment, Azure mapping, compatible release, diagnosis, restore, measurement and architectural change. The closing procurement and shared-access cases introduce new decisions rather than retelling approval.
+
+The runner extracts Chapter 26's actual C# issuer/holder/verifier listing and uses the companion's public-only NuGet.Config in the temporary exercise directory. SdJwt.Net 1.0.10 verifies a key-bound presentation with the score absent. Wrong expected challenge, wrong proof audience and an altered disclosure are rejected. The explicit reflection property qualifies the printed JIT exercise only. The separate SQLite lesson checks account context, expiry, rollback, replay and review revision after a successful protocol boundary.
+
+The [Azure foundation](../infra/azure/README.md) includes the same Bicep printed in Chapter 30 and an inactive manual OIDC preview workflow. Bicep 0.43.8 compiled the messaging and scoped-role template locally. No Azure deployment, data-plane identity test or cloud recovery run is claimed.
+
+Chapters 33–36 distinguish an illustrative matched-work comparison, recorded eligibility startup samples and unexecuted workflow/scaling experiments. Chapters 37–40 specify projection migration, execution-owner transfer, procurement prerequisites and attributable cancellation. Those design walkthroughs require their stated integration acceptance tests before being treated as deployed behaviour.

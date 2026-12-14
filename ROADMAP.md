@@ -8,7 +8,7 @@ The complete manuscript is a draft. The next edition must connect its explanatio
 
 ## Product demonstration
 
-The [expanded use case](book/SERVICEMIND-USE-CASE.md) follows a deadline-bound team-onboarding request. The database R42 is its first implemented task. P12 later coordinates repository, tools, workspace and training outcomes. The [Sinew feature map](book/SINEW-FEATURE-COVERAGE.md) assigns core and optional advanced demonstrations and records unsupported features in the pinned release.
+The [expanded use case](book/SERVICEMIND-USE-CASE.md) follows a deadline-bound team-onboarding request. The database R42 is the first task developed in the narrative; its eligibility slice is implemented. P12 later coordinates repository, tools, workspace and training outcomes. The [Sinew feature map](book/SINEW-FEATURE-COVERAGE.md) assigns core and optional advanced demonstrations and records unsupported features in the pinned release.
 
 ## Revision and implementation milestones
 
@@ -23,11 +23,11 @@ The [expanded use case](book/SERVICEMIND-USE-CASE.md) follows a deadline-bound t
 | 6 | Model evaluation | Rules fixture and application-side validation lessons exist. No completed local-model comparison. | Frozen synthetic labels, pinned candidate and runner, saved responses, raw quality/resource observations and an explicit adoption decision. |
 | 7 | Working agent | Five-task accounting and scoped-tool designs exist. | Separate P12, reuse check for R42, proposal and clarification interaction, restricted status tool, denied approval and current revocation. |
 | 7a | Advanced feature demonstrations | Pinned capability map authored. ServiceMind integrations remain open. | Scheduled reminders and expiry, a bounded saga test, cancellable progress streaming, manifest changes and quarantine recovery. Cohort, ordering, batch and encryption extensions have separate qualification. |
-| 8 | .NET credential integration | Disclosure digest and SQLite acceptance lessons exist. Protocol integration is open. | Synthetic issuer/holder/verifier, minimum claims, changed disclosure rejection, holder/account association, replay denial and evidence expiry. |
-| 9 | Azure deployment | Host, identity and transport mapping is designed. Infrastructure source and a full deployment are open. | Explained Bicep and pipeline files, compatible rollout, scoped grants, messaging recovery, tracing and cleanup. |
+| 8 | .NET credential integration | Pinned .NET issuer/holder/verifier, disclosure digest and SQLite acceptance lessons pass separately. Authenticated account binding and durable integration remain open. | Synthetic issuer/holder/verifier, minimum claims, changed disclosure rejection, holder/account association, replay denial and evidence expiry. |
+| 9 | Azure deployment | Messaging, five identities and scoped-role Bicep compile. An inactive OIDC preview workflow is supplied. Hosts, database, network qualification and a full deployment remain open. | Explained Bicep and pipeline files, compatible rollout, scoped grants, messaging recovery, tracing and cleanup. |
 | 10 | Operational chapters | Diagnostic and restore histories are drafted. | One real release record carried through a sandbox incident and recovery. Preserve original outstanding effects after restore. |
 | 11 | Performance | Eligibility JIT/AOT parity and first-response samples recorded. Dispatch and complete workflow experiments are open. | Equivalent-work comparison, raw samples, correct success accounting and a provider-limited scaling experiment. |
-| 12 | Closing chapters | Evolution, extraction, procurement and capstone drafts exist. | Test original decision triggers, preserve pending and cleanup state during cutover, and solve a new access-cancellation case. |
+| 12 | Closing chapters | Chapters 37–40 revised around projection migration, O7 ownership transfer, budget-before-order and shared-access cancellation. | Test original decision triggers, preserve pending and cleanup state during cutover, and solve a new access-cancellation case. |
 | 13 | Publication | Offline HTML, tagged PDF and EPUB builds exist. Independent review and final publication decisions remain. | Reviewed manuscript, reproducible companion, checked layouts and navigation, final metadata and resolved findings. |
 
 Milestones state dependencies and evidence, with no invented delivery dates. Design the next feature and its expected outcomes before implementation. Revise the corresponding chapter against what actually runs.
@@ -76,3 +76,13 @@ The [diagram policy](publishing/DIAGRAMS.md) adds explicit context, logical arch
 The revised Chapters 18–23 passed the outline and local-link check. The runner compiled the C# grant lesson with one allow and eight denials, consumed Chapter 19's saved JSON through Chapter 20's file path, and ran the scoped retrieval and bounded recorded-tool lessons. Existing producer/consumer mutations, concurrency, other printed lessons and JIT/AOT HTTP parity also passed. The PowerShell runner example passed syntax parsing. No live-model quality or latency result is claimed.
 
 The updated HTML, tagged PDF and EPUB contain forty chapters and eighty-two figures. Representative Part IV diagrams and the C# listing were inspected. EPUBCheck reported no errors or warnings. The Archify companion has its own deterministic and browser receipt, separate from static reader-edition verification.
+
+## Chapters 24–40 journey revision
+
+On 14 December 2026, all seventeen chapters were rewritten against the unchanged proposal titles and order. Identity adapters lead into Daniel's selected evidence, the actual .NET protocol listing, one-time local acceptance and expiry. Environment, Azure, release, diagnosis and restore chapters carry retained operations through progressively stronger failure boundaries. Measurement separates matched dispatch work, qualified runtime composition, recorded startup and downstream-limited scaling.
+
+The final chapters develop a history projection, an independent Fulfilment-owner cutover with uncertain O7, a procurement prerequisite and a new cancellation case with pre-existing and shared grants. Every chapter has an explained sequence diagram and numbered walkthrough. New infrastructure source is a messaging foundation, not a complete application deployment.
+
+The manuscript runner passed JIT/AOT HTTP parity, all printed C# and Python lessons, the new SdJwt.Net protocol checks and the existing deliberate concurrency and transaction mutations. Bicep 0.43.8 compiled the supplied foundation. Authenticated credential enrolment, full local durable workflow, model evaluation, actual cloud deployment and cutover/recovery experiments remain the separate milestones above.
+
+The revised edition passed the chapter-order and local-link checks, printed-source comparisons, Compose configuration validation and manual-workflow YAML parsing. The offline HTML, tagged PDF and EPUB were rebuilt with forty chapters and eighty-two figures. EPUBCheck reported no errors or warnings. Representative credential, deployment, measurement and closing pages were inspected; three overly wide diagrams were changed to portrait layouts and proofed again.

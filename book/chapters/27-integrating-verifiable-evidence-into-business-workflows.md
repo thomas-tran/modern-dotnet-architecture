@@ -1,16 +1,55 @@
 # Chapter 27. Integrating verifiable evidence into business workflows
 
-**Evidence validity** describes whether an attestation meets its time and verification conditions. **Eligibility** applies business policy to the evidence and requested terms. **Approval** records an authorised decision. **Execution authority** determines whether the application may perform the external effect now.
+At 09:00 ServiceMind accepts Daniel's training evidence for R84. It remains valid until 10:00. Priya approves the three-day revision at 09:50. The allocation instruction waits while the provider is unavailable.
 
-These concepts can change at different times. Daniel's training can be valid when presented, current when Priya reviews, and expired when the worker finally runs. ServiceMind therefore preserves history while checking the prerequisites required at execution.
+At 10:01 the worker is ready to start O84. The credential was genuine and the approval really happened. The required evidence is no longer current. The application needs to preserve those historical facts while refusing an effect that its current policy does not allow.
 
-The reference exercise requires current evidence before initiating allocation and before exposing its result. Use the expiry walkthrough to decide which saved records and provider actions to inspect when the clock passes the validity boundary.
+**Evidence validity** concerns the assertion and its time or status conditions. **Eligibility** applies business policy to that evidence and the requested resource. **Approval** records the human decision. **Execution authority** determines whether the external effect may proceed now. This chapter places those decisions on a timeline.
 
-## Define the timeline precisely
+## Choose the time at which the rule must hold
 
-Store verification time, evidence expiry, the revision it supports and the decision that relied on it. Use a trusted, controllable clock in tests. Treat evidence as expired at the chosen boundary when current time reaches its expiry instant.
+A course assertion can be checked only at review, at initiation, before readiness or continuously after activation. Those choices provide different guarantees and operating costs.
 
-At 09:00 Daniel presents evidence for case R84, valid until 10:00. At 09:50 Priya approves revision 2. At 10:01 Fulfilment claims the job. The historical decision remains real. The execution prerequisite fails.
+For the reference design, require current accepted evidence before starting a provider call and again before making its result available. Keep earlier approval intact when a later prerequisite fails. Continuous entitlement after readiness is a separate policy.
+
+| Policy | What it establishes | Consequence of later expiry |
+| --- | --- | --- |
+| Check only at approval | Evidence was accepted when the human decided. | Later execution may proceed on a historical assertion. |
+| Check before initiation | Evidence is current at the adopted start boundary. | An in-flight allocation can still outlast validity. |
+| Check before readiness too | Requests does not knowingly expose a result whose required evidence is expired at acceptance. | A created but unusable resource may need release. |
+| Monitor after readiness | A continuing process investigates entitlement changes. | Needs its own detection, authority and recovery design. |
+
+The stricter pre-readiness rule is appropriate to demonstrate an access-bearing resource. It is an authored ServiceMind policy. Another domain may choose a different acceptance point and should explain why.
+
+A validity boundary is an instant. If expiry is 10:00, evidence is no longer current at 10:00. Displaying a local calendar date must not change that rule. **Clock skew** is disagreement between clocks. Any protocol tolerance and business expiry policy need explicit, separate meanings.
+
+## Preserve the receipt without treating it as permanent permission
+
+A minimal accepted receipt can retain the following facts.
+
+```json
+{
+  "evidenceId": "EV84",
+  "requestId": "R84",
+  "reviewRevision": 2,
+  "accountId": "Daniel",
+  "issuer": "https://training.example",
+  "course": "inventory-safe-development",
+  "verifiedAt": "2026-12-14T09:00:00Z",
+  "validUntil": "2026-12-14T10:00:00Z",
+  "policyVersion": "training-policy-1"
+}
+```
+
+These synthetic UTC instants make the worked history unambiguous. The receipt states what was accepted and for which purpose. It contains no score, private key or raw presentation.
+
+Requests owns the evidence relationship and the current case. Fulfilment owns the job, attempts and provider reference. The worker obtains a narrow current verdict from the owner. It does not update the receipt or substitute fresh evidence from another case.
+
+A result such as PermittedToStart should identify tenant, case, revision, operation and the validity of that verdict. An old cached allow cannot silently implement a current-check promise. If the owner or a required issuer-status source is unavailable, follow the stated pending or blocked policy.
+
+## Block before creating an external effect
+
+At 10:01 the evidence interval is over. No provider call should occur.
 
 ```mermaid
 sequenceDiagram
@@ -18,112 +57,76 @@ sequenceDiagram
     participant R as Requests
     participant P as Priya
     participant F as Fulfilment
-    D->>R: Evidence accepted at 09:00, expires 10:00
+    participant V as Provider
+    D->>R: Accept EV84 for R84 revision 2 at 09:00
     P->>R: Approve revision 2 at 09:50
-    R-->>F: Durable instruction O84
-    Note over R,F: Delivery or worker delay
-    F->>R: Check current prerequisites at 10:01
-    R-->>F: Evidence expired
-    F->>F: Record blocked operation without provider call
-    F-->>R: Report actionable block
+    R-->>F: Retain instruction for O84
+    Note over R,F: Work waits past 10:00 expiry
+    F->>R: Ask current start verdict at 10:01
+    R-->>F: Evidence expired for this operation
+    F->>F: Commit blocked result and outgoing outcome
+    Note over F,V: No allocation call is made
+    F-->>R: Report prerequisite block
 ```
 
-*Figure 27.1. Time can invalidate an execution prerequisite after an approval. Blocking the allocation preserves the earlier evidence and decision history.*
+*Figure 27.1. The worker reports a current prerequisite failure without erasing the earlier decision. The absence of an external call is part of the expected result.*
 
-## Keep ownership intact
+Implement the start boundary as a short, explicit operation.
 
-Requests owns the decision about current case eligibility. Fulfilment owns the job and provider attempts. A worker should obtain a narrow current verdict through the owner rather than modify the evidence row directly.
+1. **Locate original O84.** Check the tenant, case and approved revision. Preserve its operation identity on every attempt.
+2. **Obtain current prerequisite facts.** Resolve accepted evidence for that exact purpose and current case state.
+3. **Evaluate the adopted clock boundary.** Use a trusted application clock. A test controls it rather than waiting an hour.
+4. **Record a refusal to start.** If evidence is expired, retain a classified block and its outgoing result locally.
+5. **Leave provider attempts untouched.** There should be no new allocation attempt after this refusal.
+6. **Explain the next action.** Give Daniel the renewal path and show the operator that no resource was created.
 
-The verdict should identify the case, approved revision and operation it concerns. A cached allow result has a freshness policy. If Requests is unavailable, an old verdict must not silently stand in for a stronger current-validity requirement.
+Use `TimeProvider` or an equivalent injected clock in .NET so the expiry boundary is a controllable input. The database adapter must preserve its own current-state guard and inspect time after relevant waits. A check made before waiting on a grant or case lock can become stale while blocked.
 
-The rule can be made less strict in another domain, such as requiring evidence only at initiation. State that policy explicitly and test its boundary. ServiceMind's stricter example checks again before readiness because the resource is access-bearing.
+## Handle expiry after the provider starts
 
-## Handle expiry during the external call
+Return to 09:59 with the same evidence. This time the start verdict passes and the provider accepts O84. At 10:01 it returns Ref84.
 
-At 09:59 the worker verifies current evidence and calls the provider. At 10:01 Ref84 returns, after expiry. A second check cannot retroactively prevent the provider from allocating. It can prevent readiness and arrange targeted release.
+Now a real resource exists. The second check cannot make that creation disappear. It can prevent availability and create a targeted release obligation.
 
-Record Ref84 rather than hiding the fact that a resource exists. Mark the case or operation as needing evidence renewal and cleanup according to policy. Release only the resource associated with O84. Repeating the outcome should reuse the same cleanup identity.
+| Observation | Receipt and decision | Fulfilment record | Required continuation |
+| --- | --- | --- | --- |
+| Expired before start | EV84 and approval remain historical. | O84 blocked with no allocation attempt. | Renewal and new authority. |
+| Expired after provider acceptance | Same historical facts remain. | Ref84 retained against O84. | Withhold readiness and release the exact resource. |
+| Reply lost after acceptance | Evidence may now be expired. | O84 outcome uncertain. | Reconcile the original attempt before selecting cleanup. |
+| Old success arrives after replacement | Old EV84 still belongs to R84. | Old reference remains attributable to O84. | Resolve old cleanup without changing replacement O85. |
 
-This is another instance of the late-success pattern from Chapter 17. Evidence adds a reason a result is no longer wanted; it does not change the need to reconcile external effects.
+Follow the late-success transition from Chapter 17. Match O84 and Ref84, retain the outcome and stage one release under its stable identity. Save state and outgoing work together. A repeat must not create another independent release.
 
-## Choose the renewal policy
+Requests also guards its acceptance of readiness. Receiving ResourceProvisioned is evidence of an external result. It is not a command to set Ready regardless of current eligibility.
 
-For the first reference workflow, close the blocked case and start a linked replacement with fresh evidence and a new human review. Allocate a new operation identity. Preserve the earlier case, decision and release progress.
+The remaining window is real. An outside provider can act between a local check and its next message. Stronger atomic enforcement needs participation by that provider or another explicit protocol. A local lock cannot freeze an external issuer or resource system.
 
-This conservative policy avoids adding multiple approval rounds to one revision while the book is introducing evidence. It adds user effort. A production workflow may justify reviewed renewal on the same case, but it must define whether accepted terms, risk or cost can change and which earlier effects may be reused.
+## Renew through an explicit new decision
 
-A fresh credential alone must not reactivate an old instruction. The old O84 may already be cancelled, compensated or uncertain. Resumption is a business operation with its own state guards.
+The first ServiceMind workflow closes the blocked case and creates a linked replacement with fresh evidence and review. O85 identifies the new allocation intention. O84 and any release remain with the old history.
 
-## Test both expiry boundaries against the same evidence
+That policy costs another review. It keeps the initial model clear while avoiding an unexplained amendment that reactivates an uncertain or compensated operation. A later same-case renewal can be designed, but it must specify what changes, which outcomes can be reused and which decision authorises them.
 
-Run the same case with expiry set to 10:00. In the first run, claim the job at 10:01. The worker should record a known prerequisite failure with no provider call. In the second run, allow initiation at 09:59 and return provider success at 10:01. Some resource work has actually happened. Check for a retained provider reference and targeted release, while the case remains unavailable.
+P84, Daniel's wider onboarding plan, can show useful partial progress. Team tools and training assignment may already be complete while resource access is blocked. A receipt for R84 does not automatically authorise unrelated plan tasks. Each owner checks the required evidence scope and current policy.
 
-Because the provider recorded an effect in the second run, a test that checks only the same blocked status in both runs misses the cleanup obligation. The sequence in this chapter illustrates the first history. The later walkthrough follows the second through release.
+Do not rerun the entire plan with new identities because one task needs renewal. Link the replacement where the plan policy permits it and retain the original accepted task history. Explain the changed authority to the reviewer.
 
-## Keep records proportionate
+## Rehearse the boundary with a controlled clock
 
-The decision needs enough context to explain why evidence was accepted. That may include issuer identity, course semantics, verified account association, validity and policy version. It does not automatically require retaining the raw credential or every undisclosed claim.
+Use the same synthetic case and reset only the selected scenario.
 
-The same minimisation applies to events. A generic approval fact can refer to accepted evidence without broadcasting training details to Timeline and Notifications. A consumer needing current eligibility uses an authorised narrow boundary.
+1. **Set the clock before expiry.** Accept EV84 and record approval. Verify the receipt's case and revision.
+2. **Move to exactly 10:00 before start.** Require a block and zero provider calls.
+3. **Reset and start at 09:59.** Let the simulator record acceptance of O84.
+4. **Move to 10:01 before success acceptance.** Return Ref84 and require no readiness.
+5. **Inspect cleanup.** Require the retained original reference and one targeted release.
+6. **Create the linked replacement.** Provide fresh evidence and the required review for O85.
+7. **Replay the old outcome.** Confirm the replacement remains unchanged.
 
-Retention, status checking and continuous access monitoring after readiness are operating decisions. Document them separately from the initial presentation and allocation checks.
+These are integration walkthroughs for the clock, owner and simulator adapters. Chapter 26's programmes establish their narrower protocol and acceptance properties. The larger test must inspect provider state as well as the visible block.
 
-## Observe a blocked case from both owners
+If Daniel's course is revoked after readiness, this pre-readiness policy alone does not remove access. A continuing entitlement design needs a reliable change source or polling schedule, current revocation authority and a targeted action for each resource. Preserve the original approval while recording the later decision.
 
-Requests can display why current eligibility failed, while Fulfilment records whether the provider was never called, is uncertain or returned a resource needing release. Combine those facts in a protected operator view without merging their write authority.
-
-A renewal screen should show the required next action. If the reference policy requires a linked replacement, give the contractor a way to carry forward permitted terms while still creating fresh evidence and review. Do not force the user to infer the workflow from a generic error.
-
-An old blocked instruction can still arrive after replacement. The worker checks the original case and operation, finds that it remains blocked or cancelled, and avoids treating the fresh evidence on another case as permission for O84.
-
-## Consider the availability trade-off
-
-Current validity checks can depend on an issuer status service or local authoritative record. Requiring that dependency at initiation may block allocation during an outage. Caching can improve availability while weakening freshness.
-
-State which promise the example chooses and which residual window exists. A requirement for continuous entitlement after readiness needs a separate monitoring and revocation process. A single successful verification cannot establish that continuing property.
-
-This discussion keeps security and operational cost connected. The goal is an explainable policy with tested boundaries rather than a claim that a cryptographic token removes all future uncertainty.
-
-## Read evidence as a time-bounded input
-
-A credential can be genuine and no longer acceptable. An evidence receipt records what the verifier established at a particular time under a particular policy. Approval records what Priya decided about a revision. Neither guarantees that an execution prerequisite remains current indefinitely.
-
-For the reference rule, the valid interval ends when the current instant reaches expiry. A receipt expiring at 10:00 is no longer current at 10:00. Use an explicit instant representation and a controllable clock in the test. A local calendar display should not change the acceptance boundary.
-
-**Clock skew** is disagreement between clocks. If the verifier allows a tolerance under its protocol profile, document which checks it affects. Do not let an undocumented tolerance turn an expired training assertion into open-ended authority. The business validity rule and protocol timestamp policy both need a defined meaning.
-
-## Walk the expiry-during-allocation case
-
-1. **Accept current evidence.** At 09:00 the receipt supports revision 2 and remains valid until 10:00.
-2. **Record approval.** Priya's decision is accepted under the review policy and creates O84.
-3. **Check before initiation.** At 09:59 Fulfilment obtains the required current prerequisite verdict.
-4. **Start the external call.** The provider works independently of the local database.
-5. **Receive success after expiry.** At 10:01 Ref84 proves the provider created a resource. It does not establish permission to expose it now.
-6. **Reject readiness under the example rule.** Requests keeps the case blocked or closing and records the reason.
-7. **Arrange targeted release.** Preserve Ref84 and O84 so compensation affects the original allocation only.
-
-The outcome contains both a real resource creation and a correct refusal to make it available. Dropping the late success would leave the external effect unmanaged. Marking Ready merely because the provider succeeded would ignore the current prerequisite.
-
-## Make renewal an explicit new decision
-
-The first reference policy closes the blocked attempt and creates a linked replacement when new evidence and terms are ready. This avoids silently attaching a later credential to an already authorised operation whose review context has changed.
-
-A different product can introduce an amendment workflow. It must define which changes need renewed approval, which completed tasks can be retained and how evidence attaches to the amended revision. A fresh credential cannot automatically authorise every old operation with the same employee name.
-
-The linked replacement keeps the original decision explainable. O84 and any cleanup remain associated with the old case. O85 represents new intended work. The release of Ref84 must never use a generic resource name that could identify O85's replacement.
-
-## State the residual race honestly
-
-A prerequisite check occurs at a boundary. The provider call occurs later and outside the local transaction. Evidence can change between those moments. Rechecking before readiness narrows the accepted exposure under this example, while targeted compensation handles an unusable late allocation.
-
-If the business requires stronger atomic enforcement at the provider, the provider must participate in an appropriate authorisation protocol or enforce its own current entitlement. A local database lock cannot freeze an external issuer's status service or a provider's world.
-
-The reference architecture therefore makes a scoped promise. It checks current evidence before initiation and before readiness, retains uncertain outcomes, and compensates known effects that cannot be accepted. It does not claim continuous entitlement after readiness. That extension needs its own monitored revocation workflow and acceptance evidence.
-
-## Exercise and worked reasoning
-
-A course is revoked while a resource is already ready. Does this chapter's pre-readiness check remove access immediately? It does not establish such a continuing policy. If continuous entitlement is required, design a new event or polling path, revocation authority and release workflow.
-
-Write that extension using the existing operation identity and preserve the original approval. The exercise demonstrates why a verified claim, a business decision and continuing access are distinct responsibilities.
+The workflow now has a reasoned answer for evidence that expires while work waits. To repeat those histories on another machine, the team needs a controlled environment with persistent dependencies and discoverable configuration. Chapter 28 builds that local foundation.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](26-verifying-contractor-credentials.md) · [Next chapter](28-building-a-reproducible-local-development-environment.md)

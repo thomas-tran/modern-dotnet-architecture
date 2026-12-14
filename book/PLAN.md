@@ -91,3 +91,9 @@ Check figures for semantic accuracy as well as rendering. A release diagram must
 Run printed code and commands with recorded versions. Check expected negative outcomes and retained records. Rebuild HTML, tagged PDF and EPUB, verify navigation and inspect representative code and diagrams. [Publication build guide](../publishing/README.md)
 
 An independent technical reader should execute the core journey and explain why each record exists. An editorial reader should challenge a choice and follow the worked response. Complete the resulting fixes before making a publication-ready claim. Rights, final edition metadata and release timing remain publication decisions.
+
+## Revision evidence and remaining construction
+
+Chapters 24–40 now carry the results of the earlier journey into trust, operations, performance and evolution. The digital-trust batch adds a pinned SdJwt.Net issuer/holder/verifier exercise. The deployment batch adds explained Bicep source for messaging and identities and an inactive manual preview workflow. The closing chapters solve projection migration, execution-owner cutover, procurement and shared-access cancellation as distinct cases.
+
+The executed protocol lesson and compiled infrastructure narrow two gaps from the developmental review. They do not complete authenticated account association, durable evidence acceptance or full Azure provisioning. Continue the application milestones in the roadmap, then revise the design walkthroughs against their integration evidence. Preserve the proposal's chapter names and teaching responsibilities.

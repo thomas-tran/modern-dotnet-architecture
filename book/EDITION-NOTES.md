@@ -9,8 +9,8 @@ Start with the [eligibility lab](../guide/01-onboarding-eligibility.md) to run S
 | .NET and Sinew | Advisory eligibility over HTTP, including synthetic caller denials | .NET 10, Sinew 1.0.0-rc.2 and the documented Windows x64 publishing toolchain |
 | Decisions and delivery | Pure C# policy and Python standard-library models of transaction and duplicate handling | SQLite in the persistence lessons |
 | AI and onboarding | Candidate validation, permitted retrieval and task accounting | Synthetic fixtures and a separate optional local runner setup |
-| Digital trust | Disclosure digest illustration and challenge acceptance walkthrough | RFC 9901 design profile with key binding required by ServiceMind |
-| Cloud and performance | Local infrastructure recipe, response parity and the measured eligibility startup exercise | Azure reference topology and qualification plan |
+| Digital trust | .NET issuer, holder and verifier, disclosure digest and local challenge acceptance | SdJwt.Net 1.0.10 in the printed JIT lesson; RFC 9901 profile with key binding required by ServiceMind |
+| Cloud and performance | Local dependency recipe, Bicep messaging foundation, response parity and recorded eligibility startup | Locally compiled Azure foundation; complete cloud workflow remains a design walkthrough |
 
 Use the [companion source](https://github.com/thomas-tran/modern-dotnet-architecture) for the sample application, test scripts and recorded measurements.
 
@@ -19,6 +19,12 @@ Use the [companion source](https://github.com/thomas-tran/modern-dotnet-architec
 The [Chapter 14 producer](chapters/14-reliable-messaging-with-the-transactional-outbox.md) and [Chapter 15 consumer](chapters/15-idempotency-inboxes-and-duplicate-delivery.md) share a disposable SQLite file. Save the two scripts in the same exercise directory and run them in order with the same new filename. Keep the producer helper beside the consumer because it imports the transaction function. The second lesson processes the exact messages saved by the first.
 
 To repeat, choose another fresh filename. The scripts preserve their result for inspection and refuse to silently reset it. The model tests local relationships between records. The wider PostgreSQL, RabbitMQ and provider histories are design walkthroughs until exercised in their application integrations.
+
+## Verify selected evidence and messaging configuration
+
+[Chapter 26](chapters/26-verifying-contractor-credentials.md) provides a .NET 10 exercise with synthetic issuer and holder keys. Copy the companion's NuGet.Config into the exercise directory, save the C# listing as CredentialLesson.cs and run it using the printed command. The valid presentation withholds the score. Wrong challenge, wrong audience and changed disclosure are rejected. The separate Python lesson models one-time local acceptance after verification.
+
+The [Azure messaging files](../infra/azure/README.md) match Chapter 30's Bicep and manual preview example. Compilation checks the template. A complete deployment still needs the application hosts, data adapters and actual allowed and denied identity tests. Use the chapter's boundaries when interpreting the example.
 
 ## Architecture decision index
 

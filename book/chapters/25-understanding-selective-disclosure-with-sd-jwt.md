@@ -1,48 +1,65 @@
 # Chapter 25. Understanding selective disclosure with SD-JWT
 
-Daniel, an external contractor, needs to show ServiceMind that he completed the required course. His training provider has given him a digital credential with the course record and his examination score. The approver needs to know whether he completed the course. Daniel would prefer to keep the score private.
+Daniel's training provider knows his course, completion result and examination score. ServiceMind needs to know that he passed the required course and that the assertion is current. Asking for the whole training record would collect information unrelated to that decision.
 
-A **JSON Web Token**, or JWT, carries claims in a compact representation. In a signed JWT, the issuer signs a header and payload so a verifier can detect changes and verify the signing key under its trust policy. The payload is encoded; ordinary decoding can reveal it.
+A **JSON Web Token**, or **JWT**, carries claims in a compact representation. An issuer-signed token protects the integrity of its signed material. Its usual encoded payload is readable by a party who receives it. Encoding is not secrecy.
 
-**Selective Disclosure JWT**, or SD-JWT, allows an issuer to make selected claims disclosable through separate pieces called **disclosures**. The holder chooses which disclosures to present. The verifier checks their **digests**, computed fingerprints of the encoded disclosures, against the issuer-signed material. The mechanism is specified in RFC 9901. [SD-JWT standard](https://www.rfc-editor.org/rfc/rfc9901.html)
+**Selective Disclosure JWT**, or **SD-JWT**, separates selected claim values into **disclosures**. The issuer signs material containing their **digests**, and the holder chooses which disclosures to present. The verifier checks the relationship under the protocol and its trust policy. This mechanism is specified in RFC 9901. [SD-JWT standard](https://www.rfc-editor.org/rfc/rfc9901.html)
 
-Daniel presents proof of training while keeping his examination score private. The Python lesson isolates one part of verification by checking whether a disclosed value matches its recorded digest. Chapter 26 explains how that check fits into credential verification.
+We will use that relationship to withhold Daniel's score, then carry the selected presentation into the .NET verification lesson in Chapter 26.
 
-## Build the mechanism from encoding, hashing and signing
+## Decide which assertion the application needs
 
-**Encoding** changes a representation so it can be carried in a particular format. Base64url encoding is reversible and supplies no secrecy. **Hashing** computes a fixed-size digest from input. A digest can detect a changed input when compared with a trusted expected digest. It does not establish who supplied that expectation.
+Begin with the decision, not the token. Requests needs current completion of the accepted Inventory development course for Daniel's R84. It does not need the marks from which the training provider reached that conclusion.
 
-A **digital signature** binds signed bytes to a signing key under the chosen algorithm. The verifier also needs a policy that trusts the relevant key for the stated issuer and purpose. A mathematically valid signature from an unknown issuer does not establish accepted training.
+Define the credential agreement.
 
-SD-JWT combines these mechanisms. The issuer signs material containing digests for selectively disclosable values. The holder sends selected encoded disclosures. The verifier computes their digests and checks the relationship to the signed material it has verified. The issuer's signature makes the expected digests meaningful.
+| Claim | Meaning agreed with the issuer | Needed by ServiceMind |
+| --- | --- | --- |
+| course | Identifier for the accepted training programme | Yes |
+| trainingPassed | The issuer attests that the course was completed successfully | Yes |
+| validity | Interval during which the assertion may satisfy the adopted policy | Yes |
+| score | The examination mark retained by the issuer | No |
+| issuer and holder-key material | Protocol evidence for source and presentation checks | Required according to the verification profile |
 
-The salt in a disclosure makes guessing a hidden small value harder. A score has few possible values compared with arbitrary text. Hashing a score alone could allow an observer to compute every likely digest. Use the protocol's salt requirements and a maintained implementation rather than building an ad hoc credential format from this lesson.
+A hidden score cannot be used by ServiceMind to calculate a threshold. The issuer must attest to the completion fact ServiceMind accepts. If the application actually needs an independently evaluated threshold, the parties need a different agreed assertion or proof mechanism.
 
-## Understand the three participants
+The simpler directory and partner-API options in Chapter 24 remain valid. Selective disclosure earns its place here because the holder has portable evidence and can reduce the values shared with this verifier.
 
-The **issuer** attests to training facts and signs the credential. The **holder** stores the credential and selects a presentation. The **verifier** receives the presentation and decides whether the asserted facts satisfy its policy.
+## Separate encoding, hashing and signing
 
-The issuer chooses at issuance which values are selectively disclosable and which remain visible in signed material. A holder cannot hide a score that the issuer placed in an always-visible field by merely omitting it from the UI.
+**Encoding** changes representation. Base64url turns bytes into characters suitable for compact token components and can be reversed.
 
-ServiceMind needs course identity, completion and validity. It can omit score and employee number if the credential was constructed accordingly. Always-visible metadata and key-related fields can still permit correlation. Selective disclosure reduces shared values without guaranteeing unlinkability.
+**Hashing** computes a digest from input. Comparing it with a trusted expected digest can detect a changed input. It cannot establish the authority of an attacker-supplied expectation.
+
+A **digital signature** relates signed bytes to a signing key under a chosen algorithm. The verifier must still accept that key for the issuer and purpose. Mathematical validity from an unknown training company is insufficient.
+
+SD-JWT uses those mechanisms together. A selected disclosure is encoded. Its digest is associated with the issuer-signed material. The verifier validates the issuer relationship and checks the received disclosures before using reconstructed claims.
+
+A random **salt** contributes unpredictability to a disclosure. A mark has few possible values, so hashing that mark alone could permit guessing. The real issuer must follow the protocol's construction requirements. The fixed salt in the next calculation exists only to make the illustration repeatable.
+
+## Follow the information between three participants
+
+The **issuer** signs training assertions. The **holder** receives the issuance and controls what it presents. The **verifier** evaluates the received presentation for its own relying decision.
 
 ```mermaid
-flowchart LR
-    I[Training issuer] -->|Signed credential and disclosures| H[Daniel as holder]
-    H -->|Selected training disclosures and required proof| V[ServiceMind verifier]
-    V --> E[Minimal evidence outcome]
-    E --> P[Requests eligibility policy]
+flowchart TB
+    Issuer[Training provider as issuer] -->|Full issuance and disclosures| Holder[Daniel as holder]
+    Holder -->|Selected completion and required proof| Verifier[ServiceMind verifier]
+    Verifier -->|Minimal verified outcome| Policy[Requests evidence policy]
 ```
 
-*Figure 25.1. The holder selects before transmission. The verifier receives only the selected claim values plus the protocol material needed for its checks.*
+*Figure 25.1. Selection happens before transmission. Requests receives a verification outcome suited to its decision, rather than a copy of every training value.*
 
-## Follow one selectively disclosable claim
+The issuer decides which claims can be selectively disclosed. Daniel cannot hide a score placed in an always-visible field simply by removing it from a wallet screen.
 
-For an object property, a disclosure contains a random salt, claim name and value encoded in the required form. A digest of the encoded disclosure appears in the issuer-signed payload. The verifier computes the digest from the received disclosure and matches it.
+The .NET lesson will issue course and validity metadata with selectively disclosable completion and score. The holder chooses completion only. That is a particular credential design for the example, not a universal training schema.
 
-Random salt helps prevent guessing a hidden low-entropy value from its digest. Use the library's standard-compliant construction. A tutorial's fixed synthetic salt is suitable only for showing the calculation.
+Selective disclosure also does not make the presentation anonymous. Issuer information, a holder key and repeatedly visible material may permit correlation. Record any identity association the application actually collects.
 
-Here is an executable illustration using Python 3's standard library.
+## Calculate one disclosure relationship
+
+Use Python 3 and save this listing as `disclosure_lesson.py`. It illustrates a digest relationship for one object claim. It creates no issuer signature or holder proof.
 
 ```python
 import base64
@@ -68,95 +85,65 @@ assert b64url(hashlib.sha256(changed.encode("ascii")).digest()) != digest
 print("Original disclosure matches; changed claim produces a different digest.")
 ```
 
-No JWT signature is created or verified here. A digest supplied by an attacker alongside a changed disclosure would prove nothing. The security relationship comes from matching the digest inside material verified under an accepted issuer signature.
+Run `python disclosure_lesson.py`. The first assertion succeeds because the exact encoded disclosure matches the expected digest. The changed Boolean produces a different encoded value and digest.
 
-## Inspect what remains visible
+Read the calculation carefully.
 
-Use a synthetic credential with known score and employee-number values. Decode the issuer payload and selected disclosures before asserting that values are absent. Searching raw compact text for the clear score can miss encoded content.
+1. **Represent the object disclosure.** The fixture contains salt, claim name and value in a JSON array.
+2. **Encode those bytes.** Compact separators make the example representation explicit.
+3. **Hash the encoded disclosure.** The example does not hash the decoded claim value alone.
+4. **Compare the received value.** Recomputing the digest establishes the same encoded input.
+5. **Change the claim.** Replacing true with false breaks that relationship.
 
-| Information | Issuer knows | ServiceMind should receive |
+Now let an attacker supply both the changed disclosure and its new expected digest. The calculation would match. What prevents that attack in the real presentation is the integrity of the issuer-signed material that contains the accepted digest. This is why the lesson cannot stand in for credential verification.
+
+## Inspect the actual presentation
+
+Use a distinctive synthetic score in the real issuance. Inspect both the signed payload and selected disclosures. Searching compact text for “93” is inadequate because encoded values may contain no readable occurrence.
+
+The expected comparison is concrete.
+
+| Inspection | Full issuance held by Daniel | Presentation received by ServiceMind |
 | --- | --- | --- |
-| Course and completion | Yes | Required selected assertions |
-| Validity interval | Yes | Required for policy |
-| Examination score | Yes | Omitted when selectively issued and not selected |
-| Employee number | Yes | Omitted unless required for an agreed association |
-| Issuer and proof metadata | Yes | Present as required by the verification profile |
+| Required course | Available | Available |
+| trainingPassed | Available through its disclosure | Selected and reconstructed after verification |
+| score | Available through its disclosure | Not selected and absent from reconstructed claims |
+| Validity and protocol material | Available | Present as required for the checks |
 
-The subject association deserves privacy review too. If account matching requires disclosing a stable identifier, record that collection explicitly. Do not claim that no identifying information was shared merely because the examination score stayed hidden.
+Keep the issuance out of the verifier's request unless the protocol requires it. If the application receives every disclosure and merely hides the score in its UI, it has already collected the score.
 
-## Walk a complete presentation design
+Inspect later copies too. A correctly minimal presentation can still be copied into routine logs, traces, prompts or an approval event. The application should retain a minimal evidence result and enough protected metadata to explain its decision.
+
+## Prepare the verifier's separate questions
+
+A **presentation** is the holder's selected material for a particular verifier interaction. **Holder binding** associates that presentation with control of the designated holder key. Core SD-JWT makes key binding an option for the relying design. ServiceMind requires it for this exercise.
+
+A fresh **challenge**, also called a nonce, ties the interaction to a server expectation. An **audience** identifies the intended recipient. These controls complement issuer and disclosure checks. None independently maps a key holder to Daniel's signed-in account.
 
 ```mermaid
 sequenceDiagram
-    participant I as Issuer
-    participant H as Holder
+    participant I as Training issuer
+    participant H as Daniel's holder
     participant V as ServiceMind
-    I->>H: Credential and selectively disclosable values
-    V->>H: Required claims and fresh challenge
-    H->>H: Choose necessary disclosures
-    H->>V: Present selected claims and required key proof
-    V->>V: Verify issuer, digests and presentation binding
-    V->>V: Apply account and training policy
+    I->>H: Issue course assertions and disclosure material
+    V->>H: Request completion for a fresh session
+    H->>H: Select completion, withhold score
+    H->>V: Present selected material and required holder proof
+    V->>V: Verify source, integrity and presentation context
+    V->>V: Associate holder with account and case
+    V-->>H: Accepted evidence or classified rejection
 ```
 
-*Figure 25.2. Disclosure selection is only one part of verification. The challenge and binding checks are developed in Chapter 26.*
+*Figure 25.2. A selected claim is the start of the verification path. The verifier must also establish presentation context and the application relationship.*
 
-1. **Specify the relying decision.** ServiceMind needs current approved training for the contractor request.
-2. **Choose accepted issuers and course meanings.** Cryptographic validity alone does not establish programme eligibility.
-3. **Issue synthetic claims appropriately.** Make unnecessary private values selectively disclosable.
-4. **Select required disclosures.** Include only the facts the verifier asks for and the required proof material.
-5. **Verify before use.** Check signature, disclosure integrity and binding, then account association and policy.
-6. **Retain a minimal outcome.** Store verification time, accepted facts and expiry/provenance needed for review.
-7. **Inspect all outputs.** Confirm raw credentials do not leak into events, prompts or ordinary telemetry.
+The library boundary belongs here. Use the core SdJwt.Net package for issuance, presentation and protocol verification. Credential formats, exchange protocols and preview agent-delegation packages have different scopes. They are not prerequisites merely because they share a repository. [Core library documentation](https://github.com/openwallet-foundation-labs/sd-jwt-dotnet/blob/main/src/SdJwt.Net/README.md)
 
-## Use the core library for the right scope
+### Exercise the disclosure decision
 
-The project's maturity guide distinguishes stable core SD-JWT from specification-tracking and preview components. Use a pinned release and the exact APIs documented for it. AgentTrust experiments should retain their separate qualification. [Library maturity](https://github.com/openwallet-foundation-labs/sd-jwt-dotnet/blob/main/MATURITY.md)
+An issuer offers only a signed score and course name. Daniel hides the score. Can ServiceMind conclude that he passed? It has no visible completion assertion and cannot derive one from the withheld value. Agree a completion claim with the issuer before presenting the design as useful.
 
-The reference design does not need a complete wallet ecosystem merely to teach a local issuer/holder/verifier exercise. A production wallet or interoperability profile adds requirements that the core digest demonstration does not cover.
+Then imagine the score is always visible in the signed payload. Omitting its disclosure cannot remove a field that was never selectively issued. Inspect the bytes and adjust issuance, rather than relying on a screen label.
 
-## Inspect what the verifier actually receives
-
-To check disclosure, decode the issuer-signed material and the disclosures that Daniel actually sends. Search the decoded values for a distinctive synthetic score. Check nested claim values as well as top-level names. The absence of the field on a wallet screen gives no evidence about the bytes the wallet transmitted.
-
-Then inspect where the received presentation could be copied. The verifier can keep a minimal result indicating an accepted course and evidence expiry. Review application logs, troubleshooting captures and events for accidental copies of the original claims. The goal is to limit what reaches ServiceMind and what its operators must later protect.
-
-## Plan issuer and holder responsibilities
-
-The issuer needs correct claim meaning, appropriate selectively disclosable structure and secure key management. The holder needs to select the required disclosures and protect any private binding key. The verifier needs trust configuration and complete validation.
-
-No single role can repair every mistake later. If the issuer exposes a sensitive value in signed visible material, the holder cannot make it private by omitting a separate disclosure. If the verifier accepts arbitrary issuer keys, valid digest matching does not establish accepted evidence.
-
-This division is worth drawing before introducing library APIs. It helps a developer identify whether a failure belongs to issuance, presentation construction, protocol verification or application policy.
-
-## Distinguish disclosure from encryption
-
-Selective disclosure lets the holder omit selected values from a presentation. **Encryption** limits who can read protected content by requiring a decryption key. A signed SD-JWT presentation is not automatically encrypted. Use the appropriate protected transport and storage controls for whatever information is actually disclosed.
-
-The issuer also determines what can be omitted. If the examination score is in an always-visible signed field, ServiceMind receives it with the credential even if the holder hides the score in a wallet screen. Inspect the transmitted representation and decoded content.
-
-Omitting a value does not prove every privacy property. A stable subject identifier or repeated issuer-signed object can support correlation between presentations. The reference claim is narrower and testable. ServiceMind avoids receiving the unnecessary score when the credential structure and selected presentation support that omission.
-
-## Walk the three trust questions
-
-| Question | Evidence involved | Remaining application decision |
-| --- | --- | --- |
-| Did an accepted issuer sign these assertions? | Signature and configured issuer trust | Is this issuer accepted for this course? |
-| Do selected disclosures match the signed digests? | Disclosure encoding and digest checks | Are the required claims present and meaningful? |
-| Is this presentation bound as required here? | Holder proof, challenge, audience and presentation hash | Does this holder correspond to the authenticated contractor and case? |
-
-Key binding is optional in the base protocol and required by this example's verifier policy. A holder proof must cover the intended presentation according to the protocol. Merely adding a second signed token does not establish that relationship. [RFC 9901 verification requirements](https://www.rfc-editor.org/rfc/rfc9901.html#section-7)
-
-## Decide where the .NET library belongs
-
-Place the selected SD-JWT implementation behind the verifier boundary. Its output should be verified claims and protocol evidence, or a classified failure. Requests then applies account association, accepted course, timing and revision policy. Avoid letting a parser result flow directly into approval.
-
-The digest lesson helps a reader understand one internal relationship. It deliberately omits issuer signing, holder proof, challenge storage and account association. A production verifier must use the complete selected protocol profile and its qualified library configuration. Chapter 26 specifies those acceptance boundaries.
-
-## Exercise and worked reasoning
-
-Issue the synthetic score as always visible, then omit its disclosure in the presentation. The decoded payload still reveals it. Repeat with the score correctly issued as selectively disclosable. This time absence can be checked at the verifier's actual input.
-
-Finally, present trainingPassed without the score. ServiceMind can rely on the issuer's completion assertion if it accepts its meaning. It cannot independently derive that assertion from a hidden score. Choose which fact the issuer must attest to before claiming the verifier can make the desired decision.
+The next chapter uses a pinned .NET package to issue the agreed synthetic credential, select completion, verify the presentation and reject three invalid variants. Only then will we save the evidence for R84.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](24-designing-identity-and-authorisation-boundaries.md) · [Next chapter](26-verifying-contractor-credentials.md)

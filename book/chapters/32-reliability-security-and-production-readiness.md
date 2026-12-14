@@ -1,142 +1,127 @@
 # Chapter 32. Reliability, security and production readiness
 
-**Production readiness** is a workload-specific judgement that the design, implementation and operating arrangements can support agreed requirements. **Reliability** concerns intended behaviour under relevant conditions. **Recovery objectives** describe acceptable loss and interruption. **Security boundaries** restrict which actors and components may access information or perform effects.
+Oliver resolves the uncertain O7 by finding Ref7 at the simulator. The team then restores an earlier database snapshot as a recovery exercise. In that snapshot O7 is still pending. The provider retains Ref7.
 
-A successful sandbox establishes only the behaviours exercised there. ServiceMind's reference design must explain what else an adopting team needs to decide and verify. This chapter organises those questions around the approval-to-ready journey.
+Every process can start successfully while the restored application is about to repeat an effect. Restoring files and reopening traffic is therefore only part of recovery. The team must decide which service it can safely resume and what evidence it needs for the uncertain interval.
 
-## Define the recovery objectives precisely
+**Production readiness** is a judgement about a workload's agreed behaviour and operating arrangements. **Reliability** concerns whether intended outcomes hold under relevant conditions. A **failure domain** contains components that can fail together. These concepts become useful when tied to the actual approval-to-resource journey.
 
-A **recovery point objective**, or RPO, states the acceptable data-loss interval for a defined failure. A **recovery time objective**, or RTO, states the acceptable time to restore a defined service. Both require an operation and failure scope.
+## Define the outcome before choosing the target
 
-A database backup policy can support restoring records to a past point. It does not restore an external provider to that point. If the restored database lacks O7's recorded success while the provider still holds Ref7, the application must reconcile that divergence. Replaying every pending operation as new work can create duplicate resources.
+A **service-level indicator**, or **SLI**, measures an outcome. A **service-level objective**, or **SLO**, sets a target for that measurement and its scope. A **recovery point objective**, or **RPO**, states the acceptable data-loss interval. A **recovery time objective**, or **RTO**, states the acceptable restoration interval for a defined service. [Reliability targets](https://learn.microsoft.com/en-us/azure/well-architected/reliability/metrics)
 
-Define the service restored too. The ability to read cases may return before new allocations can be safely initiated. Separate those stages in the recovery plan. An objective saying the system is back online can conceal unresolved obligations.
+Use an illustrative objective: 95% of approved simulator cases reach Ready within five minutes of approval commit under a stated arrival rate. This is an exercise target, not a measured ServiceMind promise.
 
-## Distinguish an SLI, an SLO and a business result
+Suppose 100 approved cases include 94 Ready within the interval, four blocked by evidence and two unresolved. Under that readiness definition, the result is 94%, which misses the objective. Dropping the six other cases from the denominator would conceal the experience.
 
-A **service-level indicator**, or SLI, is a measured quantity describing a service outcome. A **service-level objective**, or SLO, is the target agreed for that quantity and scope. A business rejection can be correct application behaviour while still affecting the employee's journey.
+An objective about reaching an actionable state could count a correctly explained block differently. Choose that definition before measurement. It answers a different question. Human review wait also belongs to a different interval from approval-to-ready processing.
 
-For the illustrative five-minute readiness objective, define the cohort and start time as approval commit. Keep outcomes that are blocked, refused or unresolved visible in the denominator and outcome report. If the objective instead concerns reaching an actionable state, say so before measuring.
+For P12, define plan readiness independently of a database task's readiness. Required repository and workspace outcomes must also satisfy the accepted plan. An optional welcome notification need not determine completion if the plan policy makes it an observer.
 
-Human approval delay belongs to another interval. Excluding it from approval-to-ready timing is reasonable when the boundary is explicit. Calling that interval total onboarding time would misrepresent the journey.
-
-## Start with service outcomes
-
-An objective needs a measured operation, interval, workload and success definition. For an illustrative objective, suppose the team wants 95% of approved simulator cases to reach Ready within five minutes at a stated arrival rate. This number is a teaching example, not a measured ServiceMind promise.
-
-Define whether blocked evidence, provider refusal and human intervention count as separate outcomes. Report them explicitly. A metric that drops failed cases from its denominator can make the service look healthier precisely when users need help.
-
-Keep machine completion separate from time awaiting Priya's review. Both affect onboarding experience, but only one is measured by the allocation throughput experiment.
-
-## Review failure domains
-
-A **failure domain** groups components that can be lost together. A web and worker sharing one host can stop together. A database outage affects every operation relying on that database. Distinct modules in one process do not create infrastructure isolation.
+## Follow a dependency loss to the promises it affects
 
 ```mermaid
 flowchart TB
-    Web[Web host] --> DB[(Database failure domain)]
-    Relay[Relay] --> DB
-    Worker[Worker] --> DB
-    Relay --> Broker[Broker failure domain]
+    Web[Requests host] --> DB[Shared database failure domain]
+    Relay[Relay role] --> DB
+    Worker[Fulfilment role] --> DB
+    Relay --> Broker[Messaging failure domain]
     Broker --> Worker
-    Worker --> Provider[External provider domain]
-    Web --> Identity[Identity dependency]
+    Worker --> Provider[Independent provider state]
+    Web --> Authority[Identity and current authority source]
 ```
 
-*Figure 32.1. Logical owners can share operational dependencies. Follow each loss to identify which promises remain available and which work becomes pending.*
+*Figure 32.1. Separate logical owners can share operational dependencies. Provider state can survive an application-database loss.*
 
-A high-availability service configuration may reduce interruption risk, but the application still needs correct retry, uncertainty and reconciliation behaviour. Infrastructure redundancy cannot prevent a handler from allocating twice.
+A database outage can prevent new approvals from committing. A broker outage can leave approval available when its instructions are retained locally. A missing authority source can prevent a delegated read or resource start under the chosen freshness policy.
 
-## Agree what happens immediately after a restore
+Do not combine those conditions into one blanket “system down” label. Define the available service at each stage and tell the operator which promises are suspended. Redundancy can reduce infrastructure interruption while leaving application defects such as duplicate creation untouched.
 
-A backup can restore Requests to an earlier version while the provider still holds an allocation created afterwards. The restored store might also have lost a recent inbox record. Replaying pending work at that point can repeat effects that did happen.
+Keep independent state independent in the drill. Resetting the simulator with the restored database would hide the surviving external resource and produce a misleading recovery result.
 
-Before reopening allocation, identify the interval between the restored point and the interruption. For operations that could have reached the provider in that interval, compare local records with provider results under their stable operation identities. Recover a confirmed resource and apply the current case policy before making it available. Keep unresolved cases visible for operators.
+## Restore the record, then reconcile the outside world
 
-An uptime result tells you when clients can reach the application. A restore exercise should also tell you when the service can safely resume external work and what happens to each operation whose state was uncertain.
+Use a backup that contains D4 and the original O7 before its provider result was saved. Record the restore point and the incident interval. The provider inventory remains current.
 
-## Review least privilege and exposure
+The expected history is explicit.
 
-List the operations each runtime identity needs and one it must be unable to perform. Verify those assertions under the actual identity. Include migration and operator roles separately from normal runtime.
+| Restored record | Independent observation | Safe interpretation |
+| --- | --- | --- |
+| O7 pending | Provider lookup confirms Ref7 | The resource exists even though the restored local result is missing. |
+| O7 pending | Provider cannot establish the outcome | The operation remains uncertain. |
+| R42 cancelled | Provider confirms Ref7 | Readiness remains withdrawn and targeted cleanup is owed. |
+| Old challenge unused | It may have been consumed after the backup | The restored flag alone cannot prove it is unused in the full history. |
 
-Review network reachability, secret distribution, trusted issuer configuration and administrative paths according to the deployment. A private endpoint does not replace resource authorisation. A valid workload token does not establish ownership of every case.
+The last row connects recovery with Chapter 26. Under this recovery procedure, invalidate restored outstanding challenges and issue fresh ones before reopening evidence intake. That avoids accepting a presentation based solely on a rolled-back one-time flag.
 
-Agent tools and credential verification add their own trust paths. Retain current resource checks, explicit preview qualifications and minimum data disclosure. Use the digital trust chapters as concrete requirements rather than adopting a generic “secure AI” label.
+Review authority records too. A restored local grant can predate a revocation. Re-establish current assignments or suspend the affected actions under the adopted policy. The fact that a backup contains an allow does not make it current.
 
-## Walk the readiness review
+If operations accepted after the restore point are absent locally, the application needs independent evidence to discover them. Provider inventory, an accepted external journal or another retained record may help. If no source can establish that set, report unresolved loss. Do not claim complete recovery merely because known O7 was repaired.
+
+## Implement a staged resumption procedure
+
+A restore should make the service usable in controlled stages, with external writes paused where their outcomes are ambiguous.
 
 ```mermaid
 sequenceDiagram
-    participant T as Team
-    participant R as Requirements record
-    participant E as Environment
-    participant O as Operators
-    T->>R: Agree outcomes and recovery expectations
-    T->>E: Test faults, access and restore
-    E-->>T: Observed results and unresolved cases
-    T->>O: Rehearse diagnosis and recovery
-    O-->>T: Runbook gaps and ownership issues
-    T->>R: Record accepted risks and follow-up decisions
+    participant O as Recovery operator
+    participant D as Restored database
+    participant A as Authority review
+    participant P as Provider inventory
+    participant W as Runtime roles
+    O->>D: Restore selected point and record the interval
+    O->>W: Keep ambiguous external writes paused
+    O->>A: Re-establish current grants and challenge policy
+    O->>P: Reconcile retained operation identities
+    P-->>O: Confirmed resources and unresolved outcomes
+    O->>D: Record current accepted outcomes or cleanup
+    O->>W: Resume compatible roles by stage
+    W-->>O: Account for original obligations
 ```
 
-*Figure 32.2. Readiness follows requirements and evidence. A service diagram alone cannot settle the operating judgement.*
+*Figure 32.2. Recovery restores a service through reconciled state and current authority. Network availability alone cannot establish safe external execution.*
 
-1. **State the workload.** Include ordinary traffic, burst arrivals and task mix.
-2. **Agree outcomes.** Define success, actionable block, unresolved uncertainty and measurement intervals.
-3. **Verify privileges.** Exercise allowed and denied operations under each identity.
-4. **Interrupt dependencies.** Observe acceptance, backlog and reconciliation.
-5. **Restore data.** Check consistency with external provider effects.
-6. **Rehearse support.** Let an operator diagnose a synthetic incident from the intended evidence.
-7. **Record residual limits.** Identify what the sandbox has yet to establish and who owns qualification.
+Work through the implementation.
 
-## Connect cost to design
+1. **Select the restore point.** Preserve backup identity, schema version and application manifest.
+2. **Identify retained and potentially lost work.** Include outgoing rows, inboxes, jobs, challenges and cleanup.
+3. **Protect the resumption boundary.** Pause new ambiguous creation while allowing the chosen diagnostic and read services.
+4. **Reconcile current authority.** Repair stale grants and invalidate outstanding challenge context under the adopted policy.
+5. **Query original provider operations.** Recover Ref7 by O7 rather than creating a replacement.
+6. **Apply current case intent.** Accept availability only where policy allows it. Otherwise retain the original resource for cleanup.
+7. **Resume compatible consumers.** Repeated messages may appear after restoring handling evidence. Business constraints and original provider identities still matter.
+8. **Account for every exercise operation.** Classify confirmed, blocked, compensated, uncertain and lost outcomes.
 
-Cost drivers include database capacity, broker configuration, active replicas, model compute, backups and telemetry retention. Record region, date, rates and workload assumptions for any estimate. Keep the estimate separate from a measured bill.
+This is a design walkthrough for the real backup and provider adapters. The independent simulator makes it possible to inject the disagreement. The full recovery claim requires running that procedure against the actual environment.
 
-An always-active relay may have an idle cost while avoiding a wake-up gap. More telemetry can improve diagnosis while increasing retention cost and disclosure. A worker split may improve privileges while adding operating overhead. Evaluate each option against the same requirements.
+## Review access and operating authority together
 
-The book's local and Azure experiments should provide the inputs to that decision, not a universal sizing recommendation.
+A **threat model** names assets, actors, boundaries and plausible ways those boundaries can be crossed. Apply it to the same recovery path rather than producing an unrelated checklist.
 
-## Separate assurance from a reusable example
+| Asset | Failure or attack condition | Boundary to test |
+| --- | --- | --- |
+| Case privacy | Forged tenant or restored stale grant | Current scoped resource policy |
+| Decision integrity | Agent or worker attempts human approval | Actor kind, reviewer relationship and guarded write |
+| Provider authority | Operator blindly creates after a timeout | Original-operation reconciliation |
+| Evidence integrity | Altered or replayed presentation | Protocol verification and one-time current acceptance |
+| Recovery control | Broad replay action reaches another tenant | Operator policy and consumer-specific recovery |
 
-A reference application can demonstrate a sound pattern and still require substantial workload qualification. Its synthetic data, controlled simulator and small cohort intentionally simplify reality.
+Test an allowed action and an intended denial under each runtime identity. Keep deployment, migration and operator permissions separate from ordinary application access. A private endpoint or valid token does not replace those application relationships.
 
-List the simplifications that affect adoption. A real identity provider, business retention policy, backup strategy and provider quota can each change the operating result. Keep those requirements attached to concrete journeys so the review remains actionable.
+Cost also belongs to readiness. Active replicas, database capacity, model compute, backup retention and diagnostic storage affect the adopted operating plan. Use workload assumptions and measured usage before choosing sizing. There is no universal resource configuration that follows from the diagram alone.
 
-A disclaimer cannot substitute for correct example behaviour. The sample should still reject wrong-tenant requests, preserve current revisions and avoid known duplicate effects under the failures it claims to teach.
+## Finish with an operating decision
 
-## Connect objectives to an owner
+A readiness review should answer who measures the agreed outcomes, who responds to a stranded operation, how long data and deduplication evidence are retained and what happens after a restore. Attach unresolved work to those concrete promises.
 
-Every accepted service objective needs someone responsible for measurement and response. Oldest pending age is useful only when the team knows which stage it describes and what action follows a threshold crossing.
+A successful local test establishes its tested conditions. It does not qualify a real identity provider, cloud network, issuer status service or external provider automatically. The useful publication example still has to behave correctly under the failures it teaches.
 
-Likewise, an estimate of monthly cost needs workload assumptions and a person who can revisit it after measured usage appears. A configuration that meets one synthetic cohort can exceed its budget or quota under a different burst.
+### Exercise the restored case
 
-The readiness review should therefore end with specific decisions, evidence and unresolved work. A catalogue of product names or broad quality adjectives cannot replace that operating agreement.
+Restore the snapshot before Ref7 was recorded while retaining the simulator resource. Predict what a worker sees before running. Require it to find the original resource or retain uncertainty without another blind create.
 
-## Walk a restore with an existing external effect
+Then repeat with a cancellation in the surviving history and a restored old challenge. Explain which actions may resume first, which authority must be refreshed and what evidence could still be lost.
 
-1. **Create one synthetic operation.** Record O7 and let the simulator create Ref7.
-2. **Retain the provider state.** The simulator stands for an independently surviving external system.
-3. **Restore an earlier application snapshot.** Record which decision, outgoing, inbox and operation records are now present.
-4. **Pause automatic ambiguous execution.** Avoid treating restored pending work as proof that no allocation exists.
-5. **Reconcile by original identity.** Discover Ref7 through the simulator's supported lookup.
-6. **Reapply current policy.** Accept readiness or arrange release according to the current authoritative case.
-7. **Account for every test operation.** Record confirmed, blocked, compensated and unresolved outcomes.
-
-Use this drill with a sandbox database and a simulated provider. Compare the restored records with the provider’s surviving state before retrying an operation.
-
-## Review the attack paths alongside the failure paths
-
-A **threat model** identifies assets, actors, trust boundaries and plausible ways those boundaries can be crossed. For ServiceMind, important assets include case privacy, decision integrity, provider authority and credential evidence.
-
-Review a forged tenant field, a retained agent grant, an altered disclosure and a replayed command. Identify the trusted fact and guard at each boundary. Then consider dependency unavailability. A permission service outage must follow the promised freshness policy, rather than silently becoming permission to proceed.
-
-No reference design can supply a universal production sign-off. An adopting team must choose identity providers, legal and retention requirements, capacity, recovery objectives and operating ownership. The useful output is a set of explicit decisions supported by tests and observed drills. Keep unresolved requirements visible instead of describing a successful sandbox as commercial assurance.
-
-## Exercise and worked reasoning
-
-Restore a synthetic database snapshot from before O7 completed while keeping the simulator's resource intact. Explain which local records are missing and how an operator discovers the existing effect.
-
-In the five-minute example, report all 100 approved cases. There are 94 Ready, four blocked by evidence and two unresolved. State which of these outcomes count towards the objective before measuring it.
+The operating model now says what successful recovery means. The next part asks how much its mechanisms cost and which measurements can support a change without discarding the guarantees that make recovery possible.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](31-observability-diagnostics-and-operational-recovery.md) · [Next chapter](33-understanding-the-cost-of-application-architecture.md)
