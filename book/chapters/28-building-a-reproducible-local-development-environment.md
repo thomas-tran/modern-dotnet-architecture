@@ -1,8 +1,10 @@
 # Chapter 28. Building a reproducible local development environment
 
+Imagine ServiceMind has added request storage. In a restart test, Oliver reports that a saved approval disappeared. Alex follows the same steps on another computer and sees the case return. Before changing the code, they need to check whether the two runs used the same configuration and kept their data in the same place.
+
 A **reproducible environment** records the application revision, tools, dependencies and configuration needed to repeat an experiment. A **container image** packages a process and its dependencies. A **container** is a running instance. A **volume** retains data beyond one container's lifetime. A **network** connects named services.
 
-ServiceMind begins with the single-process eligibility lab. The durable target adds PostgreSQL, RabbitMQ and a provider simulator. This chapter explains that topology and provides a standalone infrastructure recipe. The recipe starts dependencies only; the complete durable application remains a companion milestone.
+ServiceMind begins with the single-process eligibility lab. The durable target adds PostgreSQL, RabbitMQ and a provider simulator. This chapter explains that topology and provides a standalone infrastructure recipe. The Compose recipe runs the database and broker. The subsequent design walkthrough starts from those dependencies and traces the checks a working application must pass.
 
 ## Identify what each process does
 
@@ -28,7 +30,7 @@ flowchart TB
 
 ## Start infrastructure deliberately
 
-Install Docker with Compose support for the host platform. Save the following illustrative compose.yaml in a dedicated directory for synthetic book data. The image versions match versions used in the pinned upstream transport/store documentation; the dependencies have been checked in an isolated Compose run. The durable application still needs an integration run.
+Install Docker with Compose support for the host platform. Save the following illustrative compose.yaml in a dedicated directory for synthetic book data. The recipe uses PostgreSQL 17.6 and RabbitMQ 4.1.8. Both returned to a healthy state after an isolated Compose restart.
 
 ```yaml
 services:
@@ -90,14 +92,14 @@ The current eligibility project does not use these dependencies. Running it alon
 
 ## Follow startup and acceptance in order
 
-A dependency's readiness observation precedes the application's own acceptance test. Read the sequence from top to bottom. The durable-host steps describe the target milestone, while the Compose infrastructure commands can be inspected independently.
+Once Compose reports the services healthy, a workflow test must still check the application's schema, permissions and behaviour. The sequence shows where those checks belong.
 
 ```mermaid
 sequenceDiagram
     participant D as Developer
     participant C as Compose
     participant I as Infrastructure services
-    participant A as Future durable application
+    participant A as ServiceMind workflow
     D->>C: Validate dedicated project configuration
     D->>C: Start PostgreSQL and RabbitMQ
     C->>I: Create containers and volumes
@@ -109,7 +111,7 @@ sequenceDiagram
 
 *Figure 28.2. Infrastructure startup, schema readiness and successful application behaviour are separate observations.*
 
-## Walk the local milestone
+## From healthy containers to a working workflow
 
 1. **Record the checkout.** Save source revision, SDK, container tool and selected image versions.
 2. **Validate infrastructure configuration.** Inspect ports, project name, credentials and persistent volumes.
@@ -120,7 +122,7 @@ sequenceDiagram
 7. **Interrupt a dependency.** Stop broker delivery, approve another case and verify recoverable pending work.
 8. **Restore and reconcile.** Count logical operations and confirm there are no stranded cases or unintended allocations.
 
-Steps 4–8 become executable once the durable companion milestone supplies its migrations and hosts. The earlier SQLite lessons let the reader practise the transaction concepts beforehand.
+Use steps 1–3 with the Compose recipe. Steps 4–8 specify an acceptance test for a workflow implementation that uses those dependencies. To exercise the transaction rule by itself, use the SQLite listing in Chapter 14.
 
 ## Preserve and remove data consciously
 
@@ -191,7 +193,7 @@ Stopping a process, removing a container and removing a volume are different act
 
 Do not use broad cleanup commands to diagnose an unexplained failure. A reset can make the next run pass while erasing the evidence needed to understand the previous one. Export the synthetic identities and relevant classified records first.
 
-These practices make local-first development useful for architecture. The developer can repeat failures without a cloud account, understand where data survives and carry the same acceptance questions into Azure. The complete durable host still needs implementation before this infrastructure recipe can establish that journey.
+Separate three questions when diagnosing locally. Can the application reach the service? Is the correct schema present? Can an accepted operation recover after interruption? Use the same questions when switching to managed services.
 
 ## Exercise and worked reasoning
 

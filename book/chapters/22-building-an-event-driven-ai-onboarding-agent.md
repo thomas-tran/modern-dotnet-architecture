@@ -2,7 +2,7 @@
 
 An **AI agent** can select an operation or tool in response to a goal. A **tool** is an application capability exposed through a defined contract. An **onboarding plan** is a versioned set of tasks proposed for a new starter. A **workflow coordinator** tracks required task outcomes and decides when the plan is complete or needs intervention.
 
-ServiceMind's flagship journey expands Maya's database request into five onboarding tasks. The assistant can draft the plan and explain progress. Requests validates and accepts its terms, Priya approves that revision, and task owners perform authorised work. This chapter provides the target design and a runnable completion model, rather than claiming that every integration already exists.
+Maya needs more than a database to start work. Her onboarding also requires access to the Inventory repository and collaboration tools, a development workspace and a training assignment. The assistant can draft the plan and explain progress. Requests validates and accepts its terms, Priya approves that revision, and task owners perform authorised work. Trace the full plan in the design walkthrough and run the self-contained exercise to test how duplicate results and blocked tasks affect completion.
 
 ## Define the five-task plan
 
@@ -38,6 +38,16 @@ flowchart TB
 ```
 
 *Figure 22.1. The approved plan defines required work. The coordinator issues directed commands to task owners; independent observers consume progress facts. The assistant is a planner and permitted reader. This figure shows the task paths. The independent observers sit outside the completion decision.*
+
+## Decide what needs a model
+
+The assistant can interpret a ticket and propose a plan. The coordinator already has an approved task list, named prerequisites and a rule for when the case is complete. Those records give ordinary application code enough information to decide which task to start next. A database worker and a training worker can execute independently without each having a model.
+
+Consider adding a second assistant to check a proposed plan. If the check is whether a duration exceeds seven days, a rule can answer it directly from the catalogue. A second model might be useful if a separately scoped role must compare a complex request with independent source material. That experiment would need evidence that it catches meaningful errors often enough to justify the extra calls and handoff.
+
+Start with Maya's sentence “I need the repository and a database until the sprint ends.” The planner can suggest the repository and database tasks. It should ask for a duration if the sprint end is unavailable. A second model receiving the same missing information cannot establish the date. Ask Maya or read an authorised source that can supply it.
+
+If a separate planning role earns its place, pass a **handoff**, a record that identifies the work another participant is taking over. Include the case, the input version and permitted fields, then validate the returned result against the same source version. An output that arrives after Maya corrects the ticket stays attached to the old attempt. It cannot replace a newer plan. [Multi-Agent AI Engineering](https://www.packtpub.com/en-in/product/multi-agent-ai-engineering-9781806690879)
 
 ## Preserve two kinds of version
 

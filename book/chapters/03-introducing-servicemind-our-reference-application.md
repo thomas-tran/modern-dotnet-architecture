@@ -1,22 +1,16 @@
 # Chapter 3. Introducing ServiceMind, our reference application
 
-ServiceMind is a teaching application for requesting and approving development resources. This chapter introduces the executable that currently exists and then walks through one advisory operation. The larger workflow described in Chapters 1 and 2 is the design the book will build.
+Enter the same seven-day request twice in the ServiceMind exercise, first as an employee and then as a manager. The first attempt is refused. The second tells you that seven days fits the company rule. Try again as the manager, this time asking for eight days. The application answers the question and tells you that the requested duration exceeds the limit.
 
-We will define the tools and request path before running them. The browser exercise does not require reading C# source. The source tour explains the responsibilities represented by each file, and the detailed implementation follows in Chapter 9.
+These three results expose two decisions that are easy to confuse in a larger workflow. One decides who may ask. The other determines whether the terms meet a rule. By the end of the exercise, you can trace which part of the application makes each decision.
 
-## Read the lab as a controlled experiment
-
-A **lab** is a deliberately limited environment in which we can vary one input and observe its effect. Here the caller identities are synthetic, meaning they are created for the exercise. Choosing manager in the page selects a fixture. It supplies no real proof that the person using the browser is a manager.
-
-An **SDK**, or software development kit, supplies commands for building and running an application. The .NET SDK compiles the C# source. A **runtime** executes the compiled program. **Native ahead-of-time compilation**, or Native AOT, compiles the application into a native executable before execution. Chapter 34 explains that publishing process. We begin with the ordinary development command so the reader can inspect the full request path.
-
-Keep three observations separate while using the page. Did the endpoint accept the input? Did the application permit this caller? Did the duration rule find the requested terms eligible? A different answer to any one produces a different result. None records a human approval or creates a database.
+A **lab** is a controlled exercise. The three caller identities here are synthetic, which means they are created for the exercise. Selecting **Manager** in the form selects one of those identities. The result is an advisory answer about eligibility. A recorded approval and a created database are separate outcomes.
 
 ## Understand what runs on your computer
 
-**.NET** supplies the tools, libraries and runtime for this application. The SDK's command-line tool, named dotnet, restores packages, compiles the source and starts the application. [The .NET SDK](https://learn.microsoft.com/en-us/dotnet/core/sdk)
+**.NET** supplies the tools and libraries used to build the application. The **.NET software development kit**, or SDK, includes the `dotnet` command. It downloads the project's dependencies, builds the C# code and starts the application. The **runtime** executes the built code. [The .NET SDK](https://learn.microsoft.com/en-us/dotnet/core/sdk)
 
-A **project** groups source files and build settings. In this repository, ServiceMind.Eligibility.csproj describes the eligibility web application. A **package** is a versioned dependency obtained through the configured package source. The project references Sinew 1.0.0-rc.2 and targets .NET 10.
+A **project** groups source files and build settings. In this repository, ServiceMind.Eligibility.csproj describes the eligibility web application. A **package** is a versioned dependency obtained through the configured package source. The project uses .NET 10 and Sinew 1.0.0-rc.2. Sinew is a .NET library that connects an operation to the code that carries it out.
 
 **ASP.NET Core** is the web framework used by this application. Its host starts a server and routes incoming requests to application code. A **process** is the running instance of that application. A **browser** acts as a client that sends requests and displays results. [ASP.NET Core server](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/?view=aspnetcore-10.0)
 
@@ -36,11 +30,11 @@ The endpoint uses HTTP 400 for its invalid-input branches, HTTP 403 for denied a
 
 ## Check the prerequisites
 
-The exercise needs a checkout of this repository, a terminal, a browser and the .NET 10 SDK. A **terminal** accepts commands and shows program output. The **repository root** is the directory containing README.md, global.json and the src directory. Run the chapter’s commands there.
+Download a copy of the ServiceMind source, then open a terminal in that directory. You also need a browser and the .NET 10 SDK. [ServiceMind companion source](https://github.com/thomas-tran/modern-dotnet-architecture) A **terminal** accepts commands and shows program output. The **repository root** is the directory containing README.md, global.json and the src directory. Run the chapter’s commands there.
 
 Use `dotnet --version` in that directory to see the SDK selected for the project. If dotnet is unavailable or the selected SDK cannot build the .NET 10 project, resolve the SDK setup before continuing. The first run restores its package dependency and needs access to the configured package source. The existing published-binary checks have been verified on Windows x64; another target requires its own result record.
 
-## Meet the example and its planned stages
+## Follow the request through the lab
 
 ServiceMind is the reference application for a service desk where employees request development resources. Maya supplies the ticket, Priya reviews the terms and the onboarding assistant can propose an interpretation. The platform team fulfils approved work. Each participant can answer a different question about the same case.
 
@@ -55,7 +49,7 @@ The first runnable version fits in one .NET process. A browser form puts you in 
 | Assisted onboarding | A local model proposes terms. A contractor can present selected training evidence. Requests checks authority before anyone approves. |
 | Deployment and measurement | The Azure track repeats the recovery scenarios. The Native AOT experiment measures the smaller eligibility host separately. Native AOT compiles the program to native code before it starts; the comparison build uses just-in-time (JIT) compilation during execution. |
 
-Start with the local eligibility lab. The other rows describe the design the book develops. If the current page reports that a seven-day database is eligible, you can inspect the code that produced the answer. Saving an approved case and allocating a database belong to later milestones.
+Use the local lab to trace the eligibility answer. The other rows show how the same responsibilities fit into the wider ServiceMind design.
 
 ## Understand the running application
 

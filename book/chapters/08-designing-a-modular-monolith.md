@@ -1,5 +1,7 @@
 # Chapter 8. Designing a modular monolith
 
+The first change to ServiceMind is small. Alex adds an activity view so Maya can see when somebody reviewed her case. The next change is riskier. A worker must create a database after approval, and the activity view needs to show when the database is ready. If both pieces can write the request's status, a delayed activity update can undo a newer decision.
+
 A **modular monolith** is an application deployed as one unit whose internal code is divided into modules with explicit responsibilities and controlled interactions. A module owns a coherent part of the business behaviour and the data needed to support it. Its public operations describe how other parts of the application may collaborate with it.
 
 A **monolith** describes the deployment arrangement. **Modularity** describes the internal boundaries. ServiceMind can therefore keep one application to run and release while making Requests, Analysis and Fulfilment distinct owners.
@@ -47,7 +49,7 @@ The first approval feature is easy to follow. An endpoint accepts a decision, a 
 
 The assistant must interpret tickets. A platform worker must allocate resources. Employees need progress notifications. Support wants an activity history. If all four features receive permission to update the same case record, each can change what the others believe happened.
 
-Alex proposes separating the application into modules while retaining one deployment. This chapter turns that proposal into a design a team can enforce. We will assign write ownership, distinguish local calls from durable communication, and follow a cancellation across the boundaries. The module layout is the target for the durable companion milestone. The current eligibility project remains the runnable starting feature.
+Alex proposes separating the application into modules while retaining one deployment. This chapter turns that proposal into a design a team can enforce. We will assign write ownership, distinguish local calls from durable communication, and follow a cancellation across the boundaries. Read the module layout as an ownership map for the full workflow. The eligibility lab uses the Requests policy in a single process.
 
 ## Choose the capability boundaries
 
@@ -230,7 +232,7 @@ As features become durable, modules need migrations and startup coordination. Th
 
 Imagine a release that adds an optional field to a projection. An additive migration can often coexist with the previous application version. Now imagine renaming the approved revision column used by several feature handlers. A rolling deployment can leave an older instance issuing the old query. Plan the transition across the versions that may overlap.
 
-The same reasoning matters locally. A failed migration should leave a clear diagnostic rather than a host that accepts approval and fails halfway through saving it. The durable companion milestone will specify migration commands and cleanup. Here the module map identifies who owns the migration and which contracts consumers should rely on.
+The same reasoning matters locally. A failed migration should leave a clear diagnostic rather than a host that accepts approval and fails halfway through saving it. Keep one migration owner for each module’s tables. Check the schema before accepting traffic so a missing migration fails at startup, where an operator can diagnose it.
 
 Moving a module to another database deserves a separate review. Cross-module foreign keys and joins that were convenient in one server will no longer be available as local operations. Keep logical identities in messages and arrange authorised lookups or local projections where appropriate. A module boundary can prepare the design for that move, but the migration still needs data transfer, compatibility and reconciliation work.
 

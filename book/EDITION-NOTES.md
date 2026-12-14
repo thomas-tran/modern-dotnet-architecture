@@ -1,10 +1,10 @@
-# Edition notes and decision index
+# Companion exercises and design decisions
 
-The ServiceMind examples use three levels of evidence. An application lab exercises a published binary. A teaching model demonstrates one relationship in a self-contained fixture. A design walkthrough specifies the observations needed when qualifying an integration. The [reading guide](READING-GUIDE.md) explains how to use each kind.
+Start with the [eligibility lab](../guide/01-onboarding-eligibility.md) to run ServiceMind on your computer. The self-contained lessons let you test a particular rule or failure. The design walkthroughs show how to trace and test a wider workflow in your own application.
 
-## Companion and verification scope
+## What you can try
 
-| Area | Reader can reproduce | Scope |
+| Area | Exercise | What it covers |
 | --- | --- | --- |
 | .NET and Sinew | Advisory eligibility over HTTP, including synthetic caller denials | .NET 10, Sinew 1.0.0-rc.2 and the documented Windows x64 publishing toolchain |
 | Decisions and delivery | Pure C# policy and Python standard-library models of transaction and duplicate handling | SQLite in the persistence lessons |
@@ -12,7 +12,7 @@ The ServiceMind examples use three levels of evidence. An application lab exerci
 | Digital trust | Disclosure digest illustration and challenge acceptance walkthrough | RFC 9901 design profile with key binding required by ServiceMind |
 | Cloud and performance | Local infrastructure recipe, response parity and the measured eligibility startup exercise | Azure reference topology and qualification plan |
 
-The [exemplar exercise guide](EXEMPLAR-REVIEW.md) identifies the exact runnable listings and verification commands. [Implementation milestones](../ROADMAP.md) track the full workflow and its outstanding evidence.
+Use the [companion source](https://github.com/thomas-tran/modern-dotnet-architecture) for the sample application, test scripts and recorded measurements.
 
 ## Architecture decision index
 

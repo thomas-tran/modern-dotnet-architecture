@@ -1,38 +1,20 @@
 # Chapter 1. The architecture behind a simple request
 
-**Software architecture** describes the important parts of an application, their responsibilities, how they interact and the decisions that guide their evolution. A **software application** is a program, or a set of cooperating programs, that helps someone carry out work. Architecture connects that work to the code, stored information and running systems that support it.
+Before Priya can approve anything, ServiceMind has to decide what to show her. Maya's ticket asks for a development database for seven days and says her manager has already agreed. Alex, who manages development resources, needs both the exact request and an approval he can check later. Which parts of Maya's message should the application carry forward?
 
-We will learn those ideas through one service-desk request. You can read this chapter without installing software. Its diagrams explain the target ServiceMind workflow. Chapter 3 introduces the smaller working application and its setup.
+ServiceMind starts by keeping a **case**, the saved record of the request. The **terms** are the details someone can review, such as the type of database and the number of days it will be available. The original ticket stays with the case. If Maya revises her request, Priya can still see which terms she reviewed.
 
-## Establish the business vocabulary
+The company defines which resources employees can request in a **catalogue**. It allows this development database for up to seven days. That rule answers the **eligibility** question. The separate **approval** question asks whether someone with authority agrees to let this particular request go ahead. Once both conditions are met, **fulfilment** obtains the resource from a **provider**, the system responsible for creating and managing the database.
 
-A **service desk** receives requests for help or resources. A **catalogue** lists the resources that can be requested and the rules that apply to them. A **development database** stores information used while building and testing software. A **provider** is the system that creates or manages that resource.
-
-A **case** is the application’s record of a submitted request. Its **terms** describe what is being requested, such as the resource and duration. An **external effect** changes something outside the application’s own records, such as creating a database through the provider. A **boundary** marks where information or responsibility passes between participants. We will use the request to identify those boundaries.
-
-A **business rule** determines whether terms or an action are acceptable. A **policy** groups the rules used for a defined decision. An **application operation**, also called a use case, carries out one intention, such as checking eligibility or recording approval.
-
-**Eligibility** means the requested terms satisfy the applicable conditions. **Approval** records an authorised person's decision to proceed. **Fulfilment** obtains the approved resource. A **status** tells the reader which part has happened and what remains.
+These decisions shape the software. **Architecture** describes how an application divides responsibilities, how the parts work together and which decisions guide changes to the design. In ServiceMind, recognising a resource, judging its eligibility and creating it have separate responsibilities because each depends on different information.
 
 ## Separate a person, an account and a tenant
 
-A person uses an **account**, the identity the application recognises. A **tenant** is an organisational partition whose records and permissions must remain separated from other partitions. Inventory is the teaching example's tenant. A company can choose a different partition, such as a customer organisation. A team name entered into a ticket does not establish that partition.
+Priya uses an **account**, the identity the application recognises. ServiceMind also partitions access by **tenant**, an organisational boundary used to keep cases and permissions separate. Inventory is one tenant in this example. A manager in another tenant may have the same job title as Priya while having no access to Maya's case.
 
-A **record** is stored information about an identifiable thing. A **database** organises records and supports reading or changing them. Saving a case gives ServiceMind something it can find after the browser closes. A **transaction** groups changes that must become durable together. A successful **commit** is the transaction's acceptance boundary. Chapter 10 develops its guarantees and limitations.
+A **boundary** marks a point where information or responsibility changes hands. Priya crosses one when she sends a decision from her browser to ServiceMind. ServiceMind crosses another when it asks the provider for a database. Creating the database is an **external effect** because it changes something outside ServiceMind's own records.
 
-These words let us distinguish the person requesting work, the account making an operation, the records affected and the organisation entitled to see them. The later security mechanisms enforce those distinctions. Start by making their meaning explicit in the business story.
-
-## Introduce the request
-
-On her first morning with the Inventory engineering team, Maya opens the company service desk and enters a request.
-
-> I need a development database for seven days. My manager already approved it.
-
-For Maya, success means receiving connection details so she can begin work. For Priya, her manager, it means granting a limited resource to someone on her team. For Alex, the platform engineer, it means creating an allocation that can be traced, supported and eventually removed. Each person sees part of the same process.
-
-A developer could begin with a form and a method called CreateDatabase. Before writing that method, however, the team needs to decide what the application is allowed to conclude from Maya’s message. Does it have enough information to create the resource? Who may authorise the allocation? What should happen if the provider takes longer than the browser will wait?
-
-These questions introduce software architecture through an ordinary piece of business work. In this chapter we will follow the request from intake to fulfilment and identify the responsibilities that the rest of the book will implement. The full journey describes the target application. Chapter 3 introduces the smaller executable from which we will build it.
+A **business rule** determines whether terms or an action are acceptable. A **policy** groups the rules used for a particular decision. A **use case**, also called an application operation, carries out one intention, such as checking eligibility or recording approval.
 
 ## Follow the information through four decisions
 
@@ -70,7 +52,7 @@ flowchart LR
 
 *Figure 1.1. The system context identifies the people and external systems involved. Arrows show information exchanged with ServiceMind. A box in this view can contain several responsibilities.*
 
-The diagram deliberately leaves the internal code organisation open. At this stage we need agreement on who supplies information and who may act. An architectural diagram becomes misleading when a reader assumes that every box must be a separately deployed service. We will draw deployment boundaries explicitly in Chapter 4.
+This view answers who supplies information and who may act. An assistant and a database provider appear as participants because the application exchanges different information with each. Chapter 4 shows where the code for each responsibility runs.
 
 Within ServiceMind, the work falls into understandable responsibilities. Requests keeps the case and its decisions. Analysis produces suggestions from submitted text. Fulfilment tracks the attempt to obtain a resource. Notifications informs participants about progress. Naming these responsibilities gives developers a vocabulary for discussing changes before deciding how many projects or processes to create.
 
@@ -114,7 +96,7 @@ Now consider a change between steps 3 and 4. Maya shortens the duration while Pr
 
 The successful sequence leaves a question unresolved. At step 4 the application has recorded approval. At step 5 it asks another system to perform work. What happens if the application stops between them?
 
-A **durable** record remains available after the application stops and starts again. After restart, a durable record of approval is useful to Priya. Maya still needs the database. The system therefore needs a durable description of the unfinished allocation too. Without one, an operator has to infer what should have happened from the visible status.
+A **durable** record remains available after the application stops and starts again. A **transaction** groups changes that must become durable together. A successful **commit** accepts those changes as one unit. Chapter 10 examines the implications when two people try to make competing changes. After restart, a durable record of approval is useful to Priya. Maya still needs the database. The system therefore needs a durable description of the unfinished allocation too. Without one, an operator has to infer what should have happened from the visible status.
 
 Move the interruption to the next boundary. The provider creates the resource, but its response is lost. A **timeout** means a caller stopped waiting for an answer. ServiceMind cannot tell from a timeout alone whether the allocation happened. Repeating the request could create another database. Alex needs an operation identity that lets him query the provider or reconcile the outcome.
 

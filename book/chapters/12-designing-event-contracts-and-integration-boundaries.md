@@ -164,7 +164,7 @@ For ServiceMind, an older approval fact might lack a later optional display reas
 
 ## Build a contract fixture set
 
-Keep synthetic baseline, additive, malformed, unsupported-version and privacy fixtures with the implementation when the milestone adds it. Each fixture should identify the expected reader result and whether any durable effect may be committed.
+Keep examples of the original contract, additive changes, malformed data, unsupported versions and fields that must stay private alongside the consumer tests. Each fixture should identify the expected reader result and whether any durable effect may be committed.
 
 Include an event with the correct shape but an impossible revision or missing decision identity. Include the same envelope identity with a different payload. Include a valid event from an unaccepted producer context. These cases exercise distinct boundaries that a JSON schema alone cannot establish.
 
@@ -195,7 +195,7 @@ A tenant field also needs provenance. A JSON string identifying Inventory cannot
 3. **Add a display reason.** Require the documented old-reader behaviour and confirm its durable effect is unchanged.
 4. **Change a field's meaning deliberately.** Keep JSON types valid. Demonstrate why a semantic expectation now fails.
 5. **Introduce the supported transition.** Preserve the old contract or select the new version explicitly.
-6. **Replay the baseline.** Confirm the current reader can still handle retained work under the edition's compatibility policy.
+6. **Replay the baseline.** Confirm the current reader can still handle retained work under the contract's compatibility policy.
 
 The expected observations are a stable decision interpretation for the additive case and a rejected or explicitly migrated incompatible meaning. An unknown version should create no partial notification or activity. The runnable reader lesson demonstrates a narrower shape boundary. These additional fixtures specify the semantic acceptance tests for the actual consumers.
 

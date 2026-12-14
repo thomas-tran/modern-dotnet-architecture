@@ -2,7 +2,7 @@
 
 A **cloud mapping** assigns the logical responsibilities of an application to managed infrastructure and runtime hosts. A **managed identity** supplies a workload identity without embedding a long-lived application secret. A **replica** is a running instance of a configured application revision.
 
-Moving ServiceMind to Azure changes deployment, identity, networking and operating conditions. It should preserve the meaning of approval, pending work and provider outcomes. This chapter specifies the first Azure reference layout. A real deployed sandbox and its acceptance evidence remain part of the cloud milestone.
+Moving ServiceMind to Azure changes deployment, identity, networking and operating conditions. It should preserve the meaning of approval, pending work and provider outcomes. Use the Azure reference layout to map the local responsibilities to managed services, then trace where to verify access and recovery in a deployed environment.
 
 ## Name the messaging entities in the cloud view
 

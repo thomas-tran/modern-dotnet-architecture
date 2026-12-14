@@ -1,10 +1,12 @@
 # Chapter 25. Understanding selective disclosure with SD-JWT
 
+Daniel, an external contractor, needs to show ServiceMind that he completed the required course. His training provider has given him a digital credential with the course record and his examination score. The approver needs to know whether he completed the course. Daniel would prefer to keep the score private.
+
 A **JSON Web Token**, or JWT, carries claims in a compact representation. In a signed JWT, the issuer signs a header and payload so a verifier can detect changes and verify the signing key under its trust policy. The payload is encoded; ordinary decoding can reveal it.
 
 **Selective Disclosure JWT**, or SD-JWT, allows an issuer to make selected claims disclosable through separate pieces called **disclosures**. The holder chooses which disclosures to present. The verifier checks their **digests**, computed fingerprints of the encoded disclosures, against the issuer-signed material. The mechanism is specified in RFC 9901. [SD-JWT standard](https://www.rfc-editor.org/rfc/rfc9901.html)
 
-ServiceMind uses this capability for Daniel's external training evidence. The intended result is a verified completion assertion without receiving an examination score. The protocol integration remains to be implemented against a selected library snapshot. The small Python lesson below illustrates only disclosure digest matching.
+Daniel presents proof of training while keeping his examination score private. The Python lesson isolates one part of verification by checking whether a disclosed value matches its recorded digest. Chapter 26 explains how that check fits into credential verification.
 
 ## Build the mechanism from encoding, hashing and signing
 

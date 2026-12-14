@@ -1,38 +1,18 @@
 # Chapter 2. Understanding the forces that shape software architecture
 
-An **architectural force** is a requirement or constraint that influences a software design. It can come from the work users need to perform, the information they must protect, the failures the application must recover from, or the resources available to build and operate it.
+Alex demonstrates a simple approval screen to the ServiceMind team. It saves Priya's decision, asks another system to create the database and sends Maya an email. On the first run, everything works. Oliver, who supports the service when something goes wrong, asks Alex to repeat the demonstration while the email system is unavailable. Priya's screen now reports an error. She has no way to tell whether her decision was saved.
 
-A **functional requirement** describes behaviour, such as allowing a manager to approve a request. A **quality attribute** describes a property of that behaviour, such as how quickly it responds, who may use it or what survives a restart. A **constraint** restricts the available choices, for example a requirement that contributors can run the first example locally.
+Sarah, the security architect, spots a different problem. The example looks up the case from the number in the browser address. What prevents a manager from another tenant from opening the same case? The approval button can work correctly in a demonstration while the system still mishandles a failure or reveals a private request.
 
-The purpose of this chapter is to turn those broad requirements into situations the team can explain and test. A design decision becomes easier to judge when it identifies a specific operation, a disturbance and an observable result.
+An **architectural force** is a requirement or constraint that shapes a design. Letting a manager approve a request is a **functional requirement**. Keeping that decision recoverable during an email outage is a **quality attribute** of the operation. A **constraint** limits the team's choices. For example, developers must be able to run the first exercise on their own computers.
 
-## Define the terms used in the review
+## Identify the part that can fail
 
-A **component** is an identifiable part of the software with a responsibility. A **dependency** is something it needs to perform its work. An approval operation can depend on stored review facts. A notification operation can depend on a mail provider.
+A **component** is an identifiable part of the software with a responsibility. A **dependency** is something it needs to do its work. A calculation may depend on code in the same running program, called a **process**. A notification depends on an email service that may be unreachable. Those two dependencies fail differently.
 
-**State** is recorded information about the application’s current or past condition. A **durable** record survives the application process stopping. To **commit** a database change is to accept it as part of stored state. A **rollback** abandons the changes in a failed transaction. A transaction groups changes into a unit of work; the concurrency chapters examine its guarantees in detail.
+A **client**, such as a browser, asks the application to perform work through an **endpoint**. An endpoint is an address the application accepts requests at. The browser and application exchange those requests and responses using the web protocol **HTTP**. If the browser stops waiting, the application may already have saved the decision.
 
-A **worker** executes tasks outside the immediate interaction with a user. A **pending obligation** is work the application has accepted but has yet to complete. A worker needs a way to find that work again after interruption.
-
-An **HTTP endpoint** is an application address that accepts a request and returns a response using the web protocol HTTP. A **tenant** is an organisation or partition whose data and permitted users the application keeps distinct. A **projection** is a view containing selected information for a particular reader or screen.
-
-The next distinction concerns where those responsibilities execute.
-
-## Place a request in its running environment
-
-A **client** asks an application to perform an operation through an endpoint. The browser is one client. A **process** is a running program. The web process handles HTTP interactions, while background work can execute in that process or another host.
-
-A dependency can therefore be a code reference, another process or an external system. Those relationships have different failure modes. A duration calculation within a process cannot suffer a network disconnection halfway through that calculation. A provider call can. A database commit can succeed even if the response to the client disappears.
-
-The review scenarios below use those distinctions. When somebody asks whether the application remains available, ask which endpoint they mean and which dependencies it needs. When they ask whether information is safe, ask which tenant, actor and operation define the boundary. The answers turn broad quality goals into design choices.
-
-## Bring the design to review
-
-Alex sketches a quick implementation of Maya’s request. A web endpoint checks the duration, saves approval, calls the resource provider and sends an email. The sequence is easy to read. In a demonstration with every dependency available, it works.
-
-Sarah, the security architect, asks whether the endpoint checks which team the reviewer manages. Oliver, the operations engineer, asks how he will recover a request after the provider times out. Priya asks whether a failure to send email means she must approve again. The implementation needs answers to all three.
-
-These questions are architectural forces. They describe pressures on the design arising from business rules, user expectations, operating conditions and the team’s ability to maintain the application. This chapter explains the principal forces in ServiceMind and shows how to turn broad goals into scenarios that a developer can evaluate.
+**State** is recorded information about the application's current or past condition. Work the application has accepted but still owes is a **pending obligation**. A **worker** can discover that work and continue it after the browser interaction ends. A **projection** is a view of selected information, such as the items shown in Maya's activity list. The view may reflect a different point in time from the record that holds Priya's decision.
 
 ## Functional behaviour and quality attributes
 
@@ -101,7 +81,7 @@ A different application can reasonably choose another policy. If an emergency wo
 
 A system can remain available for one operation while another waits. During a resource-provider outage, Maya can still read her case, and Priya can still record approval if the application can preserve the work owed. Provisioning remains delayed.
 
-This is more informative than declaring the entire service healthy or unhealthy. Oliver needs to observe the approval path, pending allocations and provider outcomes separately. A successful HTTP health probe gives limited information about work that has waited for an hour.
+This is more informative than declaring the entire service healthy or unhealthy. Oliver needs to observe the approval path, pending allocations and provider outcomes separately. A **health probe**, a request that checks whether a service is running or ready, gives limited information about work that has waited for an hour.
 
 Data-store availability is a different constraint. If Requests cannot establish that its decision committed, it cannot confidently confirm approval. Telling Priya that an uncertain decision succeeded would make the interface easier to use briefly and harder to reconcile later.
 
@@ -125,7 +105,7 @@ Security also shapes the data returned. A caller who cannot read a case should n
 
 Define a measurement interval before optimising. For the local eligibility exercise, measure a request from HTTP input to its response. For fulfilment, measure approval commit to visible readiness. Human review time is a separate part of the user journey. A system can improve worker throughput while users still wait for approval.
 
-The measurements can justify different choices. A model consuming most of a worker’s memory may deserve its own host. A few extra microseconds of dispatch may be irrelevant to a provider operation taking seconds. The runtime experiments later in the book isolate those costs so a reader can attribute them correctly.
+The measurements can justify different choices. A model consuming most of a worker’s memory may deserve its own host. A few extra microseconds of dispatch may be irrelevant to a provider operation taking seconds. The runtime is the software that executes the application. Chapter 35 measures a first response separately from the allocation journey.
 
 Every mechanism also adds complexity. A message broker creates delivery, retry and monitoring responsibilities. A local model creates versioning and evaluation work. The design should connect each cost to a requirement the team has chosen to satisfy.
 

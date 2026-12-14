@@ -133,4 +133,4 @@ A consumer joining after publication needs a backfill from authorised history an
 4. **Pause only Timeline.** Allow Fulfilment and Notifications to proceed. Restore Timeline and repeat E9. Expect one allocation job, one notification job and one activity. Compare authoritative state with the delayed projection.
 5. **Expire Daniel’s evidence in flight.** Record the provider’s reply, withhold ready state and stage targeted release. Fresh evidence belongs to a linked replacement. A repeated old outcome must leave the replacement allocation untouched.
 
-The [implementation roadmap](../ROADMAP.md) assigns the PostgreSQL, broker, credential and cloud acceptance runs to the corresponding later milestones.
+To exercise the storage rules locally, start with the [concurrent approval lesson](chapters/10-modelling-business-rules-approvals-and-concurrency.md) and the [outbox lesson](chapters/14-reliable-messaging-with-the-transactional-outbox.md). Use the five scenarios above to test those rules against your workflow on its actual storage, transport and provider.

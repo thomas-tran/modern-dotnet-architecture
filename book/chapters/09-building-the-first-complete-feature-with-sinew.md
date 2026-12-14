@@ -263,6 +263,21 @@ Cancellation is also a boundary contract. The endpoint passes its token to dispa
 
 That distinction becomes critical when approval is durable. Once the decision has committed, a closed browser does not erase it. Retrying the HTTP call needs the receipt and expected revision semantics described in Chapter 10. A cancellation token helps manage execution. The business cancellation command changes a case’s state. Treat those as different operations with different evidence.
 
+## Trace a failing response to the right test
+
+Suppose the manager's seven-day request starts returning a denial after a change. First run the same ticket as the employee and manager. If both fail, inspect where the web application constructs the caller identity and how the named reviewer policy evaluates it. Changing the duration calculation would not address this failure.
+
+Different tests can answer different questions about the same request. Work from the reported symptom towards the smallest boundary that can reproduce it.
+
+| Symptom | First check | What a passing check establishes |
+| --- | --- | --- |
+| Eight days is reported as eligible for the manager. | Evaluate the plain duration rule with seven and eight days. | The rule handles the limit correctly in isolation. |
+| Employees get the same response as managers. | Send the same seven-day ticket with each caller through the web endpoint. | Identity setup, dispatch and the reviewer policy work together for the tested callers. |
+| The manager request works in the debugger but returns a different body after publication. | Run the same HTTP cases against both published executables. | The builds agree on the observed response status and fields. |
+| A future approval saves after the terms change. | Race the edit and approval through separate store connections. | The final write checks the reviewed revision under contention. |
+
+Keep the failure check at the boundary that owns the behaviour. A rule test cannot detect a caller reconstructed incorrectly at the web endpoint. Conversely, a full web test may show a useful symptom while a small rule test makes the incorrect duration calculation easier to diagnose. [Microsoft's guide to testing ASP.NET Core applications](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/test-asp-net-core-mvc-apps)
+
 ## Evaluate a framework change through the contract
 
 Suppose the team upgrades the Sinew package. Begin with the existing source and published contract cases. A successful compilation checks signatures and generated registration. Running the public route checks the result of composing the framework with this application.

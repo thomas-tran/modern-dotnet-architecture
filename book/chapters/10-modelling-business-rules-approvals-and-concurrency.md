@@ -1,5 +1,7 @@
 # Chapter 10. Modelling business rules, approvals and concurrency
 
+Priya opens a request for seven days. While she reads it, Maya changes the duration to three. Priya clicks **Approve** on the older screen. The server knows Priya is the right reviewer. It still needs to check which version she saw before it saves the decision.
+
 A **business rule** states a condition the application must enforce. An **invariant** is a condition that must hold across every permitted change to its state. ServiceMind requires that a human approval refer to the current complete terms and an authorised reviewer. Preserving that requirement becomes harder when two users act at the same time.
 
 **Concurrency** means that operations overlap in time. Their reads, decisions and writes can interleave. A reviewer can read a case, an employee can edit it, and the reviewer can then attempt approval using the earlier view.
@@ -260,7 +262,7 @@ The reference design requires a valid local assignment through commit. One imple
 
 If revocation commits first, approval observes the inactive grant. If approval holds the lock first and commits, its decision precedes revocation in the recorded order. A later execution check can still refuse provisioning under the current policy.
 
-An external directory introduces a different consistency boundary. A database transaction cannot lock an arbitrary remote directory’s state. Define the freshness accepted for a local grant or use a protocol that supplies the stronger decision required. Performing a remote lookup immediately before saving still leaves a window between systems. The PostgreSQL integration milestone must test the chosen local authority arrangement with separate connections.
+An external directory introduces a different consistency boundary. A database transaction cannot lock an arbitrary remote directory’s state. Define the freshness accepted for a local grant or use a protocol that supplies the stronger decision required. Performing a remote lookup immediately before saving still leaves a window between systems. Test the chosen authority arrangement in PostgreSQL with separate connections so a concurrent grant change can compete with approval.
 
 ## Distinguish a retry from a new decision
 

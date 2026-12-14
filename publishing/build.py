@@ -22,6 +22,20 @@ SUBTITLE = "Vertical Slices, Event-Driven Architecture and AI Agents"
 REPOSITORY = "https://github.com/thomas-tran/modern-dotnet-architecture"
 NAME = "architecting-modern-dotnet-applications"
 MD = MarkdownIt("commonmark", {"html": False, "xhtmlOut": True}).enable("table")
+EDITORIAL_FILES = {
+    "plan.md", "roadmap.md", "book/plan.md", "book/proposal.md",
+    "book/editorial-review.md", "book/exemplar-review.md", "publishing/readme.md",
+}
+
+
+def editorial_file(path):
+    path = path.lower()
+    return (
+        path in EDITORIAL_FILES
+        or path.startswith("book/working-notes/")
+        or any(path.endswith("/" + resource) for resource in EDITORIAL_FILES)
+        or "/book/working-notes/" in path
+    )
 
 
 def source(relative):
@@ -42,15 +56,13 @@ def get_sections():
             chapters.append(chapter)
             parts[-1][1].append(chapter)
     assert len(parts) == 8 and len(chapters) == 40
-    front = [
-        ("introduction", "book/INTRODUCTION.md", "Introduction"),
-        ("reading-guide", "book/READING-GUIDE.md", "Reading the reference architecture"),
-    ]
+    front = [("introduction", "book/INTRODUCTION.md", "Introduction")]
     back = [
+        ("reading-guide", "book/READING-GUIDE.md", "Diagram and example conventions"),
         ("glossary", "book/GLOSSARY.md", "Glossary"),
         ("reference-architecture", "book/REFERENCE-ARCHITECTURE.md", "ServiceMind reference architecture"),
         ("eligibility-lab", "guide/01-onboarding-eligibility.md", "Run the eligibility lab"),
-        ("edition-notes", "book/EDITION-NOTES.md", "Edition notes and decision index"),
+        ("edition-notes", "book/EDITION-NOTES.md", "Companion exercises and design decisions"),
     ]
     return parts, chapters, front, back
 
@@ -120,9 +132,13 @@ def rewrite_links(tokens, relative, keys, medium, source_ref):
         if token.type == "link_open":
             href = token.attrGet("href")
             url = urlsplit(href)
+            if href.startswith(REPOSITORY + "/") and editorial_file(unquote(url.path)):
+                raise ValueError(f"Editorial link in {relative}: {href}")
             if not url.scheme and not url.netloc and url.path:
                 path = (ROOT / relative).parent / unquote(url.path)
                 target = path.resolve().relative_to(ROOT).as_posix()
+                if editorial_file(target):
+                    raise ValueError(f"Editorial link in {relative}: {href}")
                 if not path.is_file():
                     raise ValueError(f"Missing link in {relative}: {href}")
                 if target == "book/CONTENTS.md":
@@ -153,6 +169,7 @@ def render_section(section, keys, figures, medium, source_ref):
     tokens = MD.parse(manuscript, env)
     rewrite_links(tokens, relative, keys, medium, source_ref)
     html = MD.renderer.render(tokens, MD.options, env)
+    html = re.sub(r'<p>(?=<a href="[^"]+">Book contents</a>)', '<p class="chapter-navigation">', html)
     for index in range(1, count + 1):
         name = f"{key}-{index}"
         svg, caption = figures[name]
@@ -232,7 +249,7 @@ def main():
     parser.add_argument("--mermaid", required=True, type=Path, help="Path to mermaid/dist/mermaid.min.js")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--author", required=True)
-    parser.add_argument("--edition", default="Review edition")
+    parser.add_argument("--edition", default="", help="Optional public edition label")
     parser.add_argument("--source-ref", default="main")
     args = parser.parse_args()
     out = args.output.resolve()
@@ -241,7 +258,8 @@ def main():
     sections = front + chapters + back
     keys = {relative: key for key, relative, _ in sections}
     css = (Path(__file__).parent / "book.css").read_text(encoding="utf-8")
-    cover = (f'<header class="cover"><p class="edition">{escape(args.edition)}</p><h1>{TITLE}</h1>'
+    edition_label = f'<p class="edition">{escape(args.edition)}</p>' if args.edition else ""
+    cover = (f'<header class="cover">{edition_label}<h1>{TITLE}</h1>'
              f'<p class="subtitle">{SUBTITLE}</p><p class="byline">{escape(args.author)}</p></header>')
     with TemporaryDirectory(prefix="servicemind-edition-") as directory:
         work = Path(directory)

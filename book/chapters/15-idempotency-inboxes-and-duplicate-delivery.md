@@ -1,5 +1,7 @@
 # Chapter 15. Idempotency, inboxes and duplicate delivery
 
+The allocation worker receives Maya's request and saves a job. Its connection drops before it can tell the delivery service that the message was handled. A second worker receives the same message. If it creates a second job, one approval can lead to two databases.
+
 **Idempotency** means that repeating the same intended operation has the same business effect as performing it once. **Deduplication** recognises repeated delivery using retained identity. An **inbox** records that a particular consumer committed its handling of a message. An **acknowledgement** tells the transport that delivery can be completed.
 
 These concepts solve related problems at different boundaries. ServiceMind has a browser retry, a broker redelivery and an uncertain provider call. Each needs evidence appropriate to its own operation.
@@ -75,6 +77,20 @@ A local inbox cannot guarantee a single billable external effect. The design com
 6. **Repeat after cancellation.** Retry the original delivery after Requests has cancelled. The operation must remain suppressed or reconcile to release, according to its known provider state.
 
 Inspect durable rows and provider effects, not only HTTP or broker status. A consumer can acknowledge successfully while its independently committed business write was lost.
+
+## Locate the last confirmed effect before retrying
+
+Follow one approval through D4, the allocation instruction M9 and the provider operation O7. At each interruption, inspect the records at the boundary that actually performed the work.
+
+| Where execution stopped | Last confirmed record | Recovery action |
+| --- | --- | --- |
+| The relay lost its acknowledgement from the broker. | D4 and the outgoing M9 record. | The relay may send M9 again with the same message identifier. |
+| The consumer stopped before its database transaction completed. | The delivery attempt. The inbox record and job may have rolled back together. | On redelivery, inspect the inbox and apply the local effect if it is still owed. |
+| The consumer saved the job and lost its acknowledgement to the broker. | The consumer's inbox entry and job O7. | Acknowledge the repeat delivery after recognising the committed effect. |
+| The provider call timed out. | The attempt for O7. The provider outcome is uncertain. | Consult the provider's existing-operation lookup or supported idempotency contract. Escalate if neither can resolve the attempt. |
+| The consumer rejects a missing required field on every delivery. | A recorded contract failure. | Quarantine the message under the delivery policy and fix the contract or mapping before an authorised replay. |
+
+A network interruption and an invalid field can both produce retries in an operator dashboard. Diagnose the cause before deciding how to respond. A brief interruption may clear on its own. An unchanged invalid message will still be invalid tomorrow. Make that distinction visible in the failure reason and in the action an operator can take. Chapter 31 traces those reasons across the service.
 
 ## Set retention from recovery requirements
 

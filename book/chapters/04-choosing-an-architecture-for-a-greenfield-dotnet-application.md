@@ -1,8 +1,10 @@
 # Chapter 4. Choosing an architecture for a greenfield .NET application
 
-A **greenfield application** is a new application whose team can choose an initial design without preserving an existing production implementation. Its requirements still constrain that choice. The team needs to explain which structure fits the work, what it costs to operate and what would justify changing it.
+The eligibility check now runs on a developer's computer. Alex has a harder decision to make before adding approval, notifications and resource allocation. Should they run together as one application? Should the code that creates databases run separately so it can hold privileges the review screen never needs?
 
-This chapter distinguishes code organisation from runtime deployment. We will compare the choices available to the example team, then examine why ServiceMind starts with a modular monolith. The complete workflow remains the target design; the working eligibility project is its initial feature.
+ServiceMind is a **greenfield application**, a new system whose team can choose an initial structure without preserving an existing production implementation. The choices are still constrained by the number of people who will build and operate it, the access each operation needs and what must survive an interruption.
+
+Start by separating two decisions. Code organisation determines where developers find a use case and its rules. Deployment determines which parts are released and run together. Keeping approval code in its own folder answers the first question. Running resource allocation under a separate identity answers part of the second.
 
 ## Define the architectural choices
 
@@ -30,7 +32,7 @@ We can now state the example’s design conditions and compare alternatives. The
 
 Consider changing the maximum database duration. A slice groups the code for an operation so the developer can follow that change. A module identifies who owns the shared duration rule. A deployment boundary identifies which running units must be released or restarted. The same change has a location along all three axes.
 
-A **modular monolith** combines deliberate internal ownership boundaries with a common application deployment. A **microservice** has an independent deployment and capability boundary. Moving a class into a different folder establishes neither an independent release nor a protected data store.
+Grouping classes in folders does not by itself control which process can reach the provider or change a module's data. Review code boundaries and runtime permissions separately.
 
 Clean Architecture contributes another question about the direction of source dependencies. It can keep a business rule independent of a provider driver. That dependency choice can be applied within slices and modules. It need not replace them. Chapter 7 explores the practical balance, including when introducing another abstraction would make a simple feature harder to read.
 
@@ -113,7 +115,7 @@ A worker is a runtime responsibility, and it can initially run alongside the web
 
 ## Choose the local development topology
 
-The opening lab starts one web process. The durable local milestone adds PostgreSQL, RabbitMQ and a provider simulator. A deterministic analysis fixture remains available so that a messaging exercise has reproducible input. Local inference becomes an optional dependency when the book evaluates language interpretation.
+The opening lab starts one web process. The local workflow design adds PostgreSQL to store cases, RabbitMQ to deliver messages and a provider simulator to model resource allocation. A deterministic analysis fixture remains available so that a messaging exercise has reproducible input. Local inference becomes an optional dependency when the book evaluates language interpretation.
 
 ```mermaid
 flowchart LR

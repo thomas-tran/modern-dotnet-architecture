@@ -23,4 +23,4 @@ On another host, supply its Chrome or Chromium path. Before building a release, 
 4. **Verify the companion.** Exercise the examples at the tagged revision and compare the results with the edition's stated evidence.
 5. **Confirm release details.** Record approval of the byline, manuscript rights and any issuing publisher's metadata requirements.
 
-A review edition includes the full book for proofreading and layout review. Use the [publication plan](../book/PLAN.md) and [roadmap](../ROADMAP.md) to track the technical and release gates.
+The format builds include the reader-facing chapters and appendices. Use the [publication plan](../book/PLAN.md) and [roadmap](../ROADMAP.md) to track the technical and release gates.

@@ -1,5 +1,7 @@
 # Chapter 36. Scaling event consumers and AI workloads
 
+The allocation queue grows during a busy morning. Alex starts a second worker. Incoming messages leave the queue faster, but employees see no improvement in the time their databases take to arrive. Both workers are now waiting on the same provider limit.
+
 **Concurrency** allows multiple operations to overlap. **Parallelism** executes work simultaneously when resources permit. **Competing consumers** share deliveries for one logical recipient. **Independent subscribers** each process their own copy of an event. **Backpressure** limits new work when downstream capacity is constrained.
 
 Scaling increases capacity only where independent work and sufficient downstream resources exist. ServiceMind must preserve deduplication, state guards and provider limits while adding workers. This chapter designs the scaling experiment rather than claiming a measured capacity.

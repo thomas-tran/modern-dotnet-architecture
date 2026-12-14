@@ -1,5 +1,7 @@
 # Chapter 23. Governing agent identity, capabilities and human approval
 
+Priya authorises the onboarding assistant to look up one case for a status update. The next time she opens the conversation, the assistant tries to approve that case. Which part of the application can tell that this is a tool call made on Priya's behalf rather than a decision she made herself?
+
 **Agent identity** identifies the software actor making a tool call. **Delegation** associates that actor with a user and permitted purpose. A **capability** describes an allowed action over a scope. **Revocation** removes permission before a previously issued grant would otherwise expire.
 
 These concepts belong to the server's authority model. A model chooses a tool and arguments, but application code establishes who is calling and what that call may do. This chapter develops the boundary for ServiceMind's proposed status assistant. The current lab demonstrates a narrower synthetic agent denial.
@@ -58,6 +60,21 @@ sequenceDiagram
 *Figure 23.1. The adapter retains actor identity across tools. A different tool name cannot convert the agent into its human owner.*
 
 The policy should be tested through direct tool invocations, including arguments the model would normally avoid. A prompt-level instruction can improve usability. It does not establish server-side enforcement.
+
+## Give the status assistant a stopping rule
+
+Maya asks whether her database is ready. The assistant can read the current permitted status for R42 and explain the next action. Suppose the status lookup is unavailable. Repeating the lookup indefinitely cannot tell Maya whether the provider has already created the database. An unrelated write tool would take the assistant outside its purpose.
+
+A **run budget** is a limit on how much work one assistant request may attempt. For a first experiment, give the status assistant one normal lookup and, if the authority checks still pass, one retry for a transient failure. A transient failure is an interruption that may clear without changing the request, such as a temporary connection failure. After the budget is exhausted, return a message that status could not be verified and offer the normal case link or support path.
+
+| Tool result | What the assistant can say | What the application records |
+| --- | --- | --- |
+| Permitted status read returns Awaiting fulfilment. | The case is waiting for allocation. | The permitted case ID, tool outcome and status version used in the reply. |
+| A temporary read failure recovers on the retry. | Explain the result of the successful read. | Both attempt outcomes and the result used in the reply. |
+| The grant is revoked before the retry. | Status is unavailable through the assistant. | The authority failure and the stopped attempt. |
+| The provider was never queried within this tool's permissions. | Explain the last permitted status and its limits. | The projection version, without adding an invented provider result. |
+
+Test the budget with a fake status tool that always times out. Count attempted reads, confirm that the assistant returns a useful stopping outcome and inspect the database and provider records for unexpected effects. Then revoke the grant between attempts. That checks the authority decision at the retry boundary, where a test of the first call alone would miss it. The budget above is a sample test policy. Derive your own limit from the cost and expected duration of the tool. [Multi-Agent AI Engineering](https://www.packtpub.com/en-in/product/multi-agent-ai-engineering-9781806690879)
 
 ## Walk through registration and revocation
 
@@ -138,6 +155,6 @@ The design remains useful without a preview token package. A local grant store c
 
 Give the assistant R42 status access. Attempt R43, a different tenant, approval, an expired grant and a call after revocation. Require that denied calls return no protected projection and produce no durable decision.
 
-Then allow an operator tool to request reconciliation of O7. That is a stronger capability than reading status. Define who may delegate it, what current state it checks and how its effect is audited. Avoid widening the read grant into an unrestricted administration tool simply because both operations appear in one assistant conversation.
+Now design a separate grant for an operator tool that requests reconciliation of O7. Name who can delegate it, the case state it requires and what the audit record must show.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](22-building-an-event-driven-ai-onboarding-agent.md) · [Next chapter](24-designing-identity-and-authorisation-boundaries.md)

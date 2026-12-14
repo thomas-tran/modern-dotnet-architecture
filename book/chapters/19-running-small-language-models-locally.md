@@ -1,5 +1,7 @@
 # Chapter 19. Running small language models locally
 
+Alex wants to see whether a small model can interpret Maya's ticket on a development machine. His first test is deliberately narrow. Can the model identify the catalogue item and number of days while leaving a missing duration unanswered?
+
 A **local model runner** loads a model and serves inference on a machine the developer controls. A **model artifact** contains the trained weights and related configuration. **Quantisation** represents weights with reduced numerical precision to change storage and execution costs. **Context size** limits the input and generated content a run can handle.
 
 These settings influence quality, memory and latency. Running locally removes the need for an initial cloud account, but it does not remove operational or licensing decisions. This chapter specifies a reproducible local experiment using Ollama as the proposed runner. The book has not selected or measured a final model.

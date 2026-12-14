@@ -187,7 +187,7 @@ Cancellation introduces a different failure. A provider reply can be genuine, ti
 
 ## Rehearse the local broker exercise
 
-The preceding script tests SQL properties. The full integration milestone needs PostgreSQL, RabbitMQ, the real relay, independent consumer queues and a provider simulator. Use the following acceptance walkthrough when that milestone is available. The observations below are predictions for that deployment.
+The SQLite lesson shows what must commit together. Use this design walkthrough to specify a test for an application with PostgreSQL, RabbitMQ, a relay, independent consumer queues and a simulated provider. Each step names the records and effects to inspect.
 
 1. **Prepare the topology.** Declare the fulfilment queue and bind separate durable queues for Notifications and Timeline before publishing. Start the workers. Record baseline counts for a new request and stop the broker while keeping Requests and PostgreSQL running. [Sinew RabbitMQ topology](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/transports/rabbitmq.md)
 2. **Approve the revision.** Verify the transaction from a second database connection. Expect one decision and two outgoing records. Maya sees an approved case awaiting fulfilment. Provider calls for O7 remain zero.
@@ -227,13 +227,13 @@ Event sourcing is a different persistence choice in which an ordered history of 
 
 These observations make a failure drill precise. Saying that the outbox worked leaves unclear which boundary was exercised. Recording the interrupted step, surviving records and eventual unique effect demonstrates the actual property.
 
-The SQLite lesson isolates local transaction relationships. The PostgreSQL and RabbitMQ milestone must repeat them under real relay claims, transport reconnects and independent consumer connections. A passing illustrative model supplies a testable expectation for that work.
+When adopting the design, repeat the SQLite lesson’s assertions against the actual connection, relay and transport. Disconnect the broker while the relay owns a claim. Verify that the original message can be sent again and that each consumer still commits one intended local effect.
 
 ## Transfer exercise
 
 A purchase order has been approved. Finance must reserve funds and two independent applications maintain a spend dashboard and an email digest. Sketch the owner, command, fact and subscriptions. Then take the dashboard offline during approval. If approval depends on an immediate reservation, waiting for Finance changes the business state machine. A purchasing decision may need to remain provisional until funding is confirmed. If approval commits before reservation, display the outstanding obligation and define what happens when Finance declines. The difference comes from the promise made to the buyer.
 Return to Maya at 09:12. The approval row answers who acted. The outbox answers what the application owes. The consumer inbox and job answer who has accepted responsibility. The provider reference answers what exists outside ServiceMind. Reading those records in order turns an apparent contradiction on two screens into a recoverable workflow.
 
-[Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Reproduce the exemplar exercises](../EXEMPLAR-REVIEW.md)
+[Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Run the companion exercises](../EDITION-NOTES.md)
 
 [Book contents](../CONTENTS.md) · [Previous · 13. Moving from synchronous calls to asynchronous messaging](../CONTENTS.md) · [Next · 15. Idempotency, inboxes and duplicate delivery](15-idempotency-inboxes-and-duplicate-delivery.md)

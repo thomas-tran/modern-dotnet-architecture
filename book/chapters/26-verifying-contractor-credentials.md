@@ -2,7 +2,7 @@
 
 **Verification** checks whether received evidence satisfies protocol and application requirements. **Holder binding** associates a presentation with control of a key identified by the credential. A **nonce** is a fresh challenge used to bind a response to an intended interaction. An **audience** identifies the intended verifier.
 
-A valid training assertion copied from another session is insufficient for ServiceMind. The verifier needs to establish the accepted issuer, integrity, intended presentation context and association with the signed-in contractor. This chapter specifies those checks before the future library integration.
+A valid training assertion copied from another session is insufficient for ServiceMind. The verifier needs to establish the accepted issuer, integrity, intended presentation context and association with the signed-in contractor. The walkthrough follows those checks from the received presentation to the saved evidence receipt.
 
 ## Separate protocol and application questions
 

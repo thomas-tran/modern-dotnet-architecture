@@ -4,7 +4,7 @@
 
 ServiceMind needs all four concepts. Priya's authenticated account does not establish her assignment to every team. A contractor's valid training credential does not grant approval authority. An agent's delegation does not turn it into a human reviewer.
 
-This chapter explains those boundaries before the token mechanics in Chapters 25 and 26. The current synthetic caller lab supplies a runnable demonstration of declared caller kinds, while production identity integration remains a separate milestone.
+Use the eligibility lab to observe how declared caller types affect access. A deployed application must establish those identities before invoking the policy. Chapters 25 and 26 apply the same reasoning to external training evidence.
 
 ## Explain the data the identity adapter produces
 

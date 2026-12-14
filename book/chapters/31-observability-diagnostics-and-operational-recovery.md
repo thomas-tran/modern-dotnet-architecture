@@ -4,7 +4,7 @@
 
 ServiceMind's support question is concrete: why has R42 remained awaiting fulfilment for an hour? A green HTTP health endpoint cannot answer it. Oliver needs to locate the next outstanding obligation and identify who owns recovery.
 
-This chapter defines that investigation and the telemetry the reference application must provide. Synthetic traces and real dependency drills remain part of the integration milestone.
+Follow the case through the diagnostic walkthrough. At each stage, decide which record can tell Oliver what should happen next.
 
 ## Correlate business work across attempts
 

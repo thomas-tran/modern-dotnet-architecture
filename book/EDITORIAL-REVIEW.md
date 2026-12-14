@@ -108,3 +108,19 @@ The reader-edition pass retained the proposal's exact chapter order and normalis
 Chapter 22 now shows the exact tasks and terms Priya reviews, their prerequisites and completion evidence. Chapter 26 adds an executable guarded-write lesson while keeping the protocol verifier and PostgreSQL race separate. Chapter 28's broker probe was corrected after an isolated startup exposed the difference between node health and broker readiness. Chapter 29 defines messaging entities before using the topology. Chapter 35 adds a measured eligibility startup exercise, raw observations and a repeatable harness.
 
 The edition includes a reader-facing decision index, reproducible build and three formats. See the [release verification record](../ROADMAP.md) for the tested scope and outstanding release gates.
+
+## Standalone reader copy
+
+The opening now follows Maya’s request through approval, a delay and an uncertain allocation. This lets the reader understand the human problem before introducing ServiceMind’s architecture. Chapter 1 develops the distinct decisions in that story. Chapters 2–4 continue through a failed demonstration, the browser lab and the choice of an initial structure. Later chapter openings use concrete situations where a definition alone did not motivate the design.
+
+The [Python Tutorial](https://docs.python.org/3/tutorial/appetite.html) starts with familiar work before introducing the language. [Pro Git](https://git-scm.com/book/en/v2/Getting-Started-About-Version-Control) grounds its first concept in the reader’s need to recover and compare files. Microsoft’s [.NET web application guide](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/) and its [eShopOnWeb companion](https://github.com/NimblePros/eShopOnWeb#ebook) identify the audience and give the reader a concrete application to explore. [Designing Data-Intensive Applications](https://www.oreilly.com/library/view/designing-data-intensive-applications/9781491903063/ch01.html) offers a model for organising deeper treatment around system properties and trade-offs. ServiceMind borrows the editorial technique, with the sequence and examples specific to its own workflow.
+
+The introduction, closing chapter and appendices now address the reader directly. The build rejects links to editorial planning files. Reader formats are separate from proposal, roadmap and review material. Local testing limits appear where they help the reader run or interpret an example.
+
+## Review of the supplied ebooks
+
+The review used the introductions and selected design, testing and operations chapters in all three supplied PDFs. Shane Larson's *Designing Event-Driven Architecture* uses delivery semantics, failure scenarios and pattern-choice tables to support design discussions. Chapters 11 and 15 now give ServiceMind readers an equivalent way to choose a delivery path and locate the last confirmed effect before retrying. [Author's book page](https://www.grizzlypeaksoftware.com/books/designing-event-driven-architecture)
+
+Xiao Ma and Chi Wang's *Multi-Agent AI Engineering* examines bounded autonomy, explicit handoffs and the cost of coordination. Chapters 22 and 23 now show where ServiceMind benefits from one model, where ordinary code owns the workflow and when the status assistant has to stop. [Publisher's book page](https://www.packtpub.com/en-in/product/multi-agent-ai-engineering-9781806690879)
+
+Steve Smith's *Architect Modern Web Applications with ASP.NET Core and Azure* distinguishes architecture guidance from the observations available through its reference application and tests. Chapter 9 now follows a symptom from the running ServiceMind endpoint to the test that can explain it. [Microsoft's guide](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/)

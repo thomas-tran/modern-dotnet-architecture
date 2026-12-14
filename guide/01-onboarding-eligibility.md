@@ -51,7 +51,7 @@ dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-containe
 python tests/eligibility.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/aot/ServiceMind.Eligibility.exe
 ```
 
-The runner starts each executable on a separate ephemeral loopback port, checks the home page and compares HTTP decision bodies. A passing run establishes compatibility on that target. The [roadmap](../ROADMAP.md) defines the separate startup, memory and throughput experiments.
+The runner starts each executable on a separate ephemeral loopback port, checks the home page and compares HTTP decision bodies. A passing run establishes compatibility on that target. [Chapter 35](../book/chapters/35-measuring-application-and-workflow-performance.md) shows how to measure time to the first useful response.
 
 ## Verification record
 

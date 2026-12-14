@@ -89,7 +89,7 @@ A new requirement can also invalidate a narrow assumption. If the first implemen
 
 ## Keep learning artifacts current
 
-A companion snapshot and chapter should evolve together. When an experiment changes the expected state, update its diagram and walkthrough. Retain a tagged historical version if readers need to reproduce the earlier edition.
+When behaviour changes, update the diagrams and runbooks operators use during a failure. Keep the previous workflow and test results with the release so the team can still explain work accepted under the old rules.
 
 A working application can drift away from a book whose diagrams still show old ownership. Documentation review therefore belongs in the same change that alters a contract, transaction or recovery path.
 
@@ -129,7 +129,7 @@ Choosing to keep the modular monolith is still a decision. It may preserve simpl
 
 A revisit trigger should name observable evidence. A second independently responsible team, an unresolvable privilege boundary or measured saturation can justify reopening the design. An arbitrary number of classes or folders is a weaker trigger because it says little about the actual constraint.
 
-The evolving reference remains valuable when its diagrams, contracts, implementation and verification record move together. An older chapter can remain reproducible under a source tag while the next edition records the new boundary and why it changed.
+Record the reason for a change alongside the contract version and the test that confirms its behaviour. During an upgrade, that record helps the team decide whether an outstanding operation can continue under the new release.
 
 ## Exercise and worked reasoning
 

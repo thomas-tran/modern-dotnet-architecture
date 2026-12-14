@@ -49,7 +49,7 @@ Priya has two browser tabs open. In one she is the manager responsible for Maya�
 
 A team could solve this in an HTTP filter, a Sinew pipeline behaviour, a database trigger or a handler. Each can reject a call. Choosing a location determines which facts the code can see, which changes can bypass it and how another developer can test the rule. This chapter follows a single decision all the way from Priya’s click to the write that makes it true.
 
-You will draw two different diagrams of the same feature, run a plain C# decision table and walk a race between a reviewer and an editor. The C# exercise is self-contained. The persistent approval path is the proposed design for ServiceMind’s next milestone.
+You will draw two different diagrams of the same feature, run a plain C# decision table and walk a race between a reviewer and an editor. The C# exercise is self-contained. The persistent approval walkthrough shows where a database write must enforce the rule that the C# example evaluates.
 
 ## Two questions for one feature
 
@@ -233,6 +233,6 @@ Which part requires fresh business analysis? A company might allow an earlier ap
 
 Before closing the feature, ask Priya what the confirmation should say. “You approved Maya’s three-day request” is supported by the committed record. “Maya’s database is ready” needs a different owner to report a different fact. Chapter 10 follows the revision history. Chapter 14 follows the work the application now owes.
 
-[Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Reproduce the exemplar exercises](../EXEMPLAR-REVIEW.md)
+[Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Run the companion exercises](../EDITION-NOTES.md)
 
 [Book contents](../CONTENTS.md) · [Previous · 6. Understanding Vertical Slice Architecture](06-understanding-vertical-slice-architecture.md) · [Next chapter](08-designing-a-modular-monolith.md)

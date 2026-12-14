@@ -1,5 +1,7 @@
 # Chapter 34. Source generation, Sinew and Native AOT
 
+Alex can publish the eligibility service in two ways. One lets .NET compile parts of the application while it runs. The other produces a native program for a specific operating system and processor before startup. Before comparing their speed, Alex needs to establish that they give the same answers to the same requests.
+
 **Compilation** translates source into executable forms. **Just-in-time compilation**, or JIT, generates native machine code during execution. **Ahead-of-time compilation**, or AOT, does that work before execution. **Native AOT** publishes a self-contained native application for a specific target.
 
 A **source generator** produces additional C# during the build. **Trimming** removes code the build determines is unnecessary. Dynamic discovery and serialisation paths therefore need special attention. This chapter qualifies the small eligibility host already in the repository. It does not extend that compatibility result to the planned broker, model or credential stack.

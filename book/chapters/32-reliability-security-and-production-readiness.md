@@ -123,7 +123,7 @@ The readiness review should therefore end with specific decisions, evidence and 
 6. **Reapply current policy.** Accept readiness or arrange release according to the current authoritative case.
 7. **Account for every test operation.** Record confirmed, blocked, compensated and unresolved outcomes.
 
-This is a required future integration drill, not a reported restore result. It tests the interaction of backups, idempotency and business ownership.
+Use this drill with a sandbox database and a simulated provider. Compare the restored records with the provider’s surviving state before retrying an operation.
 
 ## Review the attack paths alongside the failure paths
 

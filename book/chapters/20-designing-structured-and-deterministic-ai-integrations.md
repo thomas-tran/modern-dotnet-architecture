@@ -2,7 +2,7 @@
 
 **Structured extraction** turns text into fields an application can inspect. **Validation** checks whether those fields meet a contract and business constraints. A **deterministic decision** produces the same result from the same trusted facts and rule version. ServiceMind uses model generation for candidate interpretation and deterministic code for acceptance and authorisation.
 
-This chapter defines the boundary in layers. A parseable response, a valid schema, a plausible supporting phrase and an eligible duration are separate observations. The executable Python example demonstrates a narrow application-side validator. The full model adapter remains a companion milestone.
+This chapter defines the boundary in layers. A parseable response, a valid schema, a plausible supporting phrase and an eligible duration are separate observations. The executable Python example demonstrates a narrow application-side validator. Run it with the sample responses to isolate validation from model behaviour.
 
 ## Validate structure before meaning
 

@@ -4,7 +4,7 @@
 
 These concepts can change at different times. Daniel's training can be valid when presented, current when Priya reviews, and expired when the worker finally runs. ServiceMind therefore preserves history while checking the prerequisites required at execution.
 
-The reference exercise requires current evidence before initiating allocation and before exposing its result. That is an explicit example policy. The application integration and clock-boundary tests remain to be implemented.
+The reference exercise requires current evidence before initiating allocation and before exposing its result. Use the expiry walkthrough to decide which saved records and provider actions to inspect when the clock passes the validity boundary.
 
 ## Define the timeline precisely
 

@@ -1,10 +1,12 @@
 # Chapter 17. Sagas, compensation and long-running processes
 
+Maya cancels while the database provider is still working. By the time the provider replies, it has already created the database. The application now owes a release even though Maya's request is closed. A process with several independent steps needs a way to remember this kind of unfinished work.
+
 A **saga** coordinates a business process across several local transactions, with an explicit policy for partial completion and failure. An **orchestrated saga** uses a durable coordinator that records progress, sends commands and reacts to outcomes. A **compensating action** is a new business operation intended to counter an earlier effect, such as releasing a database that was created before cancellation.
 
 Compensation has its own rules and failure paths. A release can fail, a provider may retain audit history, and some actions cannot be reversed. The coordinator therefore needs an explicit state model, stable identities and an operator path for unresolved work.
 
-ServiceMind begins with one allocation. A guarded operation state machine may be sufficient. As onboarding grows into several tasks and deadlines, a persisted coordinator can make the overall process easier to understand. This chapter develops that transition without claiming the planned ServiceMind saga is already implemented. [Saga pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga)
+ServiceMind begins with one allocation. A guarded operation state machine may be sufficient. As onboarding grows into several tasks and deadlines, a persisted coordinator can make the overall process easier to understand. Use the walkthrough to decide where the business process needs a coordinator and what that coordinator must retain. [Saga pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga)
 
 ## Distinguish orchestration and choreography
 
@@ -115,7 +117,7 @@ Record why work is waiting. A deadline can trigger investigation or compensation
 
 ## Version a waiting process
 
-Suppose the first edition has five required tasks and a later release adds a security review task. Existing approved plans describe five tasks. Their coordinator must retain that completion rule unless an authorised amendment changes it.
+Suppose version 1 of the onboarding workflow has five required tasks and version 2 adds a security review. Existing approved plans describe five tasks. Their coordinator must retain that completion rule unless an authorised amendment changes it.
 
 Store the approved plan and process definition identity. The new host can support both old and new definitions while pending work drains. If migration is required, specify its mapping, affected states and rollback consequences. A process upgrade that silently injects a new required task can leave every old plan incomplete without a user decision explaining why.
 
@@ -145,7 +147,7 @@ The onboarding plan contains effects with different reversal properties. A tempo
 
 Define whether the business requires all-or-nothing access, partial useful completion or explicit manual review. Then identify the action for each completed task. Compensation is a new authorised operation with its own identity, owner and outcome. Its success criteria may differ from restoring every byte of the previous world.
 
-If a release fails repeatedly, the coordinator can retain CleanupRequired and surface the resource reference to the authorised operator. That state is operationally meaningful even though the user's request is already cancelled. Business cancellation and completed cleanup are separate milestones.
+If a release fails repeatedly, the coordinator can retain CleanupRequired and surface the resource reference to the authorised operator. That state is operationally meaningful even though the user's request is already cancelled. The case can show **Cancelled** while the release operation still shows **Cleanup required**.
 
 ## Walk a restart while cleanup is pending
 

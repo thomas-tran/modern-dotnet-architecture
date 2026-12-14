@@ -1,5 +1,7 @@
 # Chapter 39. Applying the architecture to another business domain
 
+A buyer opens a purchase request for ten laptops. Finance has enough budget for the quote, and the manager approves the listed price. Before the order is sent, the supplier changes it. Should the old approval still authorise the purchase, and who can tell whether the money remains reserved?
+
 **Transfer of architecture** means applying the reasoning behind a design to another domain while re-establishing its business rules. A **domain invariant** describes what must remain true for that business. Similar endpoints or message names do not guarantee identical invariants.
 
 This chapter adapts ServiceMind's ideas to procurement. A buyer submits a supplier quote, a manager reviews it, Finance reserves funds and an ordering system places the order. We will follow one price change and one late outcome to distinguish reusable structure from policy that must be decided again.

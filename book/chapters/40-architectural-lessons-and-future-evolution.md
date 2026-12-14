@@ -1,8 +1,8 @@
 # Chapter 40. Architectural lessons and future evolution
 
-An **architecture decision** connects a requirement to a chosen structure and its consequences. **Evidence** records what an experiment or deployment actually established. **Evolution** revisits those decisions when conditions change.
+When Maya opens ServiceMind again, she can see that Priya approved the current terms and that the database is ready. Alex can trace the resource back to the original allocation even if an earlier attempt lost its reply. Daniel's case has a similarly useful history. It shows which training evidence supported the decision without storing his examination score.
 
-This final chapter returns to Maya and Daniel and traces the responsibilities developed across the book. It also identifies the remaining implementation and publication work. The manuscript describes a reference design with selected executable lessons; completing every chapter's integration evidence remains part of the roadmap.
+Suppose the Inventory team now wants to grant repository access as well. Which parts of the design carry over, and which rules need a new decision? Start by tracing the evidence each person relied on in the first two journeys.
 
 ## Reconstruct Maya's request
 
@@ -55,15 +55,7 @@ A delay can make evidence expire before allocation. The worker and case owner en
 | Azure mapping | Operate the same responsibilities under real cloud identities and services. |
 | Native AOT and benchmarks | Qualify and measure a bounded runtime choice. |
 
-Each idea solves a named problem and creates costs. The book's lasting value depends on keeping that relationship visible. A new component should earn its place through a requirement and a verifiable result.
-
-## Recognise the limits of the evidence
-
-The existing eligibility app demonstrates public query behaviour and parity on its tested Windows x64 builds. The C# policy lesson demonstrates decisions from explicit facts. SQLite lessons demonstrate selected transaction and deduplication relationships. A digest exercise demonstrates one SD-JWT construction step.
-
-Those results do not establish the full PostgreSQL, broker, model, wallet or cloud workflow. The roadmap records the integration milestones and publication reviews needed. Preserve this distinction in every adapted article and presentation so a reader can tell what is runnable, measured or proposed.
-
-A future edition should replace predicted outcomes with observed evidence when the corresponding integration is implemented. It should retain the conditions and failures that explain the result.
+Start with the problem you can observe. Before adding event delivery to a simple query, identify work that must continue after the response. Before introducing a model, identify an interpretation problem the application can evaluate and correct.
 
 ## Review a future change
 
@@ -83,25 +75,11 @@ Potential extensions include another cloud mapping, additional resource types, m
 
 A second cloud provider can test whether the application boundary genuinely isolates cloud mechanisms. A second business domain can test whether abstractions reflect reusable responsibility or merely ServiceMind vocabulary. A new model can test whether the evaluation rubric catches regressions that a polished demo misses.
 
-Prioritise the extension that answers a real reader or workload question. Keep the first edition coherent rather than treating every possible integration as a prerequisite for understanding the existing design.
+For repository access, begin with the provider contract. Find out whether it can distinguish a role the user already held from a role this request granted. That distinction determines whether cancellation can safely remove access.
 
-## Use the book as a design review
+## Keep ownership visible as the design grows
 
-Select one journey and ask a colleague to identify its inputs, authority, accepted terms, local commit and external outcome. They should be able to follow the chapter without guessing which framework API supplies an unstated guarantee.
-
-If the colleague cannot explain a diagram's arrows or the reason for a state, revise the explanation before adding another technology. A runnable lesson supports the text, while the text must explain what that lesson establishes.
-
-For adoption, repeat the acceptance case in the actual environment. A reference design can guide the decision without substituting for workload-specific evidence.
-
-## Maintain an honest edition boundary
-
-The release should identify its source tag, runtime and package matrix, verified exercises, proposed integrations and known limitations. An article derived from a chapter should retain the same evidence scope.
-
-When later implementation completes a proposed path, add the observed results and recovery evidence. If it changes a design decision, update the chapter and decision record together. This makes the publication a reference that can be checked and revised as the ecosystem evolves.
-
-## Revisit the architecture through six questions
-
-The book's approaches fit together when each answers a different question. Vertical slices answer where an operation's code belongs. Clean Architecture asks which source dependencies should point towards stable policy. Modules identify business ownership. Event-driven collaboration coordinates independent reactions across time. AI supplies bounded proposals and explanations. Digital evidence contributes verified assertions under a trust policy.
+Vertical slices answer where an operation's code belongs. Clean Architecture asks which source dependencies should point towards stable policy. Modules identify business ownership. Event-driven collaboration coordinates independent reactions across time. AI supplies bounded proposals and explanations. Digital evidence contributes verified assertions under a trust policy.
 
 Their boundaries can still be applied badly. A universal abstraction hierarchy can obscure a slice. Unrestricted table access can dissolve module ownership. Publishing a fact without retaining its obligation can lose work. Trusting generated identity can bypass authority. Treating a signed claim as permanent permission can ignore expiry.
 
@@ -117,7 +95,7 @@ For each extension, ask what the application now promises, who owns the decision
 6. **Follow the external effect.** Fulfilment retains the original operation, reconciles uncertainty and reports an identifiable result.
 7. **Challenge the current result.** Cancellation, expiry or a replacement must not be defeated by a late success.
 
-A complete explanation names the records and guards at each step. A diagram with all the expected technology logos but no acceptance boundaries cannot supply that explanation.
+Repeat the walkthrough with a lost provider reply. Find the saved operation identifier, determine whether the provider has already acted and decide which outcome Maya should see while Alex investigates.
 
 ## Decide what evidence would change the design
 
@@ -126,16 +104,6 @@ The modular monolith is a starting decision supported by the example's ownership
 A local model can be rejected if it adds clarification work without improving useful interpretations. SD-JWT can be unnecessary where a trusted first-party directory already supplies the assertion. Native AOT can be unsuitable for a composition whose dependencies cannot be qualified economically.
 
 These are valid architectural outcomes. The reference remains useful when it helps a reader make an explicit choice, including choosing a simpler mechanism. Its purpose is to develop judgement through a connected set of examples.
-
-## Keep the publication's claims inspectable
-
-The runnable eligibility slice, printed standalone lessons, durable workflow design and Azure qualification plan provide different evidence. The reader should be able to tell which statement comes from an executed example and which specifies an acceptance case still to be implemented.
-
-The next edition can strengthen those claims by adding the durable hosts, simulator fault drills, selected model evaluation and real cloud identity tests. Each addition should preserve the exact source revision and publish the observations that support it. Independent technical review and rendered-page review remain separate publication checks.
-
-This evidence boundary matters to reuse. A team can adopt the decision model and acceptance tests today while qualifying its own implementation. It should not inherit an unmeasured capacity claim or assume that a local synthetic caller is a production identity design.
-
-The lasting reference is the chain from requirement to decision, from decision to guarded state, and from state to recoverable effect. The following exercise asks the reader to build that chain in a domain whose policies they can explain.
 
 ## Final transfer exercise
 

@@ -1,8 +1,10 @@
 # Chapter 30. Infrastructure as code and deployment automation
 
+Alex deploys a new worker. The cloud platform reports that it started successfully, but every allocation still waits. The running worker cannot read its queue with the identity it was given. A repeatable deployment needs to capture that permission and test whether the worker can use it.
+
 **Infrastructure as code** describes environment resources in versioned source. **Bicep** is Azure's declarative resource language. A **deployment** applies a desired configuration, while a **migration** changes application data structures. They have related ordering requirements but different effects.
 
-ServiceMind needs repeatable infrastructure so a reader can connect an application revision to the environment where its behaviour was tested. This chapter designs that delivery process. It does not supply or claim a complete deployable ServiceMind template before the hosts and migration artifacts exist.
+ServiceMind needs repeatable infrastructure so a reader can connect an application revision to the environment where its behaviour was tested. The walkthrough shows how to order resource creation, schema changes and application checks for a deployment you manage.
 
 ## Define the deployment inputs
 
@@ -32,7 +34,7 @@ Provisioning a database server does not prove schema readiness. Starting a conta
 
 A what-if operation previews proposed resource changes for the selected scope. It helps reviewers see additions, modifications and deletions. It does not establish application behaviour or guarantee that every provider effect is fully predicted.
 
-The following shows the command shape for a future book deployment template. MAIN_FILE and PARAMETERS_FILE denote actual reviewed artifacts when the milestone supplies them. Do not substitute an unrelated template merely to make the command run.
+To preview a deployment in your own environment, substitute your Azure resource group, Bicep template and parameter file. Run this command before applying changes.
 
 ```shell
 az deployment group what-if --resource-group RESOURCE_GROUP --template-file MAIN_FILE --parameters PARAMETERS_FILE
@@ -138,7 +140,7 @@ The operator can pause intake when the backlog or compatibility risk requires it
 
 A useful deployment report therefore contains the stage reached, created resources, schema version, running revisions and accepted work during the failure. The report also identifies the next owner. A failed pipeline is a signal to investigate those records.
 
-The chapter's command shape illustrates previewing a future template. It does not substitute for that release manifest or a deployable application stack. Completing the cloud milestone requires actual reviewed artifacts and the positive, denied and recovery tests described here.
+A preview tells you what Azure expects to change. Use the release manifest to identify what actually ran, then verify permitted operations, deliberate denials and recovery under the deployed workload identities.
 
 ## Exercise and worked reasoning
 

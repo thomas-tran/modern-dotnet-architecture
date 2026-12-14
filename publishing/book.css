@@ -56,6 +56,7 @@ nav li span { font-weight: bold; }
   pre { font-size: 8.4pt; }
   th, td { padding: .36em .41em; }
   nav > ol > li { break-inside: avoid; }
+  .chapter-navigation { display: none; }
 }
 @media screen and (max-width: 36rem) {
   .cover h1 { font-size: 2.55em; }

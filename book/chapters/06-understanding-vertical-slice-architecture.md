@@ -1,5 +1,7 @@
 # Chapter 6. Understanding Vertical Slice Architecture
 
+Priya wants a review screen that shows the requested duration. Maya wants a form that tells her whether the request fits the company rule. The two screens use some of the same information, but changing one should not force a developer to change the other. How should Alex group the code so he can see what each operation does?
+
 Vertical Slice Architecture organises application code around use cases. A **vertical slice** contains the behaviour needed to carry one operation from its entry point to its observable result. For example, SubmitRequest accepts input, checks the caller and data, creates a case and returns its identity. GetRequest reads a permitted view. ApproveRequest records a reviewer’s decision about particular terms.
 
 The word *vertical* refers to crossing the technical responsibilities needed for that operation. A slice can include an endpoint, input validation, application logic, persistence and response mapping. The code may occupy several files. Its organising principle is the operation a caller wants to perform.
@@ -48,7 +50,7 @@ Maya closes her laptop just after clicking Submit. When she returns, she expects
 
 An engineer opens the eligibility handler and considers adding a database insert before it returns. There is already an endpoint, an input containing the ticket and a result the browser understands. It looks like a small change. Now imagine Priya opening three tabs to check three possible durations. Should those three checks create three requests in Maya’s queue? The difference between checking and submitting is a difference in what the application promises. It deserves two operations.
 
-By the end of this chapter you can trace the running eligibility query, design the first durable submission and decide which code those features should share. You can run the first walkthrough from the companion repository with the .NET 10 SDK and a browser. The submission contract is the design for the next local milestone.
+By the end of this chapter you can trace the running eligibility query, design the first durable submission and decide which code those features should share. You can run the first walkthrough from the companion repository with the .NET 10 SDK and a browser. Use the submission walkthrough to trace which records must survive an interrupted response.
 
 ## Find the unit of change
 
@@ -153,7 +155,7 @@ sequenceDiagram
 
 What must Maya be able to rely on after clicking Submit? She needs a durable identity for the case, a way to recover it and a truthful description of its state. She might have written “a database until the end of the sprint”. Requests can preserve that text before anyone knows the end date. The first **reviewable revision** arises when Requests accepts a complete service code and duration. That distinction avoids approving an empty revision and later filling in terms the manager never saw.
 
-Here is the proposed first exchange. The displayed ID is abbreviated for the book. The client authenticates with the local development identity mechanism selected for the durable lab. The synthetic actor switch belongs only to the earlier eligibility exercise.
+Here is the proposed first exchange. The displayed ID is abbreviated for the book. Assume the application has verified the user’s identity before accepting the request. The synthetic actor switch belongs only to the earlier eligibility exercise.
 
 ```http
 POST /requests HTTP/1.1
@@ -245,7 +247,5 @@ Then ask what a contributor must read to explain one response. If the answer cro
 **An interrupted response.** Write down Maya’s visible state if the process dies immediately before commit and immediately after it. In the first case retry may create R42. In the second it must recover R42. The evidence is the number of durable cases and the identity returned to Maya. Merely observing that both requests received a success code would miss duplicate creation.
 
 The next time a feature feels too large, start with the promise the caller can observe. Maya can ask a question any number of times. Creating a case gives her a durable reference. Approving it binds someone else to a particular revision. That final change in responsibility introduces the policy boundary developed in Chapter 7.
-
-[Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Reproduce the exemplar exercises](../EXEMPLAR-REVIEW.md)
 
 [Book contents](../CONTENTS.md) · [Previous chapter](05-rethinking-traditional-layered-architecture.md) · [Next · 7. Combining vertical slices with Clean Architecture](07-combining-vertical-slices-with-clean-architecture.md)

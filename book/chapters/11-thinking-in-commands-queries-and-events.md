@@ -78,6 +78,19 @@ sequenceDiagram
 
 The last check prevents an authentic late outcome from reviving cancelled work. A fact can be historically true and still fail to justify a current transition.
 
+## Choose a delivery path by asking who needs the work
+
+Alex wants the approval to start allocation, update Maya's activity list and inform her. Before configuring a broker, ask which results the browser must wait for, who owns each delayed action and what a new consumer needs to learn about the past. A **retained stream** keeps messages for a defined period so consumers can revisit them by reading from a recorded position. That is a separate requirement from delivering a message to the current subscribers.
+
+| ServiceMind requirement | Starting choice | Test the choice |
+| --- | --- | --- |
+| Decide whether seven days fits a catalogue rule. | Call the rule in the current process. | The user gets the answer without creating pending work. |
+| Ensure one owning worker takes responsibility for O7. | Persist an allocation job, then use a work queue if another process must receive the instruction. | Stop the worker and confirm the accepted obligation is available when it returns. |
+| Let Notifications and Timeline react independently. | Publish the approval fact to separate subscriptions. | Pause Timeline and check that Notifications can still progress. |
+| Build an activity view for decisions accepted before Timeline existed. | Backfill from authoritative history. Consider a retained stream if replay is an ongoing requirement. | Compare the rebuilt view with the decision records across the cutover, including approvals that arrive during the backfill. |
+
+The first three choices serve different needs within one application. A local calculation has no reason to wait for a remote subscriber. A directed command needs one owner even if several worker processes share the queue. An approval event can have several legitimate readers, each with its own recovery path. For a deeper comparison of queues, subscriptions and retained history, see [Designing Event-Driven Architecture](https://www.grizzlypeaksoftware.com/books/designing-event-driven-architecture).
+
 ## Separate local events from integration events
 
 A local domain event can express a change within one module. Its handlers might update related in-memory state before the owning transaction completes. Its lifetime and transaction policy belong to the module.
@@ -160,7 +173,5 @@ Classify the following proposals before choosing a transport.
 | Show team approval activity | Independent event reaction | How does the view catch up after an outage? |
 
 Now make Finance reserve funds before allocation. Simply subscribing Finance to the fact leaves Fulfilment free to run first. If reservation is mandatory, the workflow must represent awaiting funds and issue allocation only after an accepted reservation. The command/fact distinction helps reveal that missing coordination requirement before a broker is configured.
-
-In the next chapter we turn these meanings into contracts that can survive independent change.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](10-modelling-business-rules-approvals-and-concurrency.md) · [Next chapter](12-designing-event-contracts-and-integration-boundaries.md)

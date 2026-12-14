@@ -2,7 +2,7 @@
 
 **Synchronous interaction** keeps the caller waiting for the operation's result. **Asynchronous interaction** lets execution continue after work has been handed off, with completion reported later. Neither term determines durability by itself. An awaited HTTP call can have an uncertain external result, and a background task held only in memory can disappear on restart.
 
-A **handoff** transfers responsibility for unfinished work. In ServiceMind, approval must have a recoverable handoff to Fulfilment. This chapter follows an initially direct call, identifies where its promise breaks and derives the message boundary used in Chapter 14. The walkthrough is a design exercise for the future PostgreSQL and RabbitMQ milestone.
+A **handoff** transfers responsibility for unfinished work. In ServiceMind, approval must have a recoverable handoff to Fulfilment. This chapter follows an initially direct call, identifies where its promise breaks and derives the message boundary used in Chapter 14. The walkthrough traces the design using PostgreSQL for storage and RabbitMQ for delivery.
 
 ## Start with the simplest direct call
 

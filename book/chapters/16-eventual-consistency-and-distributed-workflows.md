@@ -1,5 +1,7 @@
 # Chapter 16. Eventual consistency and distributed workflows
 
+Maya's case says **Ready**, but the activity list still ends with **Approved**. The database is available. The component that updates the list has fallen behind. Before changing either screen, identify where the current status comes from and where the activity list gets its information.
+
 **Consistency** concerns whether related information obeys the rules the application promises. **Eventual consistency** allows different owners or views to reflect a change at different times, provided the system has a defined way to converge. A **distributed workflow** spans separate execution and failure boundaries, even when its participants are initially hosted together.
 
 ServiceMind's approval, provisioning and timeline do not finish simultaneously. This chapter explains what users can observe during that interval and how to prevent delayed information from authorising an invalid action. The examples are design walkthroughs for the durable application; Chapter 14 provides a runnable local model of two independent consumers.

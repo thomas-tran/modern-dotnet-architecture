@@ -1,5 +1,7 @@
 # Chapter 38. When to introduce microservices
 
+Sarah wants to restrict database creation to a worker that uses its own credentials. Alex can do that by separating the running processes. The team then has a further choice about whether the worker needs a separate release cycle, a service contract and its own data store.
+
 A **microservice** is a separately deployed application responsible for a bounded capability and its data. A **service boundary** is both an ownership and a communication boundary. A **distributed monolith** is a commonly used description for separately running components that still require tightly coordinated changes and shared assumptions.
 
 ServiceMind should introduce a separate service when a concrete requirement benefits from independent deployment, privileges, scaling or ownership enough to justify the additional operating cost. This chapter evaluates Fulfilment as a candidate and describes the acceptance path.
