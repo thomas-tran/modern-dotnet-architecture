@@ -29,7 +29,7 @@ Static SVG exports require their own print and EPUB proof. An interactive viewer
 
 The [ServiceMind onboarding overview](../book/figures/servicemind-overview.html) is a companion prototype of the reference design. Its [JSON specification](../book/figures/servicemind-overview.architecture.json) is the editable source. It shows primary paths. Outcomes return through owned messages, detailed in the chapter sequences.
 
-The overview groups the relay and broker into a delivery responsibility and groups two independent observers for orientation. Those groups do not imply one transaction or one subscriber. Detailed delivery figures separate them. The existing executable host covers eligibility. The diagram does not claim that every reference component is implemented.
+The overview groups the relay and broker into a delivery responsibility and groups two independent observers for orientation. Those groups do not imply one transaction or one subscriber. Detailed delivery figures separate them. The executable companion covers eligibility and the persistent Requests workflow. The broader map describes the target integration.
 
 The deterministic deliver command passed nine artifact checks with zero composition errors or warnings. Browser checks passed at 1440×900, 1600×1000, 1920×1080 and 2048×1320. Light and dark endpoint screenshots were inspected. The receipt records hashes and scope. The interactive prototype has not replaced the book's print figures.
 

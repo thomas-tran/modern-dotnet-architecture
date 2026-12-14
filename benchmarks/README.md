@@ -10,6 +10,4 @@ The interval starts before creating each fresh process and ends after decoding a
 
 startup-powershell-observations.json contains the PowerShell run used in Chapter 35, including ordered samples, environment, PowerShell version and executable SHA-256 hashes. Repeat on the target platform rather than treating one local result as a universal comparison.
 
-startup-observations.json and startup.py retain the earlier experiment and its original Python harness as historical measurement provenance. They are not required for the reader exercises. Do not attribute those older samples to the PowerShell script or combine the two harnesses into one sample distribution.
-
 No sustained mixed-load, full onboarding-workflow or cloud performance measurement is recorded here.

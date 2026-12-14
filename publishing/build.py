@@ -23,22 +23,15 @@ REPOSITORY = "https://github.com/thomas-tran/modern-dotnet-architecture"
 NAME = "architecting-modern-dotnet-applications"
 MD = MarkdownIt("commonmark", {"html": False, "xhtmlOut": True}).enable("table")
 EDITORIAL_FILES = {
-    "plan.md", "roadmap.md", "book/plan.md", "book/proposal.md",
-    "book/editorial-review.md", "book/exemplar-review.md", "publishing/readme.md",
-    "book/chapter-journey-review.md", "book/second-developmental-review.md",
-    "book/whole-book-review.md", "book/first-reader-review.md",
-    "book/dotnet-examples-plan.md",
+    "roadmap.md", "book/plan.md", "book/proposal.md",
+    "book/chapter-journey-review.md", "book/reference-book-review.md",
+    "publishing/readme.md", "publishing/diagrams.md",
 }
 
 
 def editorial_file(path):
     path = path.lower()
-    return (
-        path in EDITORIAL_FILES
-        or path.startswith("book/working-notes/")
-        or any(path.endswith("/" + resource) for resource in EDITORIAL_FILES)
-        or "/book/working-notes/" in path
-    )
+    return path in EDITORIAL_FILES or any(path.endswith("/" + resource) for resource in EDITORIAL_FILES)
 
 
 def source(relative):

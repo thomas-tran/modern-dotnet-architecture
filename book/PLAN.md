@@ -4,7 +4,7 @@
 
 Deliver the [proposal](PROPOSAL.md) through one continuing ServiceMind journey. The reader can read basic C# and HTTP. Introduce architectural concepts before relying on them and supply each lab's tools, working directory, input and expected observations.
 
-The [chapter journey review](CHAPTER-JOURNEY-REVIEW.md) supplies all forty chapter outcomes. The [second developmental review](SECOND-DEVELOPMENTAL-REVIEW.md) prioritises implementation depth. These are editorial documents, excluded from the standalone edition.
+Use the [chapter journey map](CHAPTER-JOURNEY-REVIEW.md) to check what each chapter hands to the next. The [roadmap](../ROADMAP.md) tracks implementation and verification. The [reference-book review](REFERENCE-BOOK-REVIEW.md) records the sources behind the editorial choices and the open reading trials.
 
 ## A chapter's work
 
@@ -56,27 +56,9 @@ Prefer actual handoffs between lessons. The producer model writes a disposable f
 
 Do not claim the continuous application exists because isolated scripts pass. The [roadmap](../ROADMAP.md) records separate milestones for persistent lifecycle, durable transport, provider simulation, model evaluation, agent tools, actual .NET credential verification and Azure deployment.
 
-## First revision batch
-
-1. **Correct the starting history.** Align the introduction, submission design and identifier introductions. Move repeated concurrency implementation to 10 and runtime publishing to 34.
-2. **Revise Chapters 13–17.** Follow one approval through receipt recovery, saved messages, repeated consumption, delayed views and targeted release. Give producer and consumer lessons a shared file and test their saved state.
-3. **Follow references.** Update the exercise guide, capstone pointers and packaging where material moves. Preserve exact chapter titles and number figures in reading order.
-4. **Prove the revision.** Run the changed lessons including deliberate mutations, check chapter order and local links, then rebuild and inspect the reader formats.
-5. **Record the result.** State which chapters were revised, what was tested and which application milestones remain open.
-
 ## The wider product scenario
 
 Use the [ServiceMind use case](SERVICEMIND-USE-CASE.md) and [pinned Sinew feature map](SINEW-FEATURE-COVERAGE.md) when selecting implementation increments. The story begins with the full business need and builds the database operation first. Human waits belong to persisted application state. Do not imply an implemented general workflow-engine integration in the pinned Sinew version. Keep transport, saga, stream and batch qualification explicit.
-
-## Subsequent batches
-
-| Batch | Manuscript and companion work | Completion evidence |
-| --- | --- | --- |
-| Feature-to-workflow | Consolidate Part II around a persisted .NET submission, approval and cancellation path. Implement PostgreSQL and RabbitMQ integration with a provider simulator. | Application-entry tests, stale-review rejection, rollback, subscriber isolation and reconciliation of late effects. |
-| AI and agent | Connect Chapters 18–23 using one dataset, candidate contract, saved responses and separate P12. | Measured model comparison, clarification path, accepted plan, working status tool and denied or revoked access. |
-| Digital trust | Connect Chapters 24–27 to a pinned .NET issuer/holder/verifier. | Selected disclosure, invalid proof rejection, account association, atomic challenge consumption and expiry histories. |
-| Deployment and operations | Provide explained Bicep and pipeline files, then carry one revision through an incident and restore. | Sandbox identity checks, compatibility observation, retained operation recovery and teardown inventory. |
-| Measurement and evolution | Complete one equivalent-work comparison and workflow experiment. Revise the closing cases from their evidence. | Reproducible raw results, bounded claims, cutover with unresolved operations and a worked final decision. |
 
 ## Architecture views
 
@@ -92,20 +74,8 @@ Run printed code and commands with recorded versions. Check expected negative ou
 
 An independent technical reader should execute the core journey and explain why each record exists. An editorial reader should challenge a choice and follow the worked response. Complete the resulting fixes before making a publication-ready claim. Rights, final edition metadata and release timing remain publication decisions.
 
-## Revision evidence and remaining construction
+## Companion and edition conventions
 
-Chapters 24–40 now carry the results of the earlier journey into trust, operations, performance and evolution. The digital-trust batch adds a pinned SdJwt.Net issuer/holder/verifier exercise. The deployment batch adds explained Bicep source for messaging and identities and an inactive manual preview workflow. The closing chapters solve projection migration, execution-owner cutover, procurement and shared-access cancellation as distinct cases.
+Use C# and .NET for executable application and mechanism exercises, PowerShell 7 for shell commands and verification, and Python for publishing and manuscript checks. Keep each published measurement with its actual harness, environment and raw samples.
 
-The executed protocol lesson and compiled infrastructure narrow two gaps from the developmental review. They do not complete authenticated account association, durable evidence acceptance or full Azure provisioning. Continue the application milestones in the roadmap, then revise the design walkthroughs against their integration evidence. Preserve the proposal's chapter names and teaching responsibilities.
-
-
-## Whole-book editorial and visual pass
-
-The [whole-book review](WHOLE-BOOK-REVIEW.md) records all forty chapter dispositions, primary teaching homes and release gates. Chapters 3–11 have been consolidated around distinct reader outcomes. The AI intake branch explicitly rejoins the main history, and P12 cancellation respects current case ownership and other active uses. Six new explanatory figures cover versions, retries, delegated permission, expiry, restore and cleanup ownership; three redundant early figures are removed.
-
-The continuous application, live-model evaluation, authenticated evidence association and full cloud integration remain separate implementation gates. The revised edition passed its printed lessons and structure checks. Its HTML, tagged PDF and EPUB contain forty chapters and eighty-five figures, with nineteen selected figure pages inspected and EPUBCheck reporting no errors or warnings. Independent reader review remains a release gate.
-
-
-## Reader language direction
-
-Use C#/.NET for executable application and mechanism lessons, and PowerShell 7 for setup, HTTP checks and operational automation. Follow the [.NET example migration](DOTNET-EXAMPLES-PLAN.md) before revising the printed listings. Python remains an authoring-tool dependency only. Preserve behaviour and measured provenance while removing the reader language detour.
+Use the feature, docs, bug or chore branch prefixes. Keep editorial planning and milestone status outside the standalone reader edition.

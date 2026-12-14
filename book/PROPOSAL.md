@@ -8,13 +8,13 @@
 
 Write for developers and technical leads who can read basic C# and an HTTP request. Teach architecture, messaging, AI integration and digital trust from their first consequential use. Supply tool prerequisites before the exercise that requires them. Optional language and shell help belongs near the lab or in reference material.
 
-The reader should finish able to structure an application around business operations, preserve a human decision through interruption, constrain an assistant and explain which evidence permits an external effect. ServiceMind is the continuing application. The main request prepares a developer for a team assignment, with repository access, a workspace, a temporary database, collaboration tools and training. Its first implemented operation follows the database request from submission to an identifiable allocation. The full [use case](SERVICEMIND-USE-CASE.md) and [Sinew feature coverage](SINEW-FEATURE-COVERAGE.md) define the wider demonstration.
+The reader should finish able to structure an application around business operations, preserve a human decision through interruption, constrain an assistant and explain which evidence permits an external effect. ServiceMind is the continuing application. The main request prepares a developer for a team assignment, with repository access, a workspace, a temporary database, collaboration tools and training. The first local workflow follows the database request through recorded approval and cancellation. The reference design follows the saved allocation instruction through to an identifiable resource. The full [use case](SERVICEMIND-USE-CASE.md) and [Sinew feature coverage](SINEW-FEATURE-COVERAGE.md) define the wider demonstration.
 
 The book combines vertical slices, selective Clean Architecture principles and event-driven collaboration because they answer different questions about the same application. Each mechanism must earn its place through a demonstrated problem, a credible alternative and a decision the reader can revisit.
 
 ## Editorial direction
 
-Retain the eight parts and forty chapter titles below. The [chapter journey review](CHAPTER-JOURNEY-REVIEW.md) assigns a distinct decision, activity and result to every chapter. The [second developmental review](SECOND-DEVELOPMENTAL-REVIEW.md) identifies the remaining practical gaps. Use both as the revision brief.
+Retain the eight parts and forty chapter titles below. The [chapter journey map](CHAPTER-JOURNEY-REVIEW.md) assigns a distinct decision, activity and result to every chapter. The [implementation roadmap](../ROADMAP.md) tracks the remaining integration work.
 
 A chapter starts with a result already established and a changed condition that requires new reasoning. It explains the concept, traces the mechanism, compares alternatives and develops an implementation or a worked decision. Verification returns to the initiating problem. End with the remaining uncertainty that the following chapter addresses.
 

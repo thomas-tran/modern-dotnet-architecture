@@ -30,9 +30,10 @@ function Start-LabHost {
             if ($null -eq $line) { break }
             $lines.Add($line)
             if ($line -match 'Now listening on:\s+(http://127\.0\.0\.1:\d+)') {
-                return [pscustomobject]@{ Process = $process; Address = $Matches[1]; ErrorTask = $stderr }
+                return [pscustomobject]@{ Process = $process; Address = $Matches[1] }
             }
         }
+        if ($stderr.IsCompletedSuccessfully -and $stderr.Result) { $lines.Add($stderr.Result) }
         throw "Host did not announce loopback readiness. $($lines -join [Environment]::NewLine)"
     }
     catch {

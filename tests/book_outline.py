@@ -62,7 +62,7 @@ def main():
             raise ValueError(f"Chapter missing from its contents row: {path}")
     if missing := chapters.keys() - seen:
         raise ValueError(f"Missing reader chapters: {sorted(missing)}")
-    for path in [*BOOK.rglob("*.md"), ROOT/"PLAN.md", ROOT/"ROADMAP.md", ROOT/"README.md"]:
+    for path in [*BOOK.rglob("*.md"), ROOT/"ROADMAP.md", ROOT/"README.md"]:
         for link in re.findall(r"\]\(([^)\s]+)\)", read(path)):
             if "://" not in link and not link.startswith("#"):
                 if not (path.parent / link.split("#")[0]).is_file():
