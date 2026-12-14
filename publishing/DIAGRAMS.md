@@ -38,3 +38,11 @@ The deterministic deliver command passed nine artifact checks with zero composit
 Keep the specification and accepted HTML together under book/figures. Revalidate and redeliver after a specification change. Preserve the artefact receipt and keep browser evidence under ignored build outputs. Update captions and related prose whenever a responsibility or edge changes.
 
 The publication plan should identify which views change with each part. Add the SD-JWT trust path and Azure hosts in their own views after those concepts have been introduced. The early overview remains small enough to orient a reader.
+
+## Print-legibility pass
+
+The whole-book pass adds six focused visual explanations and removes three repeated early figures. Long horizontal chains and disconnected subgraphs were rearranged for the page. Module and contract views use shorter labels with detail in the accompanying text. Sequence diagrams use narrower actor boxes and gaps while retaining wrapped labels.
+
+The SVG view box can identify figures likely to shrink excessively at A4 text width. Treat that estimate as a triage tool, not a measured typography guarantee. Proof the rendered PDF, including branch labels, edge crossings and captions. Recheck EPUB and narrow-screen layouts after changing renderer settings.
+
+The reference appendix now separates resource-case readiness from plan completion. Its compact overview groups independent observers for space and states that grouping explicitly.

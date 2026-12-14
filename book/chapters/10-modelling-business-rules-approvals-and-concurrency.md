@@ -28,19 +28,17 @@ A **lost update** happens when one writer overwrites a change without detecting 
 
 ## Distinguish concurrency from a retry
 
-A **retry** repeats an attempt after a failure or uncertain response. **Idempotency** means that repeating the same intended operation has the same business effect as performing it once. An idempotency key identifies that intention within a documented scope.
+A **retry** repeats an attempt after a failure or uncertain response. A scoped retry key identifies the intended interaction so its accepted result can be recovered. This is different from asking whether the displayed revision is still current.
 
 The expected revision and the retry key serve different purposes. The revision identifies what Priya reviewed. The retry key lets an authorised caller recover the result of a particular completed HTTP operation. A repeat must preserve both meanings. We will first demonstrate the conditional write, then describe the receipt used for response recovery.
 
-## Follow an edit that overtakes a review
+## Exercise two different schedules
 
-At 09:02 Priya opens Maya’s request for a development database. The review page shows seven days. At 09:03 Maya changes the duration to three days. At 09:04 Priya clicks Approve on the page she already has open.
+The stale-browser schedule starts with Priya opening revision 1 at 09:02. Maya commits revision 2 at 09:03. Priya attempts the old revision at 09:04.
 
-Both durations meet the catalogue limit. Priya is still an authorised manager. Yet accepting the request without checking its revision would record approval of terms she never reviewed.
+Chapter 7 examined a narrower race: the handler loaded and permitted revision 1 before Maya's edit committed. Both schedules need a condition at the write, even though only the second defeats an entry-time freshness check.
 
-The previous chapter returned advice without storing state. Approval makes a durable claim about who accepted which terms. This chapter models that claim, follows the competing writes and runs an executable database exercise. The exercise uses SQLite to make conditional writes, rollback and competing decisions reproducible with Python’s standard library. The target ServiceMind adapter uses PostgreSQL and needs its own integration tests before the full workflow is verified.
-
-The diagram in Chapter 7 examined a second schedule. The handler read revision 1 and obtained a favourable policy result before the edit committed. Here the first schedule is an already stale page. Both require a condition at the write. A check made only when opening the page or entering the handler leaves the second schedule unsafe.
+The Python and SQLite exercise below makes conditional writes, rollback and competing decisions reproducible. The target PostgreSQL adapter requires the same acceptance cases on its own isolation and locking behaviour.
 
 ## Give each business fact a stable meaning
 
@@ -131,6 +129,8 @@ The revision is evidence of what the browser displayed. It supplies no authority
 ## Put the condition inside the update
 
 A read followed by an unconditional update is still unsafe inside a handler. Another connection can edit the row between those statements. The final write must include its preconditions.
+
+**SQL**, Structured Query Language, expresses operations over relational records. A **conditional update** changes only rows satisfying its predicates. A **unique constraint** rejects a second record with the same constrained key.
 
 ```sql
 UPDATE requests.cases
@@ -304,13 +304,35 @@ Inspect both results and state. A losing connection that receives a timeout may 
 
 The reverse ordering matters too. If the approval commits before Maya’s edit, the edit operation must observe that the case is approved and follow the chosen cancellation-and-replacement policy. Merely testing stale approval after a successful edit leaves the opposite write path unprotected.
 
-### Model the edit guard explicitly
+### Keep the three counters distinct
 
-An edit is itself a command with preconditions. It needs the expected input or case version, a current permitted state and the requester’s authority. Two browser tabs editing the same pending case can otherwise overwrite one another before a manager ever sees the request.
+An edit is also a guarded command. It needs current requester authority, an expected version and a state in which its change is allowed.
 
-Keep the counters meaningful. Input version tracks the source text. Review revision tracks accepted terms. A spelling edit can invalidate a pending analysis result without changing the meaning of already accepted terms, according to the application’s policy. An edit that changes the requested duration must produce new accepted terms before review. An ambiguous edit should withdraw the case from review.
+An **input version** identifies source text. A **review revision** identifies accepted material terms. A **case-state version** orders accepted changes to the case's published state. Their counters need not advance together.
 
-Write those cases as a table before deciding the schema. The final approval guard must observe a state and revision that reflect the edit policy. A function returning a Boolean called IsValid cannot explain which version of the text or terms it evaluated.
+A spelling correction can invalidate an analysis attempt while leaving agreed terms unchanged under the chosen policy. Changing duration creates new terms. Accepting readiness or cancellation changes case state while the reviewed three-day terms remain historical.
+
+```mermaid
+flowchart TB
+    subgraph Input[Source text changes]
+        direction LR
+        I[Input version] --> IS[Older analysis becomes stale]
+    end
+    subgraph Terms[Accepted terms change]
+        direction LR
+        R[Review revision] --> RS[Older review becomes stale]
+    end
+    subgraph Progress[Accepted state changes]
+        direction LR
+        V[Case-state version] --> VS[Older snapshot becomes stale]
+    end
+    Input ~~~ Terms
+    Terms ~~~ Progress
+```
+
+*Figure 10.4. Three counters protect three different promises. Matching one version cannot establish freshness at another boundary.*
+
+Test these changes independently before choosing the schema. The case-state version becomes important when Chapter 16 applies status snapshots that arrive out of order.
 
 ## Retain enough history for a later explanation
 
@@ -320,17 +342,11 @@ History also assists recovery. When a provider reports a seven-day allocation fo
 
 Retention and privacy introduce their own requirements. Keep only the evidence needed for the business and operating purpose, and control who may read it. A raw external credential may reveal substantially more than a minimal verified training receipt. The digital trust chapters examine that choice. The concurrency model must preserve the reference to the evidence used without making every record a copy of the original presentation.
 
-## Check the accepted record, not just the losing response
-
-In the competing-approval run, identify which revision the winner actually accepted. Then inspect the decision count and the case state. The losing call returning a conflict is useful evidence, but it would not catch a stray decision row left behind in a separate transaction.
-
-Repeat the test against the real store using independent connections. In the full approval path, also check that the decision and its outgoing work exist together and that the loser created neither. This adds a concrete assertion when you move from the SQLite example to the outbox exercise in Chapter 14.
-
 ## Review the complete acceptance set
 
 The persistence adapter must pass stale-revision, competing-approval and rollback cases against PostgreSQL. The application also needs tests for self-approval, wrong tenant, revoked assignment, invalid catalogue terms and a caller that lacks permission to read the case. HTTP tests verify that denials expose no private current state.
 
-Finally, transfer the design to purchasing. A supplier reduces a quote after review begins. An organisation may allow approval to stand below an agreed ceiling. That requires a different invariant involving amount, currency and substitutions. ServiceMind’s exact-revision rule is a chosen policy. The architecture makes the terms, authority and commit boundary visible so the purchasing team can express its own policy.
+Inspect the winner as well as the loser: one decision must identify the exact accepted revision, and a rejected attempt must leave no partial record. Chapter 14 adds outgoing work to that same acceptance boundary.
 
 At the end of Part II, the application has a clear owner for its case, a cohesive operation for each intention and a way to preserve decisions under competing changes. The next part gives those decisions durable consequences outside their owning module.
 

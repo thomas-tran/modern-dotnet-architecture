@@ -8,7 +8,7 @@ These pressures concern resources and ownership. They do not yet establish a nee
 
 ## Define what is evolving
 
-A **module** owns a capability, its rules and the writes that change its state. A **modular monolith** deploys those capabilities together while preserving their boundaries. A separate process can isolate memory or privilege and still belong to the same application release and owner.
+Keep the module ownership established in Chapter 8. A separate process can isolate memory or privilege while remaining part of the same application release and owner. Growth alone does not require another service.
 
 **Architectural evolution** changes those arrangements in response to evidence. A **migration** is the controlled movement from one working arrangement to another. It needs an end condition, an account of overlapping versions and a recovery route.
 
@@ -24,7 +24,7 @@ The modular monolith remains useful while a shared release cycle and local trans
 | Provider administration needs narrower privilege | Separate execution identity and host | Web execution cannot use provider administration |
 | A new team needs an independent release | Evaluate a service boundary | Compatible contracts and operational ownership exist |
 
-A **projection** is a view built from authoritative facts for a particular query. It can improve Timeline reads without becoming the authority for approval or available provider capacity.
+The derived projection introduced in Chapter 16 can improve Timeline reads without becoming the authority for approval or available provider capacity.
 
 For the worked migration, Timeline will own an activity table populated from accepted facts. Requests continues to own decisions. Fulfilment continues to own provider operations. The migration changes how support reads history, not who may authorise work.
 
@@ -53,7 +53,7 @@ The migration succeeds when the original history is accounted for, duplicate rep
 
 ## Design the historical backfill
 
-A **backfill** populates a new representation from historical records. A **watermark** identifies a position used to relate that history to later changes.
+Chapter 16 distinguished replaying retained delivery from backfilling missing history. Here, a **watermark** identifies a source position used to connect that historical copy with later changes.
 
 A timestamp alone is a weak watermark when several records can share a time or arrive late. Use a source-defined stable position where available. If sources have independent positions, retain one per source instead of inventing a global order.
 

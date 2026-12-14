@@ -1,6 +1,6 @@
 # Chapter 27. Integrating verifiable evidence into business workflows
 
-At 09:00 ServiceMind accepts Daniel's training evidence for R84. It remains valid until 10:00. Priya approves the three-day revision at 09:50. The allocation instruction waits while the provider is unavailable.
+At 09:00 UTC ServiceMind accepts Daniel's training evidence for R84. It remains valid until 10:00. Priya approves the three-day revision at 09:50. The allocation instruction waits while the provider is unavailable.
 
 At 10:01 the worker is ready to start O84. The credential was genuine and the approval really happened. The required evidence is no longer current. The application needs to preserve those historical facts while refusing an effect that its current policy does not allow.
 
@@ -88,10 +88,10 @@ Return to 09:59 with the same evidence. This time the start verdict passes and t
 
 Now a real resource exists. The second check cannot make that creation disappear. It can prevent availability and create a targeted release obligation.
 
+Two further cases require reconciliation beyond the timed comparison.
+
 | Observation | Receipt and decision | Fulfilment record | Required continuation |
 | --- | --- | --- | --- |
-| Expired before start | EV84 and approval remain historical. | O84 blocked with no allocation attempt. | Renewal and new authority. |
-| Expired after provider acceptance | Same historical facts remain. | Ref84 retained against O84. | Withhold readiness and release the exact resource. |
 | Reply lost after acceptance | Evidence may now be expired. | O84 outcome uncertain. | Reconcile the original attempt before selecting cleanup. |
 | Old success arrives after replacement | Old EV84 still belongs to R84. | Old reference remains attributable to O84. | Resolve old cleanup without changing replacement O85. |
 
@@ -110,6 +110,19 @@ That policy costs another review. It keeps the initial model clear while avoidin
 P84, Daniel's wider onboarding plan, can show useful partial progress. Team tools and training assignment may already be complete while resource access is blocked. A receipt for R84 does not automatically authorise unrelated plan tasks. Each owner checks the required evidence scope and current policy.
 
 Do not rerun the entire plan with new identities because one task needs renewal. Link the replacement where the plan policy permits it and retain the original accepted task history. Explain the changed authority to the reviewer.
+
+```mermaid
+flowchart TB
+    E[EV84 valid until 10:00 UTC] --> A[Branch A: attempt start at 10:01]
+    E --> B[Branch B: start at 09:59]
+    A --> Block[Evidence expired: no provider call]
+    B --> Accept[Provider accepts original O84]
+    Accept --> Expire[Evidence expires at 10:00]
+    Expire --> Result[Ref84 returned at 10:01]
+    Result --> Cleanup[Withhold readiness and release Ref84]
+```
+
+*Figure 27.2. The same expiry instant produces different obligations. Before initiation there is no resource; after provider acceptance there may be an exact resource to release.*
 
 ## Rehearse the boundary with a controlled clock
 

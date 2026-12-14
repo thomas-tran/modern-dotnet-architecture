@@ -10,7 +10,7 @@ These decisions shape the software. **Architecture** describes how an applicatio
 
 ## Separate a person, an account and a tenant
 
-Priya uses an **account**, the identity the application recognises. ServiceMind also partitions access by **tenant**, an organisational boundary used to keep cases and permissions separate. Inventory is one tenant in this example. A manager in another tenant may have the same job title as Priya while having no access to Maya's case.
+Priya uses an **account**, the identity the application recognises. ServiceMind also partitions access by **tenant**, an organisational boundary used to keep cases and permissions separate. Inventory is one tenant in this example. A manager in another tenant may have the same job title as Priya while having no access to Maya's case. Inventory and Finance name separate tenant partitions in the examples. A tenant may contain several teams, so matching the tenant does not establish a reviewer assignment.
 
 A **boundary** marks a point where information or responsibility changes hands. Priya crosses one when she sends a decision from her browser to ServiceMind. ServiceMind crosses another when it asks the provider for a database. Creating the database is an **external effect** because it changes something outside ServiceMind's own records.
 
@@ -110,7 +110,7 @@ These cases reveal two different responsibilities. The application must remember
 
 ## Follow the case through a change of terms
 
-Return to the point before approval in the control history. Maya now changes the request from seven days to three. Her case keeps its identity. This changed-terms history is the one we carry into the implementation chapters. The original ticket and the accepted terms serve different purposes. The ticket explains how the request began. The **review revision** identifies the version of the complete terms presented for a decision.
+Return to the point before approval in the control history. Maya now changes the request from seven days to three. Her case keeps its identity. This changed-terms history is the one we carry into the implementation chapters. The original ticket and the accepted terms serve different purposes. The ticket explains how the request began. The revision introduced above identifies the complete terms presented for a decision.
 
 Suppose Priya still has the seven-day page open. She can be the right manager and still be looking at the wrong version. If she clicks **Approve**, ServiceMind can ask her to reopen the case and review the three-day version. It must be possible to tell later whether there was a decision about those three days or merely an attempt to approve an outdated page.
 

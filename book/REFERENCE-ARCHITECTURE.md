@@ -4,7 +4,7 @@
 
 When ServiceMind tells Priya that she approved Maya’s database, Requests has committed a decision about specific terms and recorded the work owed. Maya can read that decision while the broker is offline. She can use the resource only after the provider has returned an identifiable allocation and Requests has accepted that outcome against the current case.
 
-This reference design traces the full workflow. The executable companion demonstrates the eligibility query. Follow the walkthroughs in [Chapter 6](chapters/06-understanding-vertical-slice-architecture.md), [Chapter 7](chapters/07-combining-vertical-slices-with-clean-architecture.md) and [Chapter 14](chapters/14-reliable-messaging-with-the-transactional-outbox.md) to see which boundaries can already be exercised locally.
+This reference design traces the full workflow. The executable companion demonstrates the eligibility query. [Chapter 6](chapters/06-understanding-vertical-slice-architecture.md) defines the proposed durable submission. The executable policy in [Chapter 7](chapters/07-combining-vertical-slices-with-clean-architecture.md) and connected producer in [Chapter 14](chapters/14-reliable-messaging-with-the-transactional-outbox.md) exercise narrower local boundaries.
 
 The wider product request prepares Maya for an Inventory assignment, including repository access, a workspace, collaboration tools, a temporary database and training. R42 is the first resource case developed in the implementation. The separately reviewed plan P12 coordinates the remaining outcomes and checks whether R42's current allocation can satisfy its database task. A plan reference never authorises a duplicate O7.
 
@@ -12,28 +12,23 @@ The wider product request prepares Maya for an Inventory assignment, including r
 
 ```mermaid
 flowchart TB
-    Human[Employee or reviewer] -->|Authenticated session| Entry[Entry adapters]
-    Agent[Assistant acting for a user] -->|Scoped tool invocation| Entry
-    Holder[Contractor holding a credential] -->|Selected disclosures and holder proof| Verifier
-    subgraph Host[ServiceMind application]
-        Entry -->|Typed operation and trusted caller| Requests[Requests]
-        Analysis[Analysis] -->|Candidate terms and input version| Requests
-        Verifier[Evidence verifier in Requests] -->|Verified facts for this revision| Requests
-        Requests -->|Commit| DB[(Requests data and outbox)]
-        DB --> Relay[Relay]
-    end
-    Analysis <-->|Bounded text and structured proposal| Model[Optional local model]
-    Relay -->|Committed envelopes| Broker[Broker]
-    Broker --> Fulfilment
-    Broker --> Notifications
-    Broker --> Timeline
-    Fulfilment -->|Operation key| Provider[Provider simulator]
-    Provider -->|Resource reference or uncertain outcome| Fulfilment
-    Fulfilment -->|Outcome through its own outbox| Broker
-    Broker -->|Provisioning outcome| Requests
+    Actor[Human or delegated agent] -->|Validated entry| R[Requests]
+    Holder[Credential holder] --> V[Evidence verifier]
+    V -->|Verified assertion| R
+    Model[Optional local model] --> A[Analysis]
+    A -->|Versioned candidate| R
+    R --> DB[(Owned decision and outbox)]
+    DB --> Relay[Relay]
+    Relay --> B[Broker]
+    B --> F[Fulfilment]
+    B --> O[Notifications and Timeline]
+    F --> P[Provider simulator]
+    P -->|Original resource outcome| F
+    F -->|Retained outcome| B
+    B -->|Outcome for original case| R
 ```
 
-*Figure R.1. A caller crosses an entry boundary before reaching Requests. The verifier and model produce different kinds of evidence. Only Requests writes the decision. The broker connects separately owned operations even when the worker and web endpoint share a host.*
+*Figure R.1. This logical ownership view groups primary paths. Requests owns decisions; verifier and model results establish different facts. Notifications and Timeline are grouped for space but receive independently. Boxes do not imply separate processes.*
 
 | Owner | Facts it may write | Boundary another module uses |
 | --- | --- | --- |
@@ -58,11 +53,13 @@ erDiagram
     OPERATION ||--o| RELEASE : compensates
 ```
 
-*Figure R.2. A case can await clarification before any reviewable revision exists. One approved revision can initiate several operations in a cohort. The lines denote logical relationships across owners and impose no cross-module database writes.*
+*Figure R.2. This is the resource-case model. A case can await clarification before a reviewable revision exists. A cohort extension can initiate several resource operations; P12 remains a separate plan with its own task ledger. Relationships impose no cross-module writes.*
 
 Use tenant plus case identity for all case lookups. R42 identifies Maya’s case. Its input version changes whenever she edits the text. The review revision changes when Requests accepts complete, materially different terms. The two counters can diverge. A spelling correction may require fresh analysis without creating a new reviewable revision. If an edit makes the current terms uncertain, withdraw them from review until Requests accepts terms for the current input. An older browser must then fail its approval guard even if it presents the last known revision.
 
 D4 identifies Priya’s decision on revision 2. O7 identifies the requested database allocation. M9 and E9 identify the fulfilment command and approval event respectively. A second delivery of M9 still refers to O7. A replacement allocation gets a new operation identity. A correlation identifier groups records when investigating a case. It cannot determine whether an individual operation has already succeeded.
+
+P12 has its own review revision, task identities and accepted outcomes. Its database task can reference R42 under a current reuse rule without creating another O7. Releasing that resource after plan cancellation requires accepted cancellation scope, current authority over R42 and no other active use. A case-state version orders status changes independently of input and review versions.
 
 ## Lifecycle and invariants
 
@@ -88,7 +85,7 @@ The manager must be human, in the correct tenant, assigned to the resource and d
 
 For the contractor journey, Daniel presents evidence for case R84 and its current revision. O84 identifies the original allocation, Ref84 identifies its provider result and O85 is the separate allocation for the replacement case. Require issuer trust, signature and disclosure verification, holder binding, verifier audience, fresh nonce, expiry and an approved association between the holder and signed-in account. Atomically consume the challenge and record the minimal outcome. The verifier shares the eligibility result and validity window with the review path. Exclude the credential, exam score and raw disclosures from events, prompts and routine telemetry. Holder binding is a design choice for this exercise under [RFC 9901](https://www.rfc-editor.org/rfc/rfc9901.html#section-3.3).
 
-Require current evidence both before initiating a provider call and before exposing its result. When verification is unavailable, keep the allocation pending or blocked for reconciliation. If validity expires in flight, retain the provider result and release the exact allocation. For renewal, close the blocked case and create a linked replacement with fresh evidence, review and operation identity. This preserves one decision per approved revision and makes a delayed reply to O7 harmless to its replacement. For a multi-task plan, a case becomes ready when every required operation has an accepted outcome. A partially provisioned plan must expose pending, blocked and released operations separately. Continuous entitlement monitoring after activation requires a separate operating policy.
+Require current evidence both before initiating a provider call and before exposing its result. When verification is unavailable, keep the allocation pending or blocked for reconciliation. If validity expires in flight, retain the provider result and release the exact allocation. For renewal, close the blocked case and create a linked replacement with fresh evidence, review and operation identity. This preserves one decision per approved revision and prevents an old O84 reply from changing O85. P12 and P84 are separate plans: each completes only when every required task has an accepted outcome. R42 readiness alone cannot complete P12. Partial plans expose pending, blocked and released work separately. Continuous entitlement monitoring after activation requires a separate operating policy.
 
 ## Follow one transaction across the message topology
 

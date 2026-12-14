@@ -179,12 +179,20 @@ Then send M11 with O7 and seven days. The envelope is new, so the inbox alone wo
 
 M10 is different. It carries O7 with equivalent terms, and the model accepts the envelope without creating another effect. An application may instead quarantine unnecessary new envelopes under its contract, but it must preserve the single intended job and classify any term conflict.
 
-| Scope | Example identity | What must match |
-| --- | --- | --- |
-| Client acceptance | Scoped approval retry key | Validated case, revision and decision intention. |
-| Consumer delivery | Tenant, logical consumer and M9 | The retained envelope under its payload policy. |
-| Allocation | Tenant and O7 within its defined operation scope | The original approved allocation terms. |
-| Replacement | O8 linked to a newly authorised request | Its own accepted intention, independently of O7. |
+```mermaid
+flowchart TB
+    Lost[Where was the reply lost?] --> HTTP[Browser interaction]
+    Lost --> Message[Consumer acknowledgement]
+    Lost --> Remote[Provider call]
+    HTTP --> Key[Scoped retry key]
+    Key --> Receipt[Recover original decision]
+    Message --> Inbox[Logical consumer and message ID]
+    Inbox --> Job[Recover committed local effect]
+    Remote --> Operation[Original operation key]
+    Operation --> Resource[Find original resource or retain uncertainty]
+```
+
+*Figure 15.2. The recovery identity follows the boundary that lost its reply. A client receipt, a consumer inbox and a provider operation establish different facts.*
 
 Deduplicating only by employee and resource type would suppress a legitimate replacement O8. Deduplicating only by message ID would miss M10 asking for the old O7. Pick identities according to the question being answered.
 
@@ -223,7 +231,7 @@ Using the saved model, explain why each of these requires a different record.
 - RabbitMQ offers M9 after losing the consumer acknowledgement.
 - A provider creates Ref7 but its reply disappears.
 
-The first uses the scoped receipt from Chapter 13. The second uses the inbox and local effect built here. The third requires evidence from the external operation. If an operator says “retry the failed request”, ask which boundary is unresolved before selecting an action.
+The first uses the scoped receipt designed in Chapter 13 and exercised by Chapter 14's producer. The second uses the inbox and local effect built here. The third requires evidence from the external operation. If an operator says “retry the failed request”, ask which boundary is unresolved before selecting an action.
 
 Now inspect the interval where Timeline was paused. D4 existed and Fulfilment had O7, but Maya's activity view contained no approval. Duplicate protection did not make every view current. Chapter 16 follows that discrepancy and decides which records the interface may trust.
 

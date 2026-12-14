@@ -97,3 +97,10 @@ An independent technical reader should execute the core journey and explain why 
 Chapters 24–40 now carry the results of the earlier journey into trust, operations, performance and evolution. The digital-trust batch adds a pinned SdJwt.Net issuer/holder/verifier exercise. The deployment batch adds explained Bicep source for messaging and identities and an inactive manual preview workflow. The closing chapters solve projection migration, execution-owner cutover, procurement and shared-access cancellation as distinct cases.
 
 The executed protocol lesson and compiled infrastructure narrow two gaps from the developmental review. They do not complete authenticated account association, durable evidence acceptance or full Azure provisioning. Continue the application milestones in the roadmap, then revise the design walkthroughs against their integration evidence. Preserve the proposal's chapter names and teaching responsibilities.
+
+
+## Whole-book editorial and visual pass
+
+The [whole-book review](WHOLE-BOOK-REVIEW.md) records all forty chapter dispositions, primary teaching homes and release gates. Chapters 3–11 have been consolidated around distinct reader outcomes. The AI intake branch explicitly rejoins the main history, and P12 cancellation respects current case ownership and other active uses. Six new explanatory figures cover versions, retries, delegated permission, expiry, restore and cleanup ownership; three redundant early figures are removed.
+
+The continuous application, live-model evaluation, authenticated evidence association and full cloud integration remain separate implementation gates. The revised edition passed its printed lessons and structure checks. Its HTML, tagged PDF and EPUB contain forty chapters and eighty-five figures, with nineteen selected figure pages inspected and EPUBCheck reporting no errors or warnings. Independent reader review remains a release gate.

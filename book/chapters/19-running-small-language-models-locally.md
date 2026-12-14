@@ -4,7 +4,7 @@ The task is now precise. For the ticket “Development database until sprint end
 
 A **model runner** loads trained model files and serves inference. A **model artifact** contains the weights and configuration for a particular candidate. Running locally makes the first experiment possible without a cloud account. It still requires a suitable artifact, enough memory and an explicit operating boundary.
 
-This chapter obtains one response in the shape that Chapter 20 consumes. Use the saved fixture if you are reading without a runner. The book has not yet selected or measured its final model, so one successful call establishes connectivity rather than model quality.
+This chapter obtains one response in the shape that Chapter 20 consumes. Use the saved fixture if you are reading without a runner. One successful call establishes connectivity. Model quality requires the frozen comparison from Chapter 18; the saved fixture is authored test input.
 
 ## Select the candidate and record the machine
 

@@ -1,147 +1,63 @@
 # Chapter 6. Understanding Vertical Slice Architecture
 
-Priya wants a review screen that shows the requested duration. Maya wants a form that tells her whether the request fits the company rule. The two screens use some of the same information, but changing one should not force a developer to change the other. How should Alex group the code so he can see what each operation does?
+Maya closes her laptop after clicking Submit. Tomorrow she expects to find a saved request. The eligibility query from Chapter 3 cannot supply that result. It calculates an answer and remembers no case.
 
-Vertical Slice Architecture organises application code around use cases. A **vertical slice** contains the behaviour needed to carry one operation from its entry point to its observable result. For example, SubmitRequest accepts input, checks the caller and data, creates a case and returns its identity. GetRequest reads a permitted view. ApproveRequest records a reviewer’s decision about particular terms.
+An engineer suggests adding an insert to EligibilityHandler. Priya often checks several possible durations before choosing one. Should every check now create a request? The screen may look similar, but asking a question and accepting a submission promise different outcomes.
 
-The word *vertical* refers to crossing the technical responsibilities needed for that operation. A slice can include an endpoint, input validation, application logic, persistence and response mapping. The code may occupy several files. Its organising principle is the operation a caller wants to perform.
+A **vertical slice** groups the code for one application operation from input through behaviour to result. It keeps that operation's contract and failure paths together. The slice can contain several files and call shared rules owned by its module.
 
-## Understand the boundary of a slice
+## Choose the boundary by the promise
 
-A **feature** is a piece of application behaviour. In this book we use a slice for a specific operation within a feature area, so its promise can be named and tested. “Manage requests” is broad enough to contain several slices. “Approve the displayed revision” is precise enough to describe an input, authority requirement, state change and result.
+A layer groups a kind of technical responsibility. A slice groups an intention a caller can express. The two arrangements answer different navigation questions. Inside a slice, input translation, policy and storage remain distinct responsibilities.
 
-A slice starts at the application entry boundary and ends with an observable outcome. The caller can receive an answer, a durable identifier or a conflict. Following the failure outcomes is part of understanding the slice. An implementation that explains only its favourable response leaves much of its contract unstated.
-
-The same technical responsibilities recur in several slices. Each operation may have input validation, an access check and a result. That does not require copying a business rule everywhere. Shared policy stays with the business capability that owns it. The slices call that policy when their promises require it.
-
-**Cohesion** describes how closely responsibilities belong together. A slice aims to keep the code for one operation cohesive. **Coupling** describes the dependencies between parts of the application. A shared mutable DTO can couple submission and approval because a field needed by one becomes something the other must interpret. An explicit shared rule can be useful coupling when two operations must make the same decision.
-
-## Compare the two organising directions
-
-A layered view groups all presentation code together, all application coordination together and all persistence code together. A slice view lets a reviewer find the input, behaviour and outcome of SubmitRequest together, then inspect its dependencies. A team can retain distinct technical responsibilities inside a slice.
+**Cohesion**, introduced in Chapter 2, gives us a practical test. Pieces belong together when they change for the same reason. A submission result and its HTTP mapping often do. A catalogue limit used by several operations needs a shared owner because those operations must agree on its meaning.
 
 ```mermaid
 flowchart TB
-    subgraph Submit[SubmitRequest slice]
-        S1[Input and caller] --> S2[Creation behaviour]
-        S2 --> S3[Persist case and return identity]
+    subgraph Check[Query slice]
+        direction LR
+        Q[Ticket and reviewer] --> Rule[Shared catalogue rule]
+        Rule --> Answer[Advisory verdict]
     end
-    subgraph Read[GetRequest slice]
-        R1[Identity and caller] --> R2[Permitted projection]
-        R2 --> R3[Return visible fields]
+    subgraph Submit[Submission slice]
+        direction LR
+        I[Ticket and requester] --> Save[Save intake]
+        Save --> Case[Case identity]
     end
-    subgraph Approve[ApproveRequest slice]
-        A1[Expected revision and reviewer] --> A2[Approval behaviour]
-        A2 --> A3[Conditional write and result]
-    end
-    A2 --> Policy[Shared Requests policy]
-    S2 --> Policy
+    Check ~~~ Submit
 ```
 
-*Figure 6.1. Three slices have distinct inputs and outcomes. Two behaviours may depend on policy owned by the same capability. The diagram shows logical organisation and execution within each operation.*
+*Figure 6.1. Each slice ends at a different observable result. Catalogue policy remains shared where its meaning is the same; submission does not acquire eligibility's restricted reviewer contract.*
 
-Grouping by use case helps when changes tend to affect one operation’s input, rules and result together. It can also expose a rule used in several places. The team must still decide where that rule belongs. Naming folders after features does not automatically preserve the lifecycle or prevent unsafe data access. [Vertical Slice Architecture](https://www.jimmybogard.com/vertical-slice-architecture/)
+The current lab restricts CheckEligibility to reviewers to demonstrate access checks. A submission operation instead needs the requester relationship appropriate to intake. Copying a query's access attribute would be as misleading as copying its result type.
 
-The remainder of this chapter applies this definition to the difference between checking eligibility and submitting a durable request. Chapter 7 explains how shared business rules can remain independent of the outer frameworks that invoke them.
+A slice is not necessarily a service, an assembly or a database. Its owner remains Requests. Chapter 8 will establish which other modules may collaborate with that owner.
 
-## Discover two operations in one screen
+## Give each operation an explicit contract
 
-Maya closes her laptop just after clicking Submit. When she returns, she expects to find her request for a development database. Yesterday the service desk could answer a narrower question. Given a catalogue line and a reviewer, it could say whether seven days fell within policy. A successful answer left nothing for Maya to find tomorrow.
+A **contract** states what a caller may rely on for the stated input and conditions. Include the failure outcomes, not only the favourable response.
 
-An engineer opens the eligibility handler and considers adding a database insert before it returns. There is already an endpoint, an input containing the ticket and a result the browser understands. It looks like a small change. Now imagine Priya opening three tabs to check three possible durations. Should those three checks create three requests in Maya’s queue? The difference between checking and submitting is a difference in what the application promises. It deserves two operations.
-
-Use the response observations from Chapter 3 as the starting contract. Here we decide which responsibilities belong to checking and which belong to submission. The submission design shows a new durable result. Chapter 9 assembles the C# query and its dispatch path.
-
-## Find the unit of change
-
-Imagine receiving two work items on the same morning. The first asks for a link to the newly created case in the submission response. The second changes the maximum duration for a development database. A response link belongs to submission. A duration limit belongs to the business rule used wherever the application promises to enforce that limit. Putting both in a common request service makes two independent changes look related. Copying the duration rule into every endpoint creates the opposite problem. At the next policy change one route might permit eight days while another refuses them.
-
-This is the practical meaning of cohesion. Keep things together when a change to one is likely to require a change to the others. Use a shared rule when two operations must reach the same decision for the same reason. Similar-looking fields alone make a poor basis for sharing. The raw ticket, the model’s suggested duration and the reviewer’s accepted duration can all contain the word “seven”. They come from different actors, at different times, and carry different authority. [Vertical Slice Architecture](https://www.jimmybogard.com/vertical-slice-architecture/)
-
-### Read the project as it exists today
-
-```text
-src/ServiceMind.Eligibility/
-    Program.cs                      HTTP endpoint and host composition
-    LabCaller.cs                    synthetic caller and reviewer policy
-    Features/CheckEligibility.cs    typed query, declared access and handler
-    Core/RequestPolicy.cs           catalogue fixture and advisory decision
-    LabPage.cs                      browser form
-tests/eligibility.py                exercises the published HTTP application
-```
-
-The first application has one feature. Keeping a short endpoint in the composition root is a reasonable cost at this size. The path becomes inconvenient when a second feature adds different validation, access requirements and response codes to the same file. At that point move each route next to its handler and leave registration in the host. A slice can cross several files. Its boundary should be apparent to the developer reviewing a change regardless of how many files the editor opens.
-
-```mermaid
-flowchart TB
-    H[Host composition] --> E[Eligibility endpoint]
-    E --> Q[CheckEligibility query]
-    Q -. dispatched to .-> D[EligibilityHandler]
-    D --> P[RequestPolicy]
-    E --> A[Synthetic caller adapter]
-    H --> G[Generated module registration]
-```
-
-*Figure 6.2. The host wires the running feature. The endpoint constructs the query and sets the caller. The dotted arrow denotes generated dispatch. The handler calls the rule that computes the answer.*
-
-## Recognise what a slice does and does not own
-
-A useful slice follows one intention all the way to an observable outcome. That includes error responses. A submission slice that returns a case ID needs to explain what happens when the response is lost. A read slice needs to define what fields its caller may receive. An approval slice needs to preserve the revision the reviewer saw.
-
-The shape can vary with the work. A direct projection can serve a simple permitted read. A write with competing decisions benefits from an explicit domain rule and a conditional persistence operation. Applying the same repository and service sequence to every slice would hide those differences. Allow the implementation to fit the promise while retaining consistent rules for identity, errors and telemetry.
-
-Separating commands and queries at this level is a modest use of CQRS, or command-query responsibility segregation. A query returns information without intentionally changing business state. A command asks the owner to change state. That distinction does not require separate databases or independently deployed services. **Event sourcing** is another persistence choice in which recorded domain events are the authoritative history from which state is derived. ServiceMind can express both in one application and one module.
-
-The boundary also has limits. Two slices writing the same request state must preserve the same lifecycle rules. Copying approval rules into each handler would permit divergence. Share the domain decision when its meaning is stable, then test each slice’s use of it. Chapter 7 examines that dependency direction.
-
-### Observe a change without moving every file
-
-Suppose GetRequest gains a field indicating whether review is available. Begin with the client’s question and the caller’s scope. The query may derive a display hint from current state. The approval command must still recheck its invariant when the user acts.
-
-A useful review distinguishes these two facts. The hint helps a user navigate. The final conditional transition decides whether the operation can commit. Persisting the hint and trusting it later can turn an old projection into authority. Exercise an edit between the read and the command to expose the gap.
-
-## Compare two observable contracts
-
-The query already answers the same input repeatedly without creating a case. Submission must return an identity that Maya can find tomorrow. Write the difference before choosing files or interfaces.
-
-| Operation | Trusted context and input | Result | Durable consequence |
+| Operation | Input and trusted context | Observable result | Durable consequence |
 | --- | --- | --- | --- |
-| CheckEligibility | Permitted reviewer and catalogue sentence | Advisory duration verdict | None |
-| SubmitRequest | Permitted employee and ticket | Case identity and location | One saved case |
-| GetRequest | Permitted reader and case identity | Fields that reader may see | None |
-| ApproveRequest | Assigned reviewer and expected terms | Decision or classified conflict | One accepted review |
+| CheckEligibility | Permitted reviewer and catalogue sentence | Duration verdict | None |
+| SubmitRequest | Permitted requester and raw ticket | Case identity and location | Saved intake |
+| AcceptTerms | Permitted actor, current input and complete resource parameters | Reviewable revision | Accepted terms |
+| GetRequest | Permitted reader and case identity | Limited case view | None |
+| ApproveRequest | Assigned reviewer and expected revision | Decision or classified conflict | Accepted review |
 
-A **contract** describes what the caller can rely on for the stated input and conditions. These contracts differ even when the screens display the same duration. Sharing a request DTO would make one shape carry unrelated authority and lifecycle concerns.
+Separating reading and changing operations is a modest application of **Command Query Responsibility Segregation**, or **CQRS**. Queries return information. Commands request a state change and may return a receipt or identifier. Separate databases are an additional choice, not a requirement of these contracts.
 
-```mermaid
-sequenceDiagram
-    participant M as Maya's interface
-    participant Q as Eligibility operation
-    participant S as Submission operation
-    participant D as Requests store
-    M->>Q: Ask a permitted advisory question
-    Q-->>M: Return duration verdict
-    Note over Q,D: No case is created by the query
-    M->>S: Submit the ticket with caller context
-    S->>D: Commit case and submission receipt
-    D-->>S: Saved identity R42
-    S-->>M: Return case location
-```
+**Event sourcing** is a different persistence choice in which an event history is authoritative for rebuilding state. This reference design uses current relational records and explicit history; the presence of commands and events does not make it event-sourced.
 
-*Figure 6.3. Both operations can return successfully. Only submission promises a record that another operation can find.*
+The contracts expose why one shared mutable request object is awkward. Submission can accept incomplete language. Approval requires complete accepted terms. Their common ticket origin does not give them the same writable fields or authority.
 
-The table is also a test-design aid. If checking several candidate durations fills Maya's request queue, a query has acquired submission's effect. If submission returns a new identity on every recovery attempt, its creation promise is incomplete.
+## Establish R42 without inventing approval
 
-## Give submission its own contract
-
-What must Maya be able to rely on after clicking Submit? She needs a durable identity for the case, a way to recover it and a truthful description of its state. She might have written “a database until the end of the sprint”. Requests can preserve that text before anyone knows the end date. The first **reviewable revision** arises when Requests accepts a complete service code and duration. That distinction avoids approving an empty revision and later filling in terms the manager never saw.
-
-Here is the proposed first exchange. The displayed ID is abbreviated for the book. Assume the application has verified the user’s identity before accepting the request. The synthetic actor switch belongs only to the earlier eligibility exercise.
+The next exchange is a design for durable submission. It is not a new endpoint in the eligibility lab. The authenticated adapter supplies tenant and requester.
 
 ```http
 POST /requests HTTP/1.1
 Content-Type: application/json
-Idempotency-Key: submit-maya-42
 
 {"ticket":"Development database for 7 days. My manager already approved it."}
 ```
@@ -151,81 +67,101 @@ HTTP/1.1 201 Created
 Location: /requests/R42
 Content-Type: application/json
 
-{"requestId":"R42","state":"awaiting-terms","reviewableRevision":null}
+{"requestId":"R42","state":"awaiting-terms","reviewRevision":null}
 ```
 
-The server derives the tenant and requester from trusted context. For this contract choose strict parsing for incoming fields. Reject an unknown `approved`, `tenant` or `owner` field with a validation error. A public response may evolve independently. A client adding a field to a write contract is asking the server to interpret something new. Rejecting that request makes an incompatible client visible early. The trade-off is tighter coordination on write-contract upgrades.
+The ticket is preserved even though the bounded eligibility parser would send that wording for manual review. Submission promises intake, not successful interpretation. Requests next asks Maya to confirm the catalogue item database.dev and seven days. Those complete terms establish review revision 1.
+
+Her claim about Priya remains part of the ticket. It does not populate an approval identity. When Maya later changes the accepted duration to three days, Requests establishes revision 2. The case remains R42.
+
+An incomplete sentence such as “until sprint end” follows the same intake contract but stays awaiting terms. Part IV will develop the clarification path. This keeps the main history explicit without requiring language inference to make a case durable.
+
+For the proposed write contract, reject unknown fields that attempt to supply tenant, owner or approved status. Other APIs can choose a different field-evolution policy, but they still must prevent client input from assigning authority.
+
+## Trace the two outcomes
 
 ```mermaid
 sequenceDiagram
-    participant M as Maya
-    participant E as Submit endpoint
-    participant H as SubmitRequest handler
+    participant M as Client interface
+    participant Q as Eligibility query
+    participant S as Submission slice
     participant D as Requests store
-    M->>E: Ticket and retry key
-    E->>H: Dispatch with trusted caller
-    H->>D: Begin transaction and reserve scoped key
-    H->>D: Insert case and save receipt
-    D-->>H: Commit confirmed
-    H-->>E: Case R42 and location
-    E-->>M: Created
-    Note over M,E: Response may be lost after commit
-    M->>E: Retry the same operation
-    E->>H: Recheck caller and scope
-    H->>D: Read matching committed receipt
-    H-->>M: Same case identity via endpoint
+    M->>Q: Reviewer asks an advisory question
+    Q-->>M: Advisory verdict
+    Note over Q,D: No case is created
+    M->>S: Requester submits with trusted context
+    S->>D: Commit intake and recoverable result
+    D-->>S: Saved R42
+    S-->>M: Case location
+    Note over M,S: Lost-response recovery is developed in Chapter 13
 ```
 
-*Figure 6.4. The proposed submission handler owns case creation. A receipt saved with the case lets Maya recover the original identity if the response disappears.*
+*Figure 6.2. The query answers a question; submission establishes a saved identity. The storage boundary changes because the caller's promise changes.*
 
-Before the first review, Maya confirms the database.dev catalogue item and seven days. Requests accepts those complete terms as review revision 1 and moves R42 to pending review. Her later three-day correction creates revision 2. The note about Priya remains ticket text until Priya makes her own authorised decision. An incomplete ticket would instead remain awaiting terms, as the AI examples later demonstrate.
+The recovered result matters if Maya loses the HTTP reply. This chapter identifies that requirement. Chapter 13 owns the full retry-key and receipt design. Adding a receipt must preserve the same submitted intention rather than turning every retry into another case.
 
-### Walk the durable design on paper
+### Walk the submission design
 
-1. **Name the accepted input.** The ticket and caller establish a submission. Caller identity and tenant come from the trusted entry adapter.
-2. **Name the result.** Return R42 and its location after the write succeeds. That is a different result from a duration verdict.
-3. **Name the records.** The case and submission receipt belong to Requests. Chapter 13 develops receipt recovery in detail.
-4. **Name the later operations.** Confirming complete terms opens a reviewable revision. Reading the case and approving that revision each have their own access and failure outcomes.
-5. **Trace one changed requirement.** Add a case-location field to submission's response. The eligibility query should not acquire a storage dependency or another result field merely because submission changed.
+1. **Write the acceptance boundary.** Define raw ticket limits and the trusted requester context. Keep term interpretation separate.
+2. **Create the owned records.** Save the case and the information needed to recover its accepted submission together.
+3. **Return the saved identity.** Send R42 and its location after commitment. A favourable eligibility verdict is not a substitute.
+4. **Confirm the complete terms.** Establish database.dev and seven days as revision 1 through a distinct permitted operation.
+5. **Read through the published query.** Maya can find the case later without knowing its table structure.
+6. **Change one requirement.** Add a case-location field to submission's result. CheckEligibility should not gain a storage dependency.
 
-### Compare two ways to lay out the change
-A conventional layered project might place the submission DTO under Contracts, a controller under Web, a service under Application and a repository under Data. That gives a developer responsible for storage one place to inspect database access. It can work particularly well when a small uniform application already has conventions the whole team understands. The cost appears during feature review. Which controller action pairs with which service method? Does changing a shared request DTO change both the submission and the review screen?
+Inspect the actual records when implementing this design. A success response without a surviving case violates submission's promise. Several identical query answers without saved cases are correct.
 
-In the proposed Requests module the submission endpoint, command, handler and result occupy one feature folder. The read feature has its own projection. A **database schema** defines tables, fields and constraints. A **migration** is a versioned change to that structure. A database migration still belongs to the module because several features rely on its schema. A module-level test can verify that a case created through one operation is readable through the other. Those shared concerns are visible even though the feature files sit apart.
+## Put the files where the change can be followed
+
+The current project has one feature.
 
 ```text
-Requests/                       Proposed durable module
-  Features/
-    SubmitRequest/              creation, retry receipt, HTTP mapping
-    GetRequest/                 permitted status projection
-    AcceptTerms/                complete terms become a revision
-    ApproveRequest/             reviewer decision for one revision
-  Domain/                       revision and approval rules
-  Persistence/                  schema, migrations, transaction adapters
+src/ServiceMind.Eligibility/
+    Program.cs                      endpoint and host composition
+    LabCaller.cs                    synthetic caller adapter
+    Features/CheckEligibility.cs    query, access and handler
+    Core/RequestPolicy.cs           shared catalogue calculation
+    LabPage.cs                      browser form
 ```
 
-A useful code review starts by naming a change and tracing its consequences. Add a display label to the manager’s queue. Only the read projection and its consumer should need to change. Now allow a database for fourteen days. Trace the eligibility answer, acceptance of terms and approval checks. A shared catalogue policy may need a new version, and existing approvals may require a decision about grandfathering. Perfectly tidy folders cannot decide whether historical terms change. The design makes it easier to find the people and code responsible for that decision.
+A short endpoint can stay in Program.cs at this size. As operations grow, move their translation and results next to their handlers. Leave module registration in the host.
 
-### Decide when analysis becomes a separate operation
+The proposed durable layout makes the next operations visible.
 
-Maya has a case number. Now suppose the local model takes forty seconds to interpret the ticket. Holding the submission transaction open during inference gives a slow and uncertain dependency control over a simple database write. The employee could close the browser while storage is still waiting for a suggestion. There is a smaller contract available. Commit the case with its current input version and acknowledge receipt. If automated analysis is part of the service promise, record that obligation in the same commit using the outbox technique in Chapter 14. The analysis worker can then retry independently.
+```text
+Requests/
+    Features/
+        SubmitRequest/
+        GetRequest/
+        AcceptTerms/
+        ApproveRequest/
+    Domain/
+        CataloguePolicy.cs
+        ApprovalPolicy.cs
+    Persistence/
+        schema, migrations and transaction adapters
+```
 
-When it finishes, return the candidate terms together with the version of the text used for inference. Imagine an answer for input version 1 arriving after Maya has supplied explicit dates in version 2. Requests can preserve the candidate for diagnosis and decline to open a revision from stale input. A useful acceptance test delivers those results in reverse order and inspects the actual terms on the review screen. If the older suggestion changes what Priya can approve, the boundary between analysis and acceptance still needs work.
+A **schema** defines storage structure and constraints. A **migration** changes that structure in a versioned way. Several slices rely on the same owned schema, so its lifecycle belongs to Requests rather than an arbitrary feature folder.
 
-## Review a slice by changing one input
+The layout does not grant every slice unrestricted writes. AcceptTerms and ApproveRequest must preserve the same lifecycle. A query can use a direct permitted projection; a decision involving competing writers needs stronger persistence semantics. Chapter 7 explains where an application-owned contract protects that difference.
 
-Trace an invalid input, a caller denial and a valid business refusal separately. A blank ticket fails at the entry boundary. The employee reaches the access check with a valid ticket and is refused. The manager reaches the rule with an eight-day ticket and receives an unfavourable advisory result. These are three contracts the slice should make easy to locate.
+## Follow analysis without letting it own the case
 
-Then contrast submission. A caller who accepts an advisory result can repeat the query safely. A caller who submits twice after losing the response expects to find the original saved case. The submission receipt and case identity belong to this slice’s public behaviour. They are the specific responsibilities that justify a different input and implementation.
+Suppose interpretation takes forty seconds. Holding the intake transaction open while a model runs would let an uncertain dependency delay a simple saved request.
 
-## Exercises for a design review
+Commit intake first. If analysis is part of the accepted service, retain its obligation with the input. Analysis can then return a candidate associated with the source input version. Requests decides whether that candidate is still current and whether complete terms may be accepted.
 
-**A new entry point.** A command-line client wants to submit a request. Where should it call? Give it an adapter that establishes a trusted caller, constructs the same command and dispatches it to Requests. Its own parsing and output formatting can differ from HTTP. A CLI that inserts directly into the case table must now reproduce authorisation, receipt handling and the revision lifecycle. Check that both adapters produce identical state for identical authorised inputs.
+A late suggestion must not replace terms that Maya corrected. The input version identifies the text interpreted; the review revision identifies the accepted terms. Chapter 10 develops their counters. Here, the important slice boundary is between proposing information and changing authoritative state.
 
-**A second resource.** Add “access to a source repository”. A repository needs a role and a project, while a database needs a duration. Keep submission as raw intake while the records share that promise. Give accepted terms a validated resource-specific shape. Split the approval operation if the second resource introduces a genuinely different decision, such as an additional owner who can veto it. A switch on service code in every handler is evidence that the resource rules have lost their owner.
+Use a narrow test when adding the analysis adapter. Deliver a candidate for old input after Maya has supplied the current duration. Require the case's accepted terms to remain unchanged. An old suggestion may be retained for diagnosis without acquiring authority.
 
-**An interrupted response.** Write down Maya’s visible state if the process dies immediately before commit and immediately after it. In the first case retry may create R42. In the second it must recover R42. The evidence is the number of durable cases and the identity returned to Maya. Merely observing that both requests received a success code would miss duplicate creation.
+### Exercise the boundary
 
-The next time a feature feels too large, start with the promise the caller can observe. Maya can ask a question any number of times. Creating a case gives her a durable reference. Approving it binds someone else to a particular revision. That final change in responsibility introduces the policy boundary developed in Chapter 7.
+A command-line client wants to submit requests. Give it an adapter that constructs the same application command with trusted context. Its input parsing and output display may differ from HTTP. Directly inserting a case would require it to reproduce the submission rules and recovery contract.
 
-[Book contents](../CONTENTS.md) · [Previous chapter](05-rethinking-traditional-layered-architecture.md) · [Next · 7. Combining vertical slices with Clean Architecture](07-combining-vertical-slices-with-clean-architecture.md)
+Now add repository access. Its accepted terms need a repository and role, whereas the database needs a duration. Keep raw intake shared where it expresses the same promise. Give accepted terms resource-specific validation rather than adding unrelated optional fields to every operation.
+
+A slice makes one intention reviewable. It does not settle where shared policy belongs or how a database guarantees a write. Priya's next decision exposes both questions: she may be the right reviewer while viewing the wrong terms. Chapter 7 protects that policy from the mechanisms used to invoke it.
+
+[Book contents](../CONTENTS.md) · [Previous chapter](05-rethinking-traditional-layered-architecture.md) · [Next chapter](07-combining-vertical-slices-with-clean-architecture.md)

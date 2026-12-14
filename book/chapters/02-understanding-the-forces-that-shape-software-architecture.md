@@ -124,14 +124,6 @@ Use the following review for the proposed approval path.
 
 Repeat the review with a cross-tenant read. This time the expected outcome is a denial with no disclosed case details. The design needs a trusted caller context and a scoped lookup. A worker or retry policy contributes little to that particular requirement.
 
-## Decide which features must survive the email outage
-
-Alex could disable the entire service when email is unavailable. He could accept every action and keep no notification record. Neither response meets Priya’s need for a clear decision and Oliver’s need to recover the work.
-
-Start with the requirement for each operation. During an email outage, reading and approving a case should still work if the case store is available. Approval then creates a durable obligation to notify Maya. A dashboard may show that the notification is pending. When the store itself is unavailable, ServiceMind cannot reliably confirm a new approval, so the same response policy cannot apply.
-
-Now change the requirement to “a case counts as escalated only once a responder has acknowledged receipt”. The confirmation belongs to a different operation. The interface can show an escalation in progress and the time at which someone accepted it. Naming the user-visible promise tells the team where the dependency matters.
-
 ## Exercise the trade-off
 
 A support dashboard lists approved requests awaiting resources. The dashboard receives updates asynchronously. An allocation completes while its update consumer is paused.

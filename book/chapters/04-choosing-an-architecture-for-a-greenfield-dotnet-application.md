@@ -28,20 +28,6 @@ A **simulator** is a controlled substitute used in an exercise. ServiceMind’s 
 
 We can now state the example’s design conditions and compare alternatives. These conditions are choices for the teaching scenario. A reader applying the design to another organisation needs to establish their own team structure, workload and authority requirements.
 
-## Make three separate decisions
-
-As you compare the designs, keep three choices visible. Code organisation determines where a developer finds the operation. Ownership determines which module can change its facts. Deployment determines which running components are released together.
-
-Take one proposed change. Moving the eligibility calculation to a feature folder changes code organisation. Giving Requests sole control over accepted terms changes ownership. Moving Fulfilment to a worker with provider privileges changes deployment. The last change is valuable if it enforces a privilege boundary the other two decisions cannot supply.
-
-A **queue** holds messages for a logical recipient until its delivery policy completes them. Several workers can represent that same recipient. For now, treat the queue as one possible way to carry retained work between processes. Part III explains when that option earns its operating cost.
-
-## State the example conditions
-
-The eligibility lab gives the ServiceMind team a working starting point. An endpoint accepts a ticket, Sinew checks access and dispatches the query, and a policy returns an answer. The next requirements add persistence, manager decisions and resource allocation.
-
-Before extending the code, Alex and Sarah need to decide how the application should be organised. Alex expects one team to develop the first release. Sarah wants approval rules to remain visible and provider privileges to be controlled. Oliver wants to recover accepted work after a restart. The architecture needs to support these requirements while remaining manageable for the team building it.
-
 ## Consider code organisation and deployment independently
 
 There are several credible starting choices. A layered application groups code by technical responsibility, such as presentation, business logic and persistence. A feature-oriented application groups the code needed for an operation. Either organisation can run in one deployable. A distributed application introduces separately running components and network boundaries.
@@ -52,7 +38,7 @@ There are several credible starting choices. A layered application groups code b
 | Modular application with vertical slices | Capabilities retain ownership while features keep their contracts and behaviour together. | Shared rules need deliberate homes, and developers must respect module boundaries. |
 | Independently deployed services | Teams or workloads require separate releases, credentials or scaling. | The team must operate network communication, contract compatibility and several deployment lifecycles. |
 
-ServiceMind starts with a modular application deployed as one unit. We call this a **modular monolith**. Inside each module, related operations are grouped as vertical slices. Stable rules that several operations need remain in the owning module’s domain code.
+ServiceMind selects the modular monolith described above. Inside each module, related operations are grouped as vertical slices. Stable rules that several operations need remain in the owning module’s domain code.
 
 This choice addresses the known conditions. One team can develop and release the first workflow together. Immediate calls inside a process are easy to debug. A single relational database can support short local transactions. The team can still identify which module owns a decision and which owns an external effect.
 
@@ -146,25 +132,14 @@ Consider the privilege trigger. Sarah requires that the browser-facing process c
 
 That extraction introduces new tasks. Configuration must give the correct permissions to each host. Deployments must preserve compatible contracts. Oliver needs to observe both processes. The team must establish that the worker resumes existing operations after an upgrade. These costs belong in the decision alongside the security benefit.
 
-## Walk through the proposed extraction
+## Walk the starting decision
 
-1. **State the reason.** Record the requirement that only the worker may call the provider. Identify which credential or role enforces it.
-2. **Locate the durable handoff.** Trace approval through its decision and outgoing instruction. Those writes remain in the Requests transaction.
-3. **Move execution.** Start the worker separately with its own identity. Keep the operation identity unchanged across delivery attempts.
-4. **Test the unavailable worker.** Stop it, approve a case and inspect the pending obligation. Restart it and follow the operation to completion.
-5. **Test the privilege boundary.** Attempt provider access using the web identity. Confirm the required denial independently of the successful worker operation.
-6. **Review operations.** Check telemetry, contract compatibility and rollback procedures before accepting the additional host.
+1. **State the operating conditions.** One team owns the first release and local development must be practical.
+2. **Identify the required outcomes.** Keep reviewed terms, human authority and unfinished provider work recoverable.
+3. **Compare distinct choices.** Separate code organisation, write ownership and deployment. A folder move cannot enforce a runtime privilege boundary.
+4. **Select the initial arrangement.** Use a modular monolith with feature slices and a shared release.
+5. **Record its consequences.** One deployment is simpler to operate; module references and writes need deliberate enforcement.
+6. **Choose a revisit trigger.** A required privilege boundary, measured resource conflict or independent release owner can reopen the deployment decision.
+7. **Define the future evidence.** Before accepting a split, require a denied web-provider call and recovery of existing operations under the worker identity.
 
-These are acceptance steps for the later implementation. In Part I they demonstrate how an architectural decision becomes reviewable. A diagram of two processes alone cannot establish the privilege or recovery properties.
-
-## Apply the decision to another domain
-
-A purchasing team wants to approve supplier quotes. Identify the quote and its reviewed revision, the person allowed to approve it, and the operation that reserves funds. Then decide what a successful approval promises to the buyer.
-
-If reservation happens later, the interface needs a truthful state for an approved quote awaiting funds. If the business requires confirmed funds before treating a quote as approved, the **state machine**, which defines allowed states and transitions, must reflect that requirement. The structure can still group purchasing features within one module and protect the decision with a revision check.
-
-Write a short decision record for the purchasing application. Include one reason to retain a single deployment and one concrete reason to extract a worker. The reasoning should follow from authority, transaction boundaries and operating requirements.
-
-Part II now examines the code organisation behind this choice. Chapter 5 begins with a traditional layered design and traces the cost of changing one feature. That comparison prepares the ground for vertical slices, shared business rules and a complete Sinew operation.
-
-[Book contents](../CONTENTS.md) · [Previous chapter](03-introducing-servicemind-our-reference-application.md) · [Next chapter](05-rethinking-traditional-layered-architecture.md)
+The full cutover procedure belongs to Chapter 38. The decision here establishes why the team starts together and what evidence would justify change.

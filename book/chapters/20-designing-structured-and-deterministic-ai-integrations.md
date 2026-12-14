@@ -1,6 +1,6 @@
 # Chapter 20. Designing structured and deterministic AI integrations
 
-The runner returned an object with a catalogue code, a null duration and a phrase from Maya's ticket. That is the response we hoped for in the ambiguous case. Before using it, Alex needs to explain what each check establishes.
+Continue with Chapter 19's authored null-duration fixture. A live runner may return a different object; preserve it and apply the same checks. Before either result can affect R42, Alex needs to explain what validation actually establishes.
 
 **Structured extraction** turns text into fields. **Validation** checks those fields against a contract and the application's rules. A **deterministic decision** gives the same answer from the same trusted facts and policy version. A language model can propose a candidate while deterministic application code decides how that candidate may proceed.
 
@@ -120,7 +120,7 @@ Do not repair negation by adding an untested universal word filter and calling i
 
 ## Preserve the employee's correction
 
-Return to the ambiguous variant before the original R42 terms were established. The assistant asks how long the database is needed. Maya supplies three days. The application now has a new source fact, provided directly by the requester.
+Stay in the alternative intake history introduced in Chapter 18. The assistant asks how long the database is needed and Maya supplies three days. These would be the first complete terms in that branch, not revision 2 of the main seven-day-to-three-day history. The application has a new source fact provided by the requester.
 
 ```mermaid
 sequenceDiagram
@@ -148,10 +148,12 @@ A review revision identifies the complete terms presented for a decision. An inp
 
 ## Turn classified failures into useful actions
 
+The following table describes the complete acceptance path, including catalogue and freshness checks beyond the small validator.
+
 | Observation | Internal classification | Employee-facing continuation |
 | --- | --- | --- |
 | Malformed JSON or duplicate member | Parse failure | Keep the request and offer explicit fields or another bounded attempt. |
-| Extra approved field | Candidate contract violation | Ignore no authority silently. Reject the candidate and preserve the request. |
+| Extra approved field | Candidate contract violation | Reject the candidate without applying the authority field; preserve the request. |
 | Unknown service | Unsupported catalogue item | Offer permitted catalogue choices. |
 | Missing duration | Clarification required | Ask how many days are needed. |
 | Accurate eight-day duration | Complete candidate outside policy | Explain the limit and ask for revised terms or the stated exception path. |

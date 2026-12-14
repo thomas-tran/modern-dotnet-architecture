@@ -161,6 +161,6 @@ Use independent histories with the same transition table.
 
 These are integration acceptance cases until the durable simulator and process adapter exist. Evaluate actual records and provider state when implementing them, rather than treating an HTTP response as the complete result.
 
-The application can now preserve one human decision, its outgoing work, independent local effects, a truthful view and cleanup of an unwanted external result. The next part changes the input problem. Maya may describe what she needs without a catalogue code or an exact duration. Before giving an assistant tools, we must decide which interpretation task it can improve and how to measure its mistakes.
+The design now accounts for one human decision, its outgoing work, independent local effects, a truthful view and cleanup of an unwanted external result. The next part changes the input problem. Maya may describe what she needs without a catalogue code or an exact duration. Before giving an assistant tools, we must decide which interpretation task it can improve and how to measure its mistakes.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](16-eventual-consistency-and-distributed-workflows.md) · [Next chapter](18-where-artificial-intelligence-belongs-in-an-application.md)

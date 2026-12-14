@@ -8,7 +8,7 @@ This chapter makes that decision and walks a cutover with O7 already uncertain. 
 
 ## Define the service boundary
 
-A **microservice** is an independently deployable application responsible for a bounded capability and the data it owns. Its contracts allow other capabilities to collaborate without changing its private tables.
+The independent deployment option introduced in Chapter 4 now becomes a candidate for Fulfilment. Its service contracts must allow Requests to collaborate without writing Fulfilment's private data.
 
 A **bounded context** is the scope within which a model's terms have consistent meaning. Requests models reviewed terms and human decisions. Fulfilment models an intended provider operation, its attempts and its known external result. Those meanings already differ before the modules move into separate processes.
 

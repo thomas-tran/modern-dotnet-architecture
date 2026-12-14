@@ -86,3 +86,10 @@ The final chapters develop a history projection, an independent Fulfilment-owner
 The manuscript runner passed JIT/AOT HTTP parity, all printed C# and Python lessons, the new SdJwt.Net protocol checks and the existing deliberate concurrency and transaction mutations. Bicep 0.43.8 compiled the supplied foundation. Authenticated credential enrolment, full local durable workflow, model evaluation, actual cloud deployment and cutover/recovery experiments remain the separate milestones above.
 
 The revised edition passed the chapter-order and local-link checks, printed-source comparisons, Compose configuration validation and manual-workflow YAML parsing. The offline HTML, tagged PDF and EPUB were rebuilt with forty chapters and eighty-two figures. EPUBCheck reported no errors or warnings. Representative credential, deployment, measurement and closing pages were inspected; three overly wide diagrams were changed to portrait layouts and proofed again.
+
+
+## Whole-book editorial and visual pass
+
+The [whole-book review](book/WHOLE-BOOK-REVIEW.md) records all forty chapter dispositions, primary teaching homes and release gates. Chapters 3–11 have been consolidated around distinct reader outcomes. The AI intake branch explicitly rejoins the main history, and P12 cancellation respects current case ownership and other active uses. Six new explanatory figures cover versions, retries, delegated permission, expiry, restore and cleanup ownership; three redundant early figures are removed.
+
+The continuous application, live-model evaluation, authenticated evidence association and full cloud integration remain separate implementation gates. The new edition passed the printed lessons, contract parity, outline/local-link checks and source comparisons. HTML, tagged PDF and EPUB were rebuilt with forty chapters and eighty-five figures; EPUBCheck reported no errors or warnings. The PDF contains 281 pages and selected revised figures were proofed. See the review for scope and open release gates.

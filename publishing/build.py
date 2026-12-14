@@ -91,7 +91,7 @@ mermaid.initialize({startOnLoad:false, securityLevel:'strict', theme:'base', htm
   primaryBorderColor:'#496a77', lineColor:'#345660', secondaryColor:'#f4eee0',
   actorBkg:'#eaf2f5', actorBorder:'#496a77', actorTextColor:'#15313d',
   noteBkgColor:'#f4eee0', noteTextColor:'#15313d'},
-  flowchart:{htmlLabels:false}, sequence:{mirrorActors:false, wrap:true}});
+  flowchart:{htmlLabels:false}, sequence:{mirrorActors:false, wrap:true, width:110, actorMargin:30}});
 mermaid.run({querySelector:'.mermaid'}).then(() => {
   const proof = document.createElement('pre');
   proof.id = 'svg-results';
@@ -99,6 +99,14 @@ mermaid.run({querySelector:'.mermaid'}).then(() => {
     svg.removeAttribute('style');
     svg.removeAttribute('aria-roledescription');
     svg.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    if (svg.classList.contains('erDiagram')) {
+      svg.querySelectorAll('.edgeLabel rect.background').forEach(label => {
+        label.style.fill = '#ffffff';
+      });
+      svg.querySelectorAll('.edgeLabel text').forEach(label => {
+        label.style.fill = '#15313d';
+      });
+    }
     return new XMLSerializer().serializeToString(svg);
   }));
   document.body.replaceChildren(proof);

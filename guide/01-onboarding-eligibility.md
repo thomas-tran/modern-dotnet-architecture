@@ -3,7 +3,7 @@
 An employee asks for a seven-day development database. Their assistant says a manager has already approved it. This lab keeps the caller and the ticket in separate inputs. Sinew uses the simulated caller to decide who can run the query. Plain C# evaluates the catalogue request after that check succeeds.
 
 ```mermaid
-flowchart LR
+flowchart TB
     A[Local browser] --> B[Minimal API and synthetic caller adapter]
     B --> C[Sinew caller and reviewer checks]
     C -->|Allowed| D[Duration policy]

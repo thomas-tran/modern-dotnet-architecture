@@ -1,5 +1,7 @@
 # Chapter 11. Thinking in commands, queries and events
 
+Priya's three-day approval is now a precise local decision. Fulfilment must allocate the database, Notifications must arrange an update, and Timeline must retain activity. A single message called ProcessRequest would leave their responsibilities unclear.
+
 A **query** asks for information, a **command** asks an owner to perform work, and an **event** states that something happened. These meanings describe the relationship between participants. They remain useful whether the interaction is a method call or a message delivered through a broker.
 
 **Event-driven architecture** lets producers publish facts and consumers react independently. A producer owns the fact. A consumer owns its reaction. ServiceMind combines that collaboration with directed commands because an approved request also creates a specific allocation obligation.
@@ -7,8 +9,6 @@ A **query** asks for information, a **command** asks an owner to perform work, a
 This chapter establishes the vocabulary for Part III. Its diagrams describe the target durable workflow. You can work through the classification and responsibility exercises without running a broker. The concrete dispatch and outbox mechanisms appear in Chapters 13 and 14.
 
 ## Recognise an intention in the message
-
-Priya approves Maya's three-day request. Several consequences follow. Fulfilment must obtain a database, Notifications should inform Maya, and Timeline should show the approval. A single message called ProcessRequest leaves each recipient to guess whether it is responsible for allocation.
 
 Name the messages by their meaning. FulfilRequest is addressed to the owner of resource work. RequestApproved describes the established decision and can interest several subscribers. GetRequestStatus asks for a permitted view and leaves the business state intact. In the continuing history, message M9 carries FulfilRequest for O7. Message E9 carries RequestApproved for D4. The short labels identify envelopes. The names explain what recipients are being told or asked to do.
 
@@ -35,14 +35,12 @@ Avoid giving both the command and the event the same external effect. If Fulfilm
 A topology view shows logical delivery paths. An arrow labelled with a message identifies what a recipient receives. A queue shared by several worker instances distributes work among them. Separate subscriptions deliver independent copies to different owners.
 
 ```mermaid
-flowchart LR
-    R[Requests] -->|FulfilRequest| FQ[Fulfilment queue]
-    R -->|RequestApproved| X[Approval event destination]
-    FQ --> F[Fulfilment]
-    X --> NQ[Notifications queue]
-    X --> TQ[Timeline queue]
-    NQ --> N[Notification workers]
-    TQ --> T[Timeline workers]
+flowchart TB
+    D[Decision D4 committed] --> C[FulfilRequest M9]
+    D --> E[RequestApproved E9]
+    C --> F[Fulfilment queue]
+    E --> N[Notifications subscription]
+    E --> T[Timeline subscription]
 ```
 
 *Figure 11.1. One directed obligation and two independent reactions follow the decision. Multiple notification workers share notification work; Timeline receives its own copy.*
@@ -67,7 +65,7 @@ sequenceDiagram
     F-->>R: ResourceProvisioned O7
 ```
 
-*Figure 11.2. Dashed messages represent deferred delivery in this design. The event and command may arrive in different orders. The sequence shows responsibilities rather than a global ordering guarantee.*
+*Figure 11.2. The event and command may arrive in different orders. Message labels identify their meanings; line style alone does not establish durability. The sequence shows responsibilities rather than a global ordering guarantee.*
 
 1. **Inspect the incoming command.** Requests receives the expected revision and trusted caller. It checks authority and current state.
 2. **Commit the local outcome.** D4 and the outgoing records become durable together. A failed transaction establishes no approval fact.
@@ -107,45 +105,17 @@ A small fact may require a permitted lookup for current recipient details. That 
 
 Current readiness is a different question from historical approval. A consumer must not assume that receiving RequestApproved means the case remains active forever. A notification can truthfully say that a decision occurred while linking to a current status view.
 
-## A worked review of an ambiguous message
+## Decide whether a reaction belongs in the commit
 
-The team proposes a message called RequestProcessed with fields for the requester, duration and status. Notifications will send an email, Fulfilment will create the resource and Timeline will display progress. Ask the team which fact the producer has actually established when it emits that message.
+A required local decision-audit record can belong in Requests' approval transaction. A derived reporting activity can lag and be rebuilt. Calling both records audit does not settle their consistency requirements.
 
-If it means the parser recognised a catalogue item, resource creation is premature. If it means a manager approved, status needs to identify the approved revision. If it means the provider completed, creating a resource in response repeats an effect that already occurred. The ambiguous name hides three different responsibilities.
+State whether acceptance is valid without the record. That answer determines whether it is part of the owning commit or an independent reaction.
 
-Split the contracts according to their producers. Analysis can report a candidate for an input version. Requests can report a decision for a review revision. Fulfilment can report an outcome for an operation. Consumers now have enough vocabulary to reject an interpretation that would give a message unintended authority.
+## Reuse the command and query distinction
 
-This review also clarifies failure ownership. If a suggestion is wrong, Analysis and the acceptance boundary are relevant. If a decision is stale, Requests and its conditional write are relevant. If an allocation is uncertain, Fulfilment and the provider operation history are relevant. A generic processed status offers none of that direction.
+Chapter 6 introduced CQRS through separate submission and read contracts. A broker does not require separate read and write databases. A costly derived view is an additional choice with a refresh and recovery path, developed in Chapter 16.
 
-### Decide whether an observer belongs in the transaction
-
-Suppose a local audit row must exist for every accepted approval. It may belong in Requests' own transaction because it forms part of the authoritative decision record. A reporting activity is different: it can be rebuilt or delayed without invalidating the decision.
-
-Calling both records audit does not settle their consistency requirement. State whether the record is required evidence of acceptance or a derived view for convenience. If acceptance cannot be confirmed without it, make it part of the owning commit. If it is an independent reaction, give it a delivery and recovery model.
-
-The distinction prevents “event-driven” from becoming a reason to defer every write. Some local facts genuinely need atomic consistency. Other reactions benefit from independence. The business guarantee decides which relationship applies.
-
-### Check the producer's visibility into consumers
-
-Requests should know that it owes a fulfilment operation. It need not know how many presentation views currently observe RequestApproved. That separates business intention from operational topology.
-
-The deployment still needs to provision and monitor the observer paths. Decoupling the producer's business code does not remove responsibility for configuring the complete environment. A missing Timeline binding can lose future activities even though approval and Fulfilment work correctly. Contract and topology verification therefore belong beside the message classification exercise.
-
-## Inspect what each message lets its receiver conclude
-
-Imagine that Timeline receives E9 before Fulfilment sees M9. Timeline may show that Priya approved the requested terms. It cannot infer that Alex has a database ready. If Fulfilment sees M9 first, it can register the allocation without waiting for the activity entry.
-
-Now imagine Finance introduces a prerequisite. The approval event cannot establish that Finance has reserved funds. If allocation must wait, record the approved case as awaiting reservation, ask Finance to reserve funds, and issue the allocation command only after accepting the result. An independent observer and a required predecessor belong to different designs.
-
-## Distinguish CQRS from a distributed deployment
-
-**Command Query Responsibility Segregation**, abbreviated CQRS, separates operations that change state from operations that return information. A command can return a receipt or identifier, so the distinction concerns its purpose and responsibility. It does not require a rule that every write return nothing.
-
-At the smallest scale, ServiceMind can use separate command and query types over the same relational database and deployment. A review query returns the fields Priya may see. An approval command checks current authority and expected revision. They can use different shapes without introducing a second database.
-
-A separate read model is a further choice. It can simplify a costly reporting query or let a view evolve independently. It also introduces a refresh or delivery path. If that path is asynchronous, the view can lag. Chapter 16 examines the consequences. Do not infer a distributed data architecture merely from the existence of two message interfaces.
-
-The distinction improves the AI boundary too. Asking for status is a query. Asking an assistant to propose terms creates a candidate analysis result, with its own attempt history. Asking Requests to accept those terms changes the authoritative case. Giving those operations explicit contracts makes accidental authority easier to find.
+A command can return a receipt. Its purpose remains a requested change. A query returns information without intentionally changing authoritative business state.
 
 ## Resolve a failed command without inventing an event
 
@@ -166,6 +136,8 @@ Classify the following proposals before choosing a transport.
 | Allocate the approved database | Directed command | What operation key survives retry? |
 | Show team approval activity | Independent event reaction | How does the view catch up after an outage? |
 
-Now make Finance reserve funds before allocation. Simply subscribing Finance to the fact leaves Fulfilment free to run first. If reservation is mandatory, the workflow must represent awaiting funds and issue allocation only after an accepted reservation. The command/fact distinction helps reveal that missing coordination requirement before a broker is configured.
+Now require training completion before a particular access task starts. An event saying the course was assigned does not establish completion. The coordinator needs a current prerequisite result before issuing the access instruction. Chapter 22 applies that distinction to the onboarding plan.
+
+The message meanings are now explicit. Chapter 12 defines the payload and envelope agreements that let recipients interpret them across releases.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](10-modelling-business-rules-approvals-and-concurrency.md) · [Next chapter](12-designing-event-contracts-and-integration-boundaries.md)

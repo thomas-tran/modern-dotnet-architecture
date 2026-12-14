@@ -112,15 +112,9 @@ If the queue existed and retained E9, restoring the consumer can be sufficient. 
 
 **Backfill** supplies data from before the current processing path. For Timeline, an authorised export of decisions can establish old activities. Its handoff to live updates must account for decisions committed while the export runs.
 
-Choose a snapshot-and-overlap strategy when the source supports it.
+If the source supports a consistent historical export and retained later changes, stable identities let the consumer handle overlap. Without that source capability, choose a controlled pause or another explicit reconstruction method. A plausible-looking view is insufficient evidence of complete history.
 
-1. Establish a recoverable live-update path and record its boundary.
-2. Export the selected history under the source's consistency rules.
-3. Insert historical activities using stable decision identities.
-4. Apply the retained live updates, including overlap with the export.
-5. Compare coverage against the source and record completion.
-
-Overlap is manageable when repeated D4 maps to the same activity. A gap is more dangerous because a plausible history can silently omit a decision. The source's actual snapshot and change-capture facilities determine the implementation. A broker with ordinary queue delivery does not automatically expose a global event position.
+Chapter 37 owns the full projection migration: source positions, backfill, live catch-up, reconciliation and read cutover. Here the diagnostic decision is whether ordinary retained delivery can recover the missing activity or whether historical reconstruction is required.
 
 A **checkpoint** records progress through a source that provides such a position. Advance it in the same local transaction as the projection effect. Saving the checkpoint first can skip the effect after a crash.
 

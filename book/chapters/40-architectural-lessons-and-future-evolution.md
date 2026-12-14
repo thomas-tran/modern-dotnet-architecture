@@ -72,7 +72,7 @@ A duplicate cancellation must converge on those same counter-actions. It must no
 2. **Record the cancelled intent.** Commit the transition and outgoing obligations together. Preserve the prior approval and terms as history.
 3. **Classify each task.** Separate work never started, attributable completed effects, uncertain calls and effects that predate the plan.
 4. **Check current dependants.** Before releasing a shared resource, establish whether another active owner requires it. Use the authoritative ownership record rather than a delayed activity view.
-5. **Retain targeted counter-actions.** Name G2 for repository removal and Ref7 under K7 for the database. Preserve G1 and G3.
+5. **Retain targeted counter-actions.** Requests first accepts R42 cancellation under the current caller authority and P12's agreed reuse scope. Only after the ownership guard permits release does K7 target Ref7. Name G2 for repository removal and preserve G1 and G3.
 6. **Reconcile uncertain effects.** If OR12's reply was lost, look up its original result. Do not infer that the grant was absent.
 7. **Apply outcomes idempotently.** Repeated grant-removal or release results update the same obligations without reviving the plan.
 8. **Explain the result.** Show which effects were removed, which remain required, and which still need recovery.
@@ -80,6 +80,19 @@ A duplicate cancellation must converge on those same counter-actions. It must no
 For this branch, assume the provider can identify and remove G2 independently. If it can only replace a user's complete role set, concurrent changes by other owners make that operation more demanding. Define a safe conditional update or retain a manual recovery path before enabling automation.
 
 Likewise, the active-dependant check needs a consistency rule. A check followed by an unrelated release can race with a new reuse decision. Choose an ownership transaction or reservation protocol that prevents reuse from being accepted while release is being initiated. A history projection cannot supply that guard.
+
+```mermaid
+flowchart TB
+    Task[Cancelled task under current authority] --> Own{Effect within accepted cancellation scope?}
+    Own -->|No| Preserve[Preserve and explain]
+    Own -->|Yes| Needed{Another active owner still needs it?}
+    Needed -->|Yes| Preserve
+    Needed -->|No| Target{Exact attributable effect known?}
+    Target -->|No| Review[Reconcile or request authorised review]
+    Target -->|Yes| Remove[Retain targeted cleanup and reconcile outcome]
+```
+
+*Figure 40.2. Cancellation scope, current dependants and effect attribution are separate gates. Cleanup follows only after all required gates permit that exact action.*
 
 ## Test the distinctions that matter
 

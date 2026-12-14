@@ -4,7 +4,7 @@ Both eligibility executables return the same tested answers. Alex can now ask wh
 
 Both are legitimate performance questions. They require different clocks, workloads and completion rules.
 
-A **measurement boundary** defines when timing starts and ends. **Latency** measures elapsed time for one defined operation. **Throughput** counts completed work per unit of time. **Offered load** describes attempted arrivals. A **percentile** describes a boundary within a distribution of observations. Define those quantities before comparing results.
+A **measurement boundary** defines when timing starts and ends. **Latency** measures elapsed time for one defined operation. **Throughput** counts completed work per unit of time. **Offered load** describes attempted arrivals. Use the percentile definition from Chapter 33 when reporting a distribution. Define those quantities before comparing results.
 
 ## Measure the first useful response
 
@@ -51,7 +51,7 @@ Twelve observations per build are useful evidence of that exercise. They are ins
 
 ## Design a warmed comparison separately
 
-A **median** is the middle ordered observation. Tail latency concerns the slower observations an average can hide. A sustained HTTP experiment should record a declared case mix, warmup, arrival model, successful answers, denials, failures and timeouts.
+A **median** is the middle ordered observation; with an even sample count, the usual sample median averages the central pair. Tail latency concerns the slower observations an average can hide. A sustained HTTP experiment should record a declared case mix, warmup, arrival model, successful answers, denials, failures and timeouts.
 
 A **closed-loop client** waits for a response before sending more work from that client. An **arrival-rate workload** attempts requests according to a schedule. Under overload, a closed loop can reduce arrivals precisely because responses are slow. The two models answer different questions.
 

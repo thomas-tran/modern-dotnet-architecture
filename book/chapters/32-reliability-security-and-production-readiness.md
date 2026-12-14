@@ -58,6 +58,19 @@ Review authority records too. A restored local grant can predate a revocation. R
 
 If operations accepted after the restore point are absent locally, the application needs independent evidence to discover them. Provider inventory, an accepted external journal or another retained record may help. If no source can establish that set, report unresolved loss. Do not claim complete recovery merely because known O7 was repaired.
 
+```mermaid
+flowchart TB
+    Backup[Restore the application snapshot] --> Local[Local O7 pending again]
+    Backup -. does not rewind .-> Provider[Provider still holds Ref7]
+    Backup -. does not rewind .-> Authority[Current grants may differ]
+    Local --> Reconcile[Pause ambiguous effects and reconcile]
+    Provider --> Reconcile
+    Authority --> Reconcile
+    Reconcile --> Resume[Resume permitted work and retain unresolved cases]
+```
+
+*Figure 32.2. Restoring one database rewinds neither provider effects nor current authority. Both must be reconciled before ambiguous execution resumes.*
+
 ## Implement a staged resumption procedure
 
 A restore should make the service usable in controlled stages, with external writes paused where their outcomes are ambiguous.
@@ -79,7 +92,7 @@ sequenceDiagram
     W-->>O: Account for original obligations
 ```
 
-*Figure 32.2. Recovery restores a service through reconciled state and current authority. Network availability alone cannot establish safe external execution.*
+*Figure 32.3. Recovery restores a service through reconciled state and current authority. Network availability alone cannot establish safe external execution.*
 
 Work through the implementation.
 

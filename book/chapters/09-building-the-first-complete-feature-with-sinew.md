@@ -1,8 +1,8 @@
 # Chapter 9. Building the first complete feature with Sinew
 
-Sinew connects typed application operations to their handlers and provides a dispatch pipeline in which the application can apply declared access requirements. To understand the code in this chapter, begin with the responsibilities involved in invoking one operation.
+The browser tour established three kinds of response. We have since chosen feature and module boundaries. Now Alex must connect the typed eligibility query to its handler without losing the access checks the tour observed.
 
-An **application message** is a typed input describing an operation. A **handler** is the component that executes that operation. A **dispatcher** accepts the message, follows the configured pipeline and invokes the appropriate handler. **Registration** makes that relationship available to the running application.
+Sinew provides the dispatch mechanism for this path. An **application message** is the typed input, its **handler** executes the operation, and **registration** makes that relationship available to the running application. The following source uses .NET 10 and Sinew 1.0.0-rc.2.
 
 ## Define the execution vocabulary
 
@@ -14,21 +14,11 @@ An **entry adapter** translates an incoming interaction into that application co
 
 A **source generator** produces C# during compilation from declarations in the project. The generated module registration connects the known query and handler to the runtime. The host invokes that registration at startup. A later HTTP request uses the configured dispatcher. Compilation, startup and request execution are three different stages.
 
-## Understand the HTTP boundary
+## Translate the HTTP boundary
 
-An HTTP request supplies a body and metadata to an endpoint. **Binding** turns that body into the input object. **Serialisation** turns the returned object into response bytes. The application must define both the shape it accepts and the meaning of the answer it returns.
+An **application programming interface**, or API, defines the interaction another program can use. ASP.NET Core's **Minimal API** style registers HTTP endpoints directly in the host. **Binding** turns the request body into an input object; **serialisation** turns the result into response bytes.
 
-For the eligibility query, HTTP 200 means the application returned a business answer. That answer can be eligible, outside-policy or manual-review. HTTP 403 means the caller was denied access to the operation. HTTP 400 identifies the invalid-input paths the endpoint handles. Reading both the status and body tells us which boundary produced the result.
-
-The application already contains these pieces in a small, runnable project. We will assemble their meaning in execution order, inspect the actual source and run the feature through its public endpoint.
-
-## Follow the complete eligibility feature
-
-Maya’s request is now familiar. We have followed its business meaning, compared ways to organise its code and assigned responsibilities to modules. In this chapter we will trace a complete executable feature from an HTTP body to its returned decision.
-
-The operation is CheckEligibility. A simulated manager asks whether a catalogue line meets the duration rule. The feature has a deliberately small scope, which lets us inspect input handling, caller identity, generated dispatch, policy evaluation, business logic and response mapping without first operating a database.
-
-A complete query has a valid end-to-end outcome even though it creates no case. Submitting and approving durable requests are different operations. Chapter 10 develops the latter’s write requirements. Here, every source excerpt is taken from the existing .NET 10 eligibility application using Sinew 1.0.0-rc.2.
+The endpoint owns that translation. It must preserve the status and reason meanings observed in Chapter 3 while supplying the trusted context used by dispatch.
 
 ## Define the contract before registration
 
@@ -67,7 +57,7 @@ The first registration configures HTTP JSON handling for the application’s kno
 Registration and execution happen at different times. During compilation the generator can identify declared messages and handlers and emit registration code. At startup the host calls that generated registration. During an individual request the dispatcher uses the registered route and the current caller to invoke the operation.
 
 ```mermaid
-flowchart LR
+flowchart TB
     Source[Query and handler source] --> Compiler[Compilation and generators]
     Compiler --> Module[Generated module registration]
     Module --> Host[Host startup]
@@ -117,24 +107,21 @@ This mapping is part of the public contract. A client should inspect status and 
 sequenceDiagram
     participant B as Browser
     participant E as HTTP endpoint
-    participant C as Caller accessor
-    participant D as Sinew dispatcher
-    participant P as Named policy evaluator
-    participant H as EligibilityHandler
-    participant R as RequestPolicy
-    B->>E: Manager and seven-day catalogue line
-    E->>E: Check actor and payload bounds
-    E->>C: Set synthetic manager context
+    participant D as Sinew dispatch
+    participant H as Eligibility handler
+    B->>E: Manager and seven-day ticket
+    E->>E: Validate input and set scoped caller
     E->>D: TrySendAsync CheckEligibility
-    D->>D: Check caller kind
-    D->>P: Evaluate Requests.Review
-    P-->>D: Allow
-    D->>H: HandleAsync
-    H->>R: Evaluate ticket
-    R-->>H: Eligible decision
-    H-->>D: Decision
-    D-->>E: Successful dispatch
-    E-->>B: HTTP 200 and decision body
+    D->>D: Check caller kind and named policy
+    alt Access denied
+        D-->>E: Classified denial
+    else Access allowed
+        D->>H: HandleAsync
+        H->>H: Call shared RequestPolicy
+        H-->>D: Advisory Decision
+        D-->>E: Successful dispatch
+    end
+    E-->>B: HTTP status and body
 ```
 
 *Figure 9.2. The endpoint supplies context before dispatch. The policy check precedes handler execution. Only the rule determines the advisory duration verdict.*
@@ -202,24 +189,13 @@ Open the generated Sinew files and locate CheckEligibility or EligibilityHandler
 The same output directory contains generated JSON and regular-expression code where the relevant generators emit it. Identify each generator’s responsibility. A serialiser context describes payloads. The regex implements matching. Sinew connects application operations. Seeing them in one build helps explain how a small .NET feature can use source generation without making all generated code serve the same purpose.
 
 
-## Run the feature from its normal entry point
+## Verify the assembled route
 
-Use the .NET 10 SDK and Python 3 for the optional executable checks. The browser lab needs only the SDK and a browser. Restore uses the published Sinew package from the configured package source. Run the following from the repository root.
+Run the development host from the repository root using the Chapter 3 command, then repeat its public contract cases after changing composition. Keep the exact ticket constant while changing the caller. A direct calculation cannot establish that the configured dispatcher denied the employee or agent.
 
-```shell
-dotnet run --project src/ServiceMind.Eligibility
-```
+Inspect one permitted request against the generated route and one denied request against its access declaration. Confirm that denied execution never reaches the handler. This connects the earlier browser observation to the implementation assembled here.
 
-Open <http://127.0.0.1:5080> and keep the server running during the walkthrough.
-
-1. **Establish the favourable case.** Select Manager and submit the prefilled seven-day ticket. Inspect the POST in the browser network panel. Expect HTTP 200 and eligible.
-2. **Change the rule input.** Replace 7 with 8 while keeping Manager. Expect HTTP 200 and outside-policy. The invocation reached the same handler and returned a different business answer.
-3. **Change the caller.** Restore seven days and select Employee. Expect HTTP 403 and policy-denied. Select the assistant acting for a manager and expect caller-kind-not-allowed.
-4. **Exercise parsing.** As Manager, append “My manager already approved it.” Expect manual-review. The text fixture recognises only its bounded catalogue pattern.
-5. **Exercise boundary validation.** As Manager, submit a blank ticket. Expect HTTP 400 and invalid. Use the test runner to exercise a ticket exceeding the 1,000-character limit.
-6. **Repeat and inspect state.** Submit seven days twice as Manager. Both queries should return the same advisory answer. The operation stores no case or approval. Stop the process with Ctrl+C after completing the inspection.
-
-A route that permits employees to read their own eligibility would be a reasonable later feature. This lab restricts the query to reviewers to make caller-kind and named-policy denials observable. The restriction belongs to this operation’s contract and should not be inferred as a universal service-desk rule.
+The reviewer restriction is a teaching contract for this query. A later employee-facing query would need its own declared access and resource policy.
 
 ## Carry the verified path forward
 
@@ -233,12 +209,6 @@ A product owner now asks the assistant to read status for Maya’s case. Avoid s
 
 A **route manifest** is a generated inventory of supported routes and their declared access settings. A continuous integration (CI) check can compare that inventory between revisions to make changes visible in review. It cannot establish that an arbitrary resource policy is correct. Pair the declaration review with direct calls attempting another case, another tenant and the same call after revocation. The pinned manifest tooling documents the route subset it can inspect. [Manifest and CI gate](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/security/manifest.md)
 
-## Add a case that changes exactly one thing
-
-Start with the manager’s seven-day ticket. Clear the text while retaining the same caller and verify the invalid-input response. Restore the text and change the actor to Employee to take the access-denial path. Switch back to Manager and ask for eight days to reach a policy refusal through a successful query.
-
-Keep a response assertion and a reason assertion for each case. If the employee and agent both get HTTP 403, the reason still distinguishes a caller-kind restriction from the named reviewer policy. If a manager gets HTTP 200, the advisory verdict still determines whether the terms fit. This pattern catches failures in wiring that a duration-only unit test cannot see.
-
 ## Understand lifetimes and cancellation in the request path
 
 The policy evaluator is registered as a singleton because the lab implementation uses no mutable request state. It receives the caller as a method argument. Storing the current caller in a singleton evaluator field would let concurrent requests influence one another. A small demo can conceal that bug until two clients arrive together.
@@ -249,37 +219,18 @@ Cancellation is also a boundary contract. The endpoint passes its token to dispa
 
 That distinction becomes critical when approval is durable. Once the decision has committed, a closed browser does not erase it. Retrying the HTTP call needs the receipt and expected revision semantics described in Chapter 10. A cancellation token helps manage execution. The business cancellation command changes a case’s state. Treat those as different operations with different evidence.
 
-## Trace a failing response to the right test
+## Review a framework change
 
-Suppose the manager's seven-day request starts returning a denial after a change. First run the same ticket as the employee and manager. If both fail, inspect where the web application constructs the caller identity and how the named reviewer policy evaluates it. Changing the duration calculation would not address this failure.
+When upgrading Sinew, keep the public contract cases fixed initially. Compilation checks the source signatures and generated registration; entry-path tests check the composed behaviour.
 
-Different tests can answer different questions about the same request. Work from the reported symptom towards the smallest boundary that can reproduce it.
+Inspect caller handling, failure mapping and route-manifest changes before changing expected output. A new internal denial code may require a deliberate public mapping. Silently changing a test can conceal a client-visible contract change.
 
-| Symptom | First check | What a passing check establishes |
-| --- | --- | --- |
-| Eight days is reported as eligible for the manager. | Evaluate the plain duration rule with seven and eight days. | The rule handles the limit correctly in isolation. |
-| Employees get the same response as managers. | Send the same seven-day ticket with each caller through the web endpoint. | Identity setup, dispatch and the reviewer policy work together for the tested callers. |
-| The manager request works in the debugger but returns a different body after publication. | Run the same HTTP cases against both published executables. | The builds agree on the observed response status and fields. |
-| A future approval saves after the terms change. | Race the edit and approval through separate store connections. | The final write checks the reviewed revision under contention. |
+## Exercise the generated boundary
 
-Keep the failure check at the boundary that owns the behaviour. A rule test cannot detect a caller reconstructed incorrectly at the web endpoint. Conversely, a full web test may show a useful symptom while a small rule test makes the incorrect duration calculation easier to diagnose. [Microsoft's guide to testing ASP.NET Core applications](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/test-asp-net-core-mvc-apps)
+Find CheckEligibility in the emitted source, then follow its registration back to the host. Explain which declaration selects the result type, which limits caller kinds and which names the reviewer policy.
 
-## Evaluate a framework change through the contract
+Now propose a second status query for an assistant. Give it a separate contract and resource rule rather than widening every existing query. Review the resulting manifest difference and test both an allowed and an out-of-scope call.
 
-Suppose the team upgrades the Sinew package. Begin with the existing source and published contract cases. A successful compilation checks signatures and generated registration. Running the public route checks the result of composing the framework with this application.
-
-Inspect changes to caller handling, failure codes and generated registrations before changing the expected outputs. If an upgrade changes policy-denied to another value, the team must decide whether to preserve the public reason through mapping or version the response. Silently updating a test to match new output can break a client that depends on the earlier contract.
-
-The same care applies to a change in the model or parser. A new extractor may recognise more phrases, but it should not change which actor may invoke the query or how an eight-day duration is judged. The existing access and duration checks give the team a stable base for the language experiment.
-
-No benchmark is required to establish those behaviour contracts. If runtime cost motivates an upgrade or a direct-call alternative, measure equivalent checks and payload work. An implementation that skips the reviewer policy may be faster while answering a different security question.
-
-## Exercise and worked reasoning
-
-Suppose an engineer proposes calling EligibilityHandler directly from a new endpoint to avoid dispatch overhead. Trace which responsibilities disappear. The rule still evaluates the ticket, but the caller-kind and named-policy checks in this feature would no longer run through the dispatcher.
-
-A safe direct implementation would need an equivalent, reviewed access boundary. Benchmarking it would need to include that equivalent work. The attraction of the typed route is that its access declaration travels with the operation. The application still supplies identity, resource policy and HTTP mapping.
-
-The next chapter changes the outcome from a calculated answer to a saved decision. That brings persistence, competing writers and uncertainty after commit into the design. We will retain the same discipline of tracing each guarantee through its normal entry path.
+The executable feature now has an inspectable path from declaration to public result. Chapter 10 changes the outcome from a calculated answer to a saved human decision, where competing writers must be handled at commitment.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](08-designing-a-modular-monolith.md) · [Next chapter](10-modelling-business-rules-approvals-and-concurrency.md)

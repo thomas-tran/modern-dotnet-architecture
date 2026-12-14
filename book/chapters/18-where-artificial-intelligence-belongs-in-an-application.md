@@ -8,7 +8,7 @@ Alex could add more text patterns. He could give Maya a form with five explicit 
 
 ## Define the first useful task
 
-Start with a bounded part of the larger request. Given a ticket about a development database, propose its catalogue code, requested duration and supporting phrase. Leave unknown duration absent. The employee confirms the terms before they become reviewable.
+Start with a bounded part of the larger request. Given a ticket about a development database, propose its catalogue code, requested duration and supporting phrase. Represent an unknown duration with null in the required durationDays field. The employee confirms the terms before they become reviewable.
 
 To investigate ambiguity, branch from the earlier history before R42's terms were confirmed. Use this variant.
 

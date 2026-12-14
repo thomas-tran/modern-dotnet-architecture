@@ -78,6 +78,20 @@ Read the policy from left to right. A grant must exist. The actor remains an age
 
 The `userMayRead` parameter is a trusted policy result supplied by the application adapter. It cannot be a writable field in the model's payload. The null-grant case represents inability to establish current authority under this exercise's fail-closed promise.
 
+```mermaid
+flowchart TB
+    Call[Proposed status read] --> Software[Trusted software identity]
+    Software --> Grant[Current delegated scope]
+    Grant --> User[Represented user's current access]
+    User --> Object[Requested plan and tenant match]
+    Object --> Read[Return the limited projection]
+    Grant -->|Missing, expired or revoked| Deny[Deny without a protected read]
+    User -->|No longer permitted| Deny
+    Object -->|Outside scope| Deny
+```
+
+*Figure 23.1. Delegated permission is an intersection. The software grant cannot restore access that the represented user has lost.*
+
 ## Put the policy behind the real operation
 
 The C# table proves a decision over supplied facts. The adapter must now obtain those facts correctly and invoke it for every entry path.
@@ -101,7 +115,7 @@ sequenceDiagram
     A-->>M: Classified denial
 ```
 
-*Figure 23.1. Tool selection changes the proposed operation. It does not change the actor into the human whose grant constrains the call.*
+*Figure 23.2. Tool selection changes the proposed operation. It does not change the actor into the human whose grant constrains the call.*
 
 Implement in stages.
 

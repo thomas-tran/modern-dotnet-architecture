@@ -18,7 +18,7 @@ Use three explicit comparisons.
 | Generated invocation | Equivalent local operation under the declared benchmark configuration | Cost of dispatch and configured surrounding stages |
 | Protected operation | Equivalent caller, policy, input and result handling | Cost of the application's usable protected path |
 
-**Setup** is work performed before timing. **Dependency injection**, or DI, resolves a component's collaborators from registrations. Resolving a handler inside one timed case while reusing an already resolved handler in another measures a lifetime difference as well as invocation.
+**Setup** is work performed before timing. For dependency injection (DI), distinguish service resolution from the later invocation. Resolving a handler inside one timed case while reusing an already resolved handler in another measures a lifetime difference as well as invocation.
 
 Keep input construction, scope creation, service resolution and access work consistently placed or explicitly separated. Observe the returned value so the compiler cannot discard unused calculation.
 
@@ -81,6 +81,8 @@ These are invented units for reasoning, not measured timings. Comparing 8 with 3
 Next ask whether that difference matters. If the user operation spends most of its time waiting for a database lock or provider, an in-process saving may have little effect on useful completion. If the operation runs in a high-volume local loop, the same contribution may deserve investigation.
 
 A **distribution** describes the variation in observations. A central value without sample count or spread can conceal noise. A small difference that changes direction across repeated runs is weak grounds for a structural change.
+
+A **percentile** locates a boundary within ordered observations. The 95th percentile, or p95, describes the value at or below which approximately 95% of observations fall under the chosen estimator.
 
 Do not add independent p95 measurements to claim an end-to-end p95. The slow observations may belong to different requests. Use linked per-operation timings to explain a total path.
 

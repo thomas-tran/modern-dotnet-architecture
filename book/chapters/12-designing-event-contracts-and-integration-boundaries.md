@@ -1,5 +1,7 @@
 # Chapter 12. Designing event contracts and integration boundaries
 
+Timeline's current reader accepts the approval payload. Alex adds a harmless display field, but another proposed change turns the revision from an integer into text. The two changes need different compatibility decisions.
+
 An **event contract** is the agreement between a producer and its consumers about the identity, shape and meaning of a published fact. A **wire format** is the representation transmitted between them. A **schema** describes the allowed fields and types. A **version** identifies a compatible interpretation of that representation.
 
 A contract includes more than JSON. It also defines who may publish the fact, which business identity it concerns, what a missing field means, and what changes consumers can tolerate. ServiceMind needs those agreements even when every module initially deploys together.
@@ -37,7 +39,7 @@ The timestamp expresses an instant, not a manager's local calendar label. Choose
 The producer owns its internal request entity. Consumers own their records and deployment lifecycles. A contract is a small shared boundary between those owners.
 
 ```mermaid
-flowchart LR
+flowchart TB
     Entity[Internal Requests entity] --> Map[Explicit mapping]
     Map --> Event[RequestApproved wire contract]
     Event --> N[Notifications contract reader]
@@ -205,5 +207,7 @@ This distinction limits the event payload. A raw session token is unnecessary fo
 Finance wants the approved resource cost in RequestApproved. Is cost a display estimate or the binding amount Priya accepted? If it is binding, the approved revision must identify its currency and pricing context. Publishing a new estimate later under the same decision identity would change the fact.
 
 Write examples for an older consumer, an omitted cost, a different currency and a late replay. State whether each is accepted, defaulted or rejected. A useful contract review makes those answers explicit before the DTO is committed.
+
+The compatible contract still leaves the browser waiting question unresolved. Chapter 13 decides which outcome must be complete before Priya receives confirmation.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](11-thinking-in-commands-queries-and-events.md) · [Next chapter](13-moving-from-synchronous-calls-to-asynchronous-messaging.md)

@@ -1,44 +1,18 @@
 # Chapter 5. Rethinking traditional layered architecture
 
-Layered architecture organises software by technical responsibility. Code concerned with HTTP belongs to a presentation layer. Code that coordinates an operation belongs to an application layer. Business rules belong to a domain layer, and database access belongs to a persistence layer. A layer gives related code a home and defines how that code may depend on other parts of the application.
+Priya wants to see the requested duration in her review queue. Alex finds the controller and follows its service call. The returned object is also used to submit a request and save an approval. Adding a display field could change what an employee is allowed to send.
 
-We will examine this structure before deciding what to change about it. First we need a vocabulary for following a request through the layers.
+The architecture chosen in Chapter 4 gives ServiceMind one deployment and explicit capability owners. We now need a code structure that makes this small change understandable. Begin with a layered design, trace the change and identify the actual source of coupling before proposing a refactor.
 
-## Understand the responsibilities
+## Understand what a layer protects
 
-A **use case** is an operation that achieves a caller’s goal. Checking whether seven days is permitted is one use case. Recording a manager’s approval is another. A use case describes behaviour, while a layer groups a particular kind of responsibility used to implement that behaviour.
+A **layer** groups code by technical responsibility. Presentation translates HTTP input and output. Application code coordinates an operation. Domain code expresses business rules. Persistence reads or changes storage.
 
-An **HTTP endpoint** receives a request at an address, translates its input and returns a response. In an MVC application a **controller** groups endpoint actions. A controller can establish the request’s identity and translate a result into an HTTP status without containing the business rule itself.
+An **application service** is a component coordinating one or more use cases. A **repository** exposes storage operations. A **data transfer object**, or DTO, carries selected values across a boundary. Those names do not determine whether their contracts are narrow or broad. A repository can promise a conditional approval or expose an unrestricted Save method.
 
-An **application service** coordinates a use case. It can obtain the facts needed for approval, ask a rule for a decision and arrange the write. A **domain rule** expresses a condition the business requires, such as the maximum duration or the prohibition on approving one’s own request.
+A **source dependency** exists when code refers to another type or API. A **runtime call** happens when an object invokes another object during execution. They can have different directions when an application owns an interface that an outer adapter implements. Chapter 7 develops that arrangement.
 
-A **repository** provides operations for reading or changing stored data. The name does not determine how broad its interface should be. A repository can expose a carefully defined conditional update or a general-purpose Save method. Its actual guarantee matters when we later consider competing changes.
-
-A **data transfer object**, often abbreviated to DTO, carries information across a boundary. It might represent fields accepted by an endpoint or columns returned to a page. A DTO’s fields describe the contract at that boundary. The fact that two operations contain DurationDays does not mean their callers should have equal permission to change it.
-
-Follow a simple example. A controller accepts a request to approve a case. An application service loads the case, asks the domain rule whether the reviewer may act and uses persistence to record a decision. That sequence crosses several layers while implementing one use case.
-
-## Understand dependencies before drawing arrows
-
-A **source dependency** exists when one piece of code references another type or API. If a domain rule accepts an ASP.NET Core request object, the rule depends on an HTTP representation. Changing that representation can affect the rule even if the business policy stays the same.
-
-**Runtime collaboration** describes which object calls which during execution. An application service may call a repository implementation through an interface. In source, it refers to the interface. At runtime, the host supplies a concrete object. Later diagrams identify which kind of dependency their arrows represent.
-
-Layers are logical boundaries. The application can compile into several assemblies and still deploy as one unit. An assembly is a compiled .NET library or executable. A separate process introduces communication and failure boundaries in addition to code organisation. [Application layers and deployment](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
-
-With these definitions, we can investigate a concrete maintenance problem. We will compare a display change with a business-policy change and ask whether the existing boundaries make each operation understandable.
-
-## Begin with the review queue
-
-Priya asks for a small change to the service desk. When she opens her review queue, she wants to see the proposed duration without opening every case. Alex finds the queue controller, follows its service call and discovers that the returned object is also used to submit requests and save approvals.
-
-Adding a property looks harmless. The shared object now has a field that a submitting employee can send, a reviewing manager can read and a repository can write. Which of those callers should control it? Alex must answer that question before making the requested display change.
-
-This chapter examines the familiar layered application on its own terms. We will trace two changes through a plausible implementation, identify where layering helps, and determine when another organisation would make those changes easier to review. The examples are proposed designs for the durable application. The running eligibility project supplies the concrete rule we will use in the comparison.
-
-## What a layer promises
-
-A simple ServiceMind implementation might use the following organisation.
+Consider this possible organisation.
 
 ```text
 ServiceMind.Web/
@@ -46,64 +20,59 @@ ServiceMind.Web/
     Models/RequestModel.cs
 ServiceMind.Application/
     Services/RequestService.cs
+    Ports/IApprovalStore.cs
 ServiceMind.Domain/
-    Request.cs
-    CataloguePolicy.cs
+    ApprovalPolicy.cs
 ServiceMind.Infrastructure/
-    RequestRepository.cs
+    PostgresApprovalStore.cs
 ```
 
-A developer responsible for database access knows where to look. A reviewer can inspect the web project for HTTP-specific behaviour. The source projects can also impose restrictions on references. A domain project that references only the base class library has a clear boundary against web and database dependencies.
-
-Layering describes logical organisation. These projects can compile into one application and deploy together. Putting Infrastructure on a separate server would add a network boundary with quite different failure characteristics. Microsoft’s architecture guide makes this distinction between logical layers and physical tiers explicit. [Common web application architectures](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
+The layout helps developers find web translation and database implementation. Projects can restrict references as well as group files. Logical layers still run in one application; putting them on different servers would introduce additional communication boundaries. [Application layers and tiers](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
 
 ```mermaid
 flowchart TB
-    W[Web controller and HTTP models] --> A[Application use cases]
-    A --> D[Domain rules]
-    A --> P[Persistence contract]
-    I[Infrastructure implementation] --> P
-    I --> DB[(Database)]
+    W[Web translation] --> A[Application operation]
+    A --> D[Domain policy]
+    A --> P[Application-owned storage contract]
+    I[Database adapter and driver] --> P
 ```
 
-*Figure 5.1. This layered design uses an application-owned persistence contract. Arrows show source dependencies except for the Infrastructure-to-database connection. The application can use the contract without referencing the database driver.*
+*Figure 5.1. Every arrow denotes a source dependency. The database adapter implements the application-owned contract. No network or database call is represented in this view.*
 
-Layered architecture does not require business logic to depend directly on a database library. Dependency inversion can place a contract in the application and its implementation in Infrastructure. That is a useful option within a layered design. We should evaluate the boundaries the code actually enforces before attributing a problem to its folder names.
+This is a credible layered design. It does not force the policy to depend on a database driver. We should inspect its contracts before blaming the directory structure.
 
-## Trace one approval through the layers
+## Trace the approval operation once
 
-Assume a manager opens a pending case and approves it. A thin controller reads the request ID and expected revision, then passes the verified caller and input to an application operation. That operation loads review facts, evaluates policy and asks persistence to attempt a conditional transition.
+In the proposed durable workflow, a controller accepts a case identifier and the revision Priya reviewed. It obtains her identity from the trusted entry context. The application service loads permitted facts, asks the approval rule for a verdict and attempts the guarded write.
 
 ```mermaid
 sequenceDiagram
     participant P as Priya
-    participant C as Requests controller
-    participant S as Request service
+    participant C as Controller
+    participant A as Application operation
     participant R as Approval rule
-    participant D as Request repository
+    participant S as Storage adapter
     P->>C: Approve case and expected revision
-    C->>S: Approve with verified caller
-    S->>D: Load permitted review facts
-    D-->>S: Requester, terms and revision
-    S->>R: Evaluate reviewer and terms
-    R-->>S: Permit conditional attempt
-    S->>D: Commit only the expected pending revision
-    D-->>S: Committed or conflict
-    S-->>C: Application result
-    C-->>P: HTTP confirmation or conflict
+    C->>A: Input with verified caller
+    A->>S: Load permitted review facts
+    S-->>A: Requester, assignment and terms
+    A->>R: Evaluate supplied facts
+    R-->>A: Permit attempt or refuse
+    A->>S: Attempt current pending revision
+    S-->>A: Committed decision or conflict
+    A-->>C: Application result
+    C-->>P: Confirmation or classified failure
 ```
 
-*Figure 5.2. The use case coordinates an approval while the domain rule evaluates facts. The repository must preserve the expected revision at the final write. A layered call sequence can express the complete operation correctly.*
+*Figure 5.2. Runtime calls follow the operation through its responsibilities. The rule permits an attempt; the storage adapter must still enforce the conditions when writing.*
 
-There is a useful distinction between the interfaces in this sequence and the guarantee the business needs. A repository method named Save may hide the expected revision in a change tracker or omit it entirely. The code reviewer needs to inspect its actual semantics. **Atomicity** means related changes are accepted together or none are accepted. **Optimistic concurrency** accepts a write only when the expected version or condition still holds. An interface alone establishes neither guarantee.
+**Atomicity** means a group of changes is accepted together or none is accepted. **Optimistic concurrency** makes a write conditional on an expected version or state. A repository interface alone establishes neither property. Its implementation and tests must support the promise made to the caller.
 
-Equally, a RequestService can contain a small set of cohesive operations or grow into a coordinator for every part of onboarding. Its name tells us little about that distinction. Follow the responsibilities, data and tests.
+That persistence question has its full treatment in Chapter 10. The maintenance question here is which contracts a display change should affect.
 
-## The first change is a new display field
+## Give the queue its own read contract
 
-Return to Priya’s queue. The proposed duration already exists in accepted terms. The application needs to project that value alongside the requester and case status. It does not need to let the client choose the persisted duration through a generic update endpoint.
-
-A narrowly defined read model can express the intended result.
+Priya's queue needs the requester, duration and review revision. It does not need a writable approval identity.
 
 ```csharp
 public sealed record ReviewQueueItem(
@@ -113,9 +82,9 @@ public sealed record ReviewQueueItem(
     int ReviewRevision);
 ```
 
-This is an illustrative DTO declaration. It contains values the review page needs, including the revision that identifies the terms. The requester display name is useful for presentation. It should not become the identity used to prevent self-approval. The application retains stable user identities for that decision.
+This illustrative DTO describes output. A display name helps Priya recognise Maya. The application still uses stable account identities for self-approval checks.
 
-Now compare a shared mutable model.
+Compare a shared mutable shape.
 
 ```csharp
 public sealed class RequestModel
@@ -128,127 +97,56 @@ public sealed class RequestModel
 }
 ```
 
-If submission, review and update all bind this shape, the developer must establish what each caller can set. An employee can send a value for ApprovedBy even when it should be derived from authenticated context. The server can reject or ignore the field, but those rules become part of every endpoint sharing the model.
+If several endpoints bind this model, each must decide which fields its caller may control. An employee can supply ApprovedBy even though the server must derive it. A new display field can become another input to reject, ignore or validate.
 
-The problem arises from combining different contracts. A submission accepts ticket text. A queue displays selected fields. Approval accepts an expected revision and obtains the reviewer from trusted context. Separate contracts make those differences visible at the boundary. A layered application can adopt those contracts without changing its deployment.
+The problem is the shared contract. A layered application can fix it by separating submission input, queue output and approval input without changing deployment or moving every file.
 
-### Walk through the display change
+### Walk the display change
 
-1. **Find the source value.** Identify the accepted revision that supplies the duration. Avoid substituting a new model suggestion that has yet to become accepted terms.
-2. **Define the read contract.** Add DurationDays to the queue projection. State whether a case awaiting clarification appears and how missing terms are represented.
-3. **Scope the query.** Derive the tenant and reviewer scope from trusted context before returning any rows.
-4. **Update the consuming page.** Display the value with its unit. Keep the displayed revision available for the later approval command.
-5. **Check the other operations.** Submission and approval contracts should have no new writable field solely because the queue gained a column.
-6. **Verify the result.** Read a case with accepted three-day terms and an older seven-day suggestion. The queue must show three days.
+1. **Locate the authoritative duration.** Use the current accepted terms, rather than a later unaccepted suggestion.
+2. **Define the queue result.** Add DurationDays with its unit and retain ReviewRevision. Decide how cases awaiting complete terms appear.
+3. **Scope the read.** Apply the authenticated tenant and reviewer relationship before returning rows.
+4. **Update the page.** Display the duration without adding it to approval's writable fields.
+5. **Exercise a conflicting history.** Give the case an old seven-day suggestion and current three-day terms. The queue must show three.
+6. **Inspect the change boundary.** Submission and provider code should not change solely because a queue gained a column.
 
-This small walkthrough reveals the shape of the change. If updating the queue requires editing an agent prompt or a provider adapter, the read path depends on concerns outside its responsibility.
+The result is a more precise read contract. It also gives us evidence for choosing a future organisation: the input, query and page changed together for one reason.
 
-## The second change is a policy amendment
+## Contrast a policy change
 
-The catalogue owner now changes the maximum duration from seven days to five. This is a different kind of work. Eligibility, acceptance of proposed terms and approval may all need to consult the revised rule.
+Now run a separate design exercise. The catalogue owner proposes reducing the maximum duration from seven days to five. This hypothetical amendment is not applied to the continuing R42 history or the running seven-day fixture.
 
-A review-queue DTO is an appropriate place for a display column. It is a poor place for the authoritative limit. Putting the limit in a UI validator improves feedback but leaves other entry points free to disagree. Putting it only in a provider adapter means the manager can approve terms the application will always refuse to fulfil.
+Eligibility and acceptance of new terms need the revised rule. A display DTO cannot own it. The authoritative calculation belongs to Requests, where operations can call it when their promises require that policy.
 
-The rule needs an owner in the Requests capability. Each operation calls that rule when its promise requires it. For the current eligibility lab the authoritative calculation lives in RequestPolicy. Later, the durable implementation will make policy version and historical decisions explicit. [Existing catalogue policy](../../src/ServiceMind.Eligibility/Core/RequestPolicy.cs)
-
-| Concern | Effect of the five-day policy |
+| Situation | Decision to specify |
 | --- | --- |
-| New eligibility check | Six days receives an unfavourable business verdict. |
-| Newly accepted terms | Requests refuses six-day terms under the new rule. |
-| Review queue | Displays the accepted duration and any applicable eligibility state. |
-| Historical approval | Preserves the duration and policy context reviewed at the time. |
-| Pending fulfilment | Applies the execution policy chosen for already approved work. |
+| New four-day request | Fits the proposed five-day limit |
+| New six-day request | Does not fit that limit |
+| Six-day request approved before the change | Honour the old decision, block execution or require renewed review |
+| Historical activity entry | Preserve what the reviewer actually accepted |
 
-The final two rows require a business decision. Should approvals made yesterday remain valid? The team could honour them, block execution or ask for renewed review. Editing a constant cannot settle that question. The implementation must record and test the chosen treatment of existing cases.
+The third row requires business agreement. Changing a constant cannot settle the treatment of already approved work. Keep the accepted duration and decision context so history still explains the original approval.
 
-### Walk through the policy change
+For the current lab, the shared rule is [RequestPolicy](../../src/ServiceMind.Eligibility/Core/RequestPolicy.cs). A future policy-versioned store may change how that rule is obtained. The ownership question remains the same.
 
-Begin by writing examples for a new four-day request, a new six-day request and an already approved six-day request. Decide the expected result for each before editing code. Locate every independent calculation of the duration limit. Consolidate only calculations that enforce the same rule at the same policy version.
+This contrasts two reasons for change. The queue needs a different representation. The catalogue needs a consistent decision. Sharing output models does not solve the second problem, and copying the limit into each endpoint creates disagreement.
 
-Then update the authoritative rule and run its tests. Exercise the actual operations too. A correct pure function does not prove that an endpoint calls it or that a command preserves the expected revision. Inspect the approved case after the change and confirm its historical terms still explain the original decision.
+## Decide how much structure to change
 
-This is where the cost of a shared service can become visible. If several service methods each contain a slightly different limit, the developer must determine whether the variation is intentional or accidental. A separate method for every caller can duplicate policy. One giant generic method can conceal policy. The rule’s name, inputs and tests should make its meaning clear.
+A small layered application can remain easy to maintain when its operations and contracts are clear. A structural refactor has a cost: references move, developers learn a layout and behaviour must remain stable.
 
-## Recognise the useful and harmful forms of sharing
+For ServiceMind, several forthcoming operations have different inputs and outcomes. Submission creates a case. Reading returns permitted fields. Approval records a human decision. We want to review each operation from input to result without tracing unrelated methods in a large shared service.
 
-Sharing is useful when it captures a concept that must change consistently. The seven-day limit, a request identity and a conditional approval transition are candidates. Sharing is harmful when it connects operations merely because their shapes look similar.
+Start with one operation if navigation is the actual problem. Move its input, behaviour and result together while preserving the public contract. Retain a genuinely shared rule in its owning capability. Avoid changing policy and persistence semantics during a file move.
 
-A proposed duration, an approved duration and a provider’s allocation duration may all be integers. Their histories and authority differ. One shared mutable DurationDays property lets a later interpretation overwrite accepted terms unless every writer follows the same informal convention. Separate records preserve the distinctions when a user edits a ticket or a provider reports an unexpected result.
+Keep verification at the boundary that owns the promise. A controller test can check response mapping. A pure rule test can check the duration limit. A storage test is needed for competing approval writes. An assertion that a service method was called once cannot establish that the database contains one accepted decision.
 
-The same reasoning applies to generic repositories. A generic insert or read operation can remove repetitive plumbing. Approval still needs a contract that explains what happens when the pending revision changes. A repository exposing every table operation may make it easy for Analysis to alter a Requests decision directly. A narrower operation can make the forbidden write difficult to express.
+### Exercise the refactor
 
-Evaluate shared code through a concrete change. Ask what another feature must understand to use it safely, and what other callers must change when it evolves. Those questions provide better evidence than counting how many lines an abstraction removes.
+An engineer proposes ExecuteRequest with an action string for submit, approve and cancel. It reduces method count but combines different callers and writable fields.
 
-## Decide whether to refactor
+Write the accepted input, required authority and durable outcome for each action. If the caller must understand several undocumented combinations to invoke the method safely, the abstraction has hidden the operation rather than clarified it.
 
-A small layered application with clear use cases and stable contracts can remain straightforward to maintain. Moving its files has a cost. Developers need to learn the new layout, adjust references and retain behavioural coverage while the structure changes.
-
-For ServiceMind, the next capabilities include several independent operations with different inputs, access policies and failure paths. We want a reviewer to follow one of those operations from entry to outcome. Vertical slices provide that navigation, while shared business rules remain visible within their owner.
-
-A sensible migration starts with one operation. Move its request, result and handler together. Preserve the endpoint contract. Run the same access and business cases before and after the move. Leave a genuinely shared policy in its current owner until there is a reason to change it. A large rename that simultaneously changes policy, persistence and responses makes regressions harder to attribute.
-
-Record the reason for the migration in terms of the observed dependency problem. “The queue and approval share a mutable HTTP model” is actionable. “Layers are bad” gives the next developer little guidance.
-
-## Examine the tests before moving the feature
-
-A structural refactor is easier to assess when the team has a record of observable behaviour. Start at the public contract. For the running eligibility feature, an employee receives a denial, a manager receives a duration verdict and unfamiliar wording goes to manual review. Those behaviours remain meaningful if the files move.
-
-Inside a proposed durable layered application, identify what each test actually establishes. A controller test with a mocked service can verify response mapping. It cannot establish that the service applies the revision guard. A service test with a repository that always saves can verify a branch but cannot establish that two competing database writers produce one decision.
-
-Use those limits to plan coverage around a refactor. Preserve HTTP tests for status and response bodies. Preserve pure policy cases for catalogue and reviewer rules. Run persistence integration tests for the conditional write and transaction. The tests can follow stable promises even while classes and folders change.
-
-Suppose a controller currently tests that RequestService.Approve was called once. After moving approval into a typed handler, that assertion fails because the collaboration changed. Ask what user-visible property the test was intended to protect. If the purpose was to prevent repeated durable decisions, assert the persisted decision count through the feature’s normal entry path. That assertion will survive a legitimate change in the internal call graph.
-
-This does not eliminate the value of focused unit tests. A controller with several error mappings deserves small tests for each result. The distinction is whether the test states a behaviour the application promises or merely restates the implementation’s current arrangement of methods.
-
-### Review a proposed generic service
-
-An engineer proposes a shared ExecuteRequest method accepting a mutable request object and an action string. It can submit, approve or cancel depending on the action. This reduces the number of public methods but combines three contracts.
-
-Walk through approval. Which input fields are valid? Which caller supplies the reviewer? Which status values are allowed? Does cancellation need the same expected revision? Can submission include a decision time? An implementation can answer these questions with branches, but every caller must now understand which subset of one shape applies.
-
-A typed ApproveRequest operation can require an identity and expected revision while excluding writable requester and status fields. A CancelRequest operation can express its own state policy. Submission can accept bounded ticket text and derive ownership. These types do not by themselves secure the endpoint. They reduce the number of invalid combinations the operation has to interpret.
-
-The same review applies to result types. A single mutable response carrying optional case, decision, provider and error fields allows many combinations that no feature intends to return. Small result contracts make the feature’s outcomes easier to inspect and document.
-
-## Use dependency direction to isolate a business test
-
-Consider a layered implementation whose domain rule imports an HTTP request type because that type already contains DurationDays. The dependency now points from policy toward a transport-specific representation. Testing the duration rule requires knowledge of the endpoint contract, and changing HTTP binding can affect the policy signature.
-
-Give the rule the facts it needs, such as a validated service code and duration. The endpoint or application operation performs the translation. The domain test can then vary durations independently of route parsing, JSON defaults or authentication setup.
-
-There is a cost to that translation. Developers maintain more than one representation, and a mapping bug can send the wrong value into an otherwise correct rule. Test the boundary too. Submit a request with the duration the reviewer actually saw and inspect the recorded terms. Isolating policy makes it easier to test, while a boundary test verifies its correct use.
-
-This explains why neither “one model everywhere” nor “a new model for every class” is a sufficient architectural rule. Choose a representation for a meaningful boundary. Preserve identity and meaning across the mapping. Share a type when the callers agree on its semantics and authority. Matching property names alone can conceal different contracts.
-
-### A refactoring acceptance note
-
-Before changing the example layout, write a short note a reviewer can use.
-
-| Concern | Before the change | Required after the change |
-| --- | --- | --- |
-| Public submission input | Bounded ticket text and trusted caller | Same accepted values and ownership |
-| Review display | Current accepted revision | Same source of terms, with the new duration column |
-| Approval | Authorised reviewer and expected revision | Same invariant and conflict response |
-| Persistence | One decision for one winning transition | Same transaction and uniqueness properties |
-| Troubleshooting | A case can be traced to its decision | Stable case and decision identities |
-
-With that note, the pull request can explain a structural improvement in terms of behaviour the team is preserving. A successful migration makes the next change easier to locate while keeping those outcomes intact.
-
-## Decide whether the problem is layering or a shared contract
-
-Repeat Priya’s display-only change after separating the review-list response from the approval input. If the change now touches just the query, its projection and a read test, the main problem was a shared contract. You can keep the layered application and still get that improvement.
-
-If the review query still crosses several shared services that each understand the request differently, trace a second change before moving any code. A new display field is one reason to change. Requiring a current team assignment at approval is another. The latter must reach trusted assignments and the write that protects them. The former needs a projection and a visibility rule. Grouping the pieces of each operation helps when those change paths keep colliding.
-
-Use the same behaviour checks before and after the move. The file count can change while the operation’s responsibilities remain tangled. The more useful observation is whether the next change can be made without guessing which other operations depend on its contract.
-
-## Exercise and worked reasoning
-
-A new catalogue entry offers repository access. It needs a project and role, while the database needs a duration. The team proposes adding Project, Role and DurationDays to the common RequestModel and using it everywhere.
-
-Sketch the submission, review and approval contracts. Submission can initially retain text. Accepted terms need a validated resource-specific shape. The queue can return a summary appropriate for each resource. Approval identifies the accepted revision and derives the reviewer identity. Reusing the generic model would oblige each caller to interpret which fields are meaningful.
-
-Both resources prohibit self-approval, so the Requests policy can own that rule. The repository policy should decide which roles are permitted.
+The queue example gives Chapter 6 its starting point. We have separated contracts within a layered design. Next we will organise the code around those operations and decide what belongs inside a vertical slice.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](04-choosing-an-architecture-for-a-greenfield-dotnet-application.md) · [Next chapter](06-understanding-vertical-slice-architecture.md)

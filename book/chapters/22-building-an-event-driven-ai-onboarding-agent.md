@@ -1,5 +1,7 @@
 # Chapter 22. Building an event-driven AI onboarding agent
 
+Return to the main R42 history: Priya approved three-day revision 2 as D4. Chapters 18–21 used an alternative ambiguous intake to test interpretation; they did not replace that accepted decision.
+
 The database request was one part of Maya's larger goal. Before Monday's pairing session she needs repository access, a workspace, team tools, a database and a training assignment. The application now has enough vocabulary to represent those outcomes separately.
 
 An **AI agent** selects an operation or tool in response to a goal and observations. A **tool** exposes an application capability through a defined contract. A **plan** records the accepted tasks and their parameters. A **coordinator** decides which approved tasks may start and tracks their outcomes.
@@ -28,25 +30,19 @@ A **dependency graph** describes which task needs which prior condition. Reposit
 
 ```mermaid
 flowchart TB
-    Input[Versioned onboarding request] --> Candidate[Assistant proposes catalogue tasks]
-    Candidate --> Confirm[Confirm terms and review P12 revision]
-    Confirm --> Ledger[Persist approved required-task ledger]
-    Ledger --> Database[Check current R42 reuse]
-    Ledger --> Tools[Team membership]
-    Ledger --> Assign[Training assignment]
-    Ledger --> Gate[Check access prerequisites]
-    Evidence[Current completed-training evidence] --> Gate
-    Gate --> Repository[Repository access]
-    Gate --> Workspace[Development workspace]
-    Database --> Results[Accepted task outcomes]
-    Tools --> Results
-    Assign --> Results
-    Repository --> Results
-    Workspace --> Results
+    Input[Versioned onboarding request] --> Candidate[Propose catalogue tasks]
+    Candidate --> Review[Confirm and review P12]
+    Review --> Ledger[Approved required-task ledger]
+    Ledger --> Independent["R42 reuse check<br/>Team tools<br/>Training assignment"]
+    Ledger --> Gate[Current access prerequisites]
+    Evidence[Completed-training evidence] --> Gate
+    Gate --> Access["Repository access<br/>Workspace"]
+    Independent --> Results[Separate accepted task outcomes]
+    Access --> Results
     Results --> Progress[Partial, blocked or complete]
 ```
 
-*Figure 22.1. The approved ledger launches required work under its prerequisites. Training assignment and training-completion evidence remain separate facts.*
+*Figure 22.1. The compact groups contain five separately accounted tasks. Training assignment is independent of the evidence required by repository and workspace access.*
 
 Reject a dependency cycle before approval. If two tasks each require the other's completion, neither has a valid starting point. Explain missing prerequisites to the reviewer before presenting a plan as executable.
 
@@ -236,7 +232,7 @@ The route manifest can expose an accidental addition of Agent to the plan-approv
 
 Four ready tasks and one blocked task do not establish complete onboarding. Show Maya what she can use and what condition is missing. The approved partial-access policy decides whether successful tasks may be used before all tasks finish.
 
-Cancellation requires attribution. Preserve a repository role held before P12. Release a database created by O7 using its exact reference. Keep pending cleanup visible after the user-facing cancellation decision, as developed in Chapter 17.
+Cancellation requires attribution and accepted scope. Preserve a repository role held before P12. A reused R42 resource can be released only when cancellation is authorised for that case and no other accepted use still depends on it. Target the original reference and keep cleanup visible. Chapter 40 works that shared-ownership decision.
 
 A second model is justified only if it supplies a useful, independently evaluated check. It is unnecessary for counting required outcomes or applying a known duration limit. If one role compares a complex plan with separate authorised evidence, preserve its source version and measure whether it catches errors often enough to justify its additional calls.
 

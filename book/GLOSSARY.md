@@ -20,6 +20,9 @@ These definitions support the in-context explanations. Follow the chapter link f
 | Modular monolith | An application with deliberate internal module boundaries and a common deployment | [8](chapters/08-designing-a-modular-monolith.md) |
 | Invariant | A condition the business requires accepted state to preserve | [10](chapters/10-modelling-business-rules-approvals-and-concurrency.md) |
 | Transaction | A group of changes with an acceptance and rollback boundary in the selected store | [10](chapters/10-modelling-business-rules-approvals-and-concurrency.md) |
+| Input version | The version of source text and context an analysis attempt used | [10](chapters/10-modelling-business-rules-approvals-and-concurrency.md) |
+| Review revision | The complete accepted terms presented for a human decision | [10](chapters/10-modelling-business-rules-approvals-and-concurrency.md) |
+| Case-state version | An ordering value for accepted changes to the case's published state | [10](chapters/10-modelling-business-rules-approvals-and-concurrency.md) |
 | Optimistic concurrency | Accepting a write only if the relevant version or condition remains current | [10](chapters/10-modelling-business-rules-approvals-and-concurrency.md) |
 
 ## Messaging and workflow
@@ -29,7 +32,7 @@ These definitions support the in-context explanations. Follow the chapter link f
 | Query | An operation whose purpose is to return information | [11](chapters/11-thinking-in-commands-queries-and-events.md) |
 | Command | A request addressed to an owner to perform work | [11](chapters/11-thinking-in-commands-queries-and-events.md) |
 | Event | A statement of an established fact owned by its producer | [11](chapters/11-thinking-in-commands-queries-and-events.md) |
-| CQRS | Separating operations that change state from operations that return information | [11](chapters/11-thinking-in-commands-queries-and-events.md) |
+| CQRS | Separating operations that change state from operations that return information | [6](chapters/06-understanding-vertical-slice-architecture.md) |
 | Contract | The agreed shape and meaning of information exchanged across a boundary | [12](chapters/12-designing-event-contracts-and-integration-boundaries.md) |
 | Correlation | Grouping related work for investigation | [12](chapters/12-designing-event-contracts-and-integration-boundaries.md) |
 | Causation | The relationship to the preceding message or operation that caused another record | [12](chapters/12-designing-event-contracts-and-integration-boundaries.md) |
