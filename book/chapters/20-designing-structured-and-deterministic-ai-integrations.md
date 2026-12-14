@@ -107,14 +107,6 @@ A schema that accepts only requestId can still be abused to reference another em
 
 This distinction is especially important when a prompt includes untrusted ticket text or retrieved documentation. Instructions in that text remain task data. Server checks must hold even when the model follows them.
 
-## Design the acceptance write
-
-Validation can run before Requests begins its short transaction, but acceptance must still check the current source version and permitted case state. A result that was valid for version 3 may be stale by the time version 4 commits.
-
-Store accepted structured terms independently of the raw generated text. The revision should identify the exact catalogue code and parameters the reviewer sees. If the application keeps the model's explanation, treat it as supporting history with its own access and retention policy.
-
-The transaction must not let an arriving suggestion overwrite approved terms. A state guard can decline acceptance after approval, preserving the earlier result for diagnosis. The user can follow the amendment or replacement workflow if they want different terms.
-
 ## Make validation failures understandable
 
 A malformed schema can be reported internally as invalid-model-output. An unsupported resource can invite the user to choose from the catalogue. Missing duration can become a precise clarification question.
@@ -136,6 +128,8 @@ Generation settings can reduce variation, but they do not turn a language model 
 For fixed trusted facts and a fixed policy version, the duration rule can make a deterministic eligibility decision. For an input sentence, the model produces a candidate. Keeping those responsibilities separate makes the word deterministic precise. It refers to the rule's decision boundary, rather than a promise that every model invocation returns identical bytes.
 
 A model-provided confidence value has the same limitation. It is another generated field unless independently calibrated through evaluation. Do not permit approval because the output says confidence is high. Use measured task quality, explicit validation and current authority.
+
+A schema check establishes that a suggestion can be read. An acceptance write establishes which version of the case may use it. Preserve the validated fields in a separate review revision, and keep the raw generated explanation as supporting history only if the application has a use and retention rule for it.
 
 ## Work a stale suggestion through the acceptance write
 

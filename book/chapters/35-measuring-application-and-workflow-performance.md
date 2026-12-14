@@ -139,13 +139,11 @@ Use identities and outcome classes to distinguish successful completion, authori
 
 Raw measurements and reconciliation output belong together. A fast graph without an operation ledger can hide lost work.
 
-## Define cold start and useful completion
+## Pick the right start and finish for your claim
 
-A **cold-start experiment** begins from a deliberately specified unready state. For a process-only comparison, that can mean the application process is absent while its binaries and dependencies are already present. A cloud activation experiment can also include scheduling, image retrieval, network setup and dependency access.
+The executable measurement above ends at the first correct HTTP response from a fresh process. A server announcing that it is listening ends an earlier interval. A cloud platform accepting a request after scheduling a replica, retrieving an image and opening connections measures a wider interval.
 
-Do not combine those intervals under one unlabeled number. Native compilation can affect process behaviour without controlling every cloud activation stage. Record the experiment's starting state and the first useful response that ends the measurement.
-
-For the workflow, useful completion means the required business outcomes satisfy the approved policy. Receiving five responses is insufficient if one task responded twice and another never completed. Reconcile stable task and operation identities before calculating complete cases.
+For onboarding, start at the named case transition you are evaluating. If you start at committed approval, report approval-to-completion and keep human review time separate. Finish when every required business task has an accepted outcome. Five replies for five intended tasks can still conceal one blocked task and one duplicate reply.
 
 ## Understand a latency distribution
 

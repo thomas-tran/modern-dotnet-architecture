@@ -6,7 +6,7 @@
 
 *Vertical Slices, Event-Driven Architecture and AI Agents*
 
-Use the exact eight parts and forty chapter titles in the supplied [proposal](PROPOSAL.md). The [contents](CONTENTS.md) record whether each chapter has an outline or a manuscript draft. The reader’s latest instructions require definitions and context before examples, detailed explanation, diagrams and step-by-step walkthroughs.
+The [revised proposal](PROPOSAL.md) retains eight parts and forty chapter titles and assigns distinct work to chapters that previously repeated each other. The [contents](CONTENTS.md) track manuscript status. Each chapter establishes the reader’s problem, explains unfamiliar concepts before they affect an example, and shows how to follow the outcome.
 
 This plan governs how to deliver those chapters. The [reference architecture](REFERENCE-ARCHITECTURE.md) records the authored ServiceMind design. Its sample rules and selected technologies must be explained as choices with consequences and alternatives.
 

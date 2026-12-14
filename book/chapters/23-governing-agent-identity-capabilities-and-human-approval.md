@@ -76,17 +76,13 @@ A **run budget** is a limit on how much work one assistant request may attempt. 
 
 Test the budget with a fake status tool that always times out. Count attempted reads, confirm that the assistant returns a useful stopping outcome and inspect the database and provider records for unexpected effects. Then revoke the grant between attempts. That checks the authority decision at the retry boundary, where a test of the first call alone would miss it. The budget above is a sample test policy. Derive your own limit from the cost and expected duration of the tool. [Multi-Agent AI Engineering](https://www.packtpub.com/en-in/product/multi-agent-ai-engineering-9781806690879)
 
-## Walk through registration and revocation
+## Configure the grant the server will test
 
-1. **Register accountability.** Associate the agent configuration with an owner, tenant, permitted purpose and allowed tools.
-2. **Authenticate entry.** Use a trusted identity mechanism and reject a model-supplied actor override.
-3. **Bind scope.** Create a grant for the intended resource and operation, with explicit expiry and revocation policy.
-4. **Invoke a permitted read.** Check both the grant and the delegating user's current rights.
-5. **Attempt forbidden work.** Call approval while acting for Priya. Require denial and zero approval effects.
-6. **Revoke the grant.** Repeat the same read using the retained session. Verify the documented next-call behaviour.
-7. **Inspect the audit trail.** Retain identities and reasons sufficient to explain the decision without copying sensitive tool output.
+Record the agent’s own identity, the account delegating access, the tenant, R42 and the permitted read operation. Include expiry and a way for the authority service to mark the grant revoked. From the tool invocation, the server can now identify both the agent and the person it represents.
 
-Immediate revocation needs a current authority check or a cache policy that meets that promise. A short expiry reduces exposure but does not establish immediate revocation.
+When Priya revokes access during a conversation, the next read still needs a current grant. An expiry time limits how long a grant can last. To promise that revocation takes effect on the next call, check current authority on that call or use a policy that updates any cached authority before it can be reused.
+
+Use the unchanged conversation as the test condition. If the agent can read the case once the grant has been revoked, the problem lies in trust or grant evaluation, regardless of how the model phrases the answer.
 
 ## Use Sinew declarations deliberately
 

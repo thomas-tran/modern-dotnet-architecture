@@ -91,13 +91,11 @@ Completion is a business rule. Five attempted tasks do not establish five succes
 
 Compensation can differ by task. Revoke a newly granted role only if this operation created it. Do not remove a role the employee already held before onboarding. Provider adapters need enough evidence to distinguish newly created effects from pre-existing resources.
 
-## Handle process upgrades
+## Make the process safe across a deployment
 
-A durable coordinator can outlive a deployment. Its stored state must remain readable by the new version. Adding a task to new plans should not silently add work to an already approved old plan.
+A deployment can happen while a task waits for a human, timer or provider. Store the identity of the process definition and the identities of outstanding tasks. When a new binary resumes the process, it can use those records to find the handler and timeout rule that still apply.
 
-Record a process or plan version and maintain handlers for outstanding versions during migration. A new timeout policy may apply prospectively or require a documented conversion. Compatibility includes waiting work and historical decisions, not only incoming DTOs.
-
-An operator replay must use the original task and operation identities where recovering the original intention. A genuinely new approved action gets a new identity. Otherwise a deduplication mechanism may suppress needed work or a replay may create duplicate effects.
+When replaying a completion event for O7, recover the same process and task. A new process definition can have a different task list for future plans. Changing an already approved plan needs a recorded amendment that explains the new work and its authority.
 
 ## Distinguish process completion from cleanup completion
 

@@ -2,7 +2,7 @@
 
 ## Deliver the supplied edition
 
-Follow the eight parts and forty chapters in the [proposal](book/PROPOSAL.md) and [contents](book/CONTENTS.md). The [publication plan](book/PLAN.md) defines concept-first explanations, prerequisite handling, diagrams, walkthroughs and review. The current editorial priority is to review the complete manuscript against that standard.
+Follow the eight parts and forty chapters in the [proposal](book/PROPOSAL.md) and [contents](book/CONTENTS.md). The [publication plan](book/PLAN.md) defines concept-first explanations, prerequisite handling, diagrams, walkthroughs and review. The proposal has been reassessed against the complete manuscript, with a defined reader outcome for every part and distinct responsibilities for chapters that overlap.
 
 ## Phase status and evidence
 
@@ -71,3 +71,9 @@ The full reader edition can be built as offline HTML, tagged PDF and EPUB from a
 The guarded credential acceptance lesson exercises wrong-account, expiry, rollback, replay and stale-revision outcomes in SQLite. The executable tests and Windows x64 JIT and Native AOT HTTP parity checks passed. Chapter 28's isolated Compose stack passed PostgreSQL connectivity and RabbitMQ application readiness, then returned to healthy after restart. Chapter 35 reports twelve paired fresh-process timings per build with the raw observations and artifact hashes.
 
 This is a review edition. The remaining proposal gates include independent technical sign-off, author approval of release metadata and rights, and evidence for companion integrations. The live Sinew durable workflow, local model evaluation, protocol-level SD-JWT verification, Azure deployment and complete-workflow measurements remain distinct milestones.
+
+## Structural editorial pass on 14 December 2026
+
+The eight parts and forty chapter names remain in their original order. The [revised proposal](book/PROPOSAL.md) explains why the order teaches each dependency before it is needed and assigns one primary job to overlapping chapters. The [editorial review](book/EDITORIAL-REVIEW.md) records the key changes and remaining evidence.
+
+The chapters now distinguish Maya’s R42 from Daniel’s R84, connect storage and delivery failures to the right recovery owner, and bring the verified local lessons together in the final walkthrough. The retrieval exercise now runs as part of the manuscript checks. The end-to-end workflow, live inference, protocol verifier and Azure integration remain separately scoped design walkthroughs.

@@ -154,7 +154,7 @@ def rewrite_links(tokens, relative, keys, medium, source_ref):
             rewrite_links(token.children, relative, keys, medium, source_ref)
 
 
-def render_section(section, keys, figures, medium, source_ref):
+def render_section(section, keys, figures, medium, source_ref, part_title=None):
     key, relative, title = section
     manuscript = source(relative)
     count = 0
@@ -182,7 +182,9 @@ def render_section(section, keys, figures, medium, source_ref):
                  f'<figcaption>{escape(caption)}</figcaption></figure>')
         html = html.replace(f"<p>EDITIONFIGUREPLACEHOLDER{index}</p>", block, 1)
     assert "EDITIONFIGUREPLACEHOLDER" not in html
-    return f'<section class="reading-section" id="{key}" aria-label="{escape(title, quote=True)}">{html}</section>'
+    part_label = f'<p class="part-label">{escape(part_title)}</p>' if part_title else ""
+    return (f'<section class="reading-section" id="{key}" aria-label="{escape(title, quote=True)}">'
+            f'{part_label}{html}</section>')
 
 
 def navigation(parts, front, back, medium):
@@ -256,6 +258,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     parts, chapters, front, back = get_sections()
     sections = front + chapters + back
+    part_titles = {group[0][0]: title for title, group in parts}
     keys = {relative: key for key, relative, _ in sections}
     css = (Path(__file__).parent / "book.css").read_text(encoding="utf-8")
     edition_label = f'<p class="edition">{escape(args.edition)}</p>' if args.edition else ""
@@ -265,13 +268,20 @@ def main():
         work = Path(directory)
         figures = figures_for(sections, args.chrome.resolve(), args.mermaid.resolve(), work)
         web = cover + navigation(parts, front, back, "web")
-        web += "".join(render_section(s, keys, figures, "web", args.source_ref) for s in sections)
+        web += "".join(
+            render_section(section, keys, figures, "web", args.source_ref, part_titles.get(section[0]))
+            for section in sections
+        )
         page = out / f"{NAME}.html"
         page.write_text('<!doctype html><html lang="en-AU"><head><meta charset="utf-8">'
                         '<meta name="viewport" content="width=device-width, initial-scale=1">'
                         f'<title>{TITLE}</title><style>{css}</style></head><body>'
                         f'<main id="book">{web}</main></body></html>', encoding="utf-8")
-        epub = [(s[0], s[2], render_section(s, keys, figures, "epub", args.source_ref)) for s in sections]
+        epub = [
+            (section[0], section[2],
+             render_section(section, keys, figures, "epub", args.source_ref, part_titles.get(section[0])))
+            for section in sections
+        ]
         modified = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         write_epub(out / f"{NAME}.epub", epub, navigation(parts, front, back, "epub"),
                    cover, figures, css.split("@page", 1)[0], args.author, args.edition, modified)

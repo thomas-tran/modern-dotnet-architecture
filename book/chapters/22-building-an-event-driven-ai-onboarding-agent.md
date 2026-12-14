@@ -161,14 +161,6 @@ The assistant can read a permitted projection containing task states and allowed
 
 A suggestion to retry becomes an application command subject to current policy. The assistant may be allowed to request a status explanation but forbidden to approve, release or widen access. Chapter 23 assigns those boundaries explicitly.
 
-## Distinguish task identity from task attempt
-
-The database task can have one logical identity and several attempts. Record its approved parameters and stable operation key separately from transient attempt records.
-
-A retry after a network failure remains the original intended allocation. A newly approved plan with different duration may require a replacement operation. Reusing an old key can cause a provider to return the previous result, while allocating a fresh key for every retry can create duplicates. The coordinator must distinguish those cases.
-
-The same distinction applies to the agent. Re-running a planning prompt creates another candidate analysis attempt. It cannot create a new approved plan revision unless Requests accepts it under the current source version and review policy.
-
 ## Explain a partial result to the employee
 
 Suppose four tasks are ready and training assignment is temporarily unavailable. A message saying onboarding failed hides useful progress. A message saying complete hides unfinished work.
@@ -185,13 +177,13 @@ Record the model and prompt versions that produced the candidate, while keeping 
 
 This separation supports targeted investigation. A wrong suggestion caught by review differs from a wrong approved parameter that reached a provider. The recovery action follows the actual accepted state and external effect.
 
-## Model task identity before counting completion
+## Match a task result to what Priya approved
 
-The five-task plan needs identities at several levels. The case groups the journey. The accepted plan revision names the approved set of terms. Each required task has a stable logical key in that revision. Each external intention has an operation key used through retries.
+The case groups the journey, the plan revision fixes the approved terms, and a task key identifies a requirement in that plan. The external operation key stays stable across execution attempts. A repeated database result for O7 still belongs to the original database task. Repeating a planning prompt creates another suggestion tied to its source input.
 
-A delivery attempt is another identity. Three database delivery attempts for one task still represent one intended database. Conversely, one successful workspace task cannot stand in for a missing repository task. Count required outcomes by their business identity.
+Give the coordinator a simple acceptance test. Revision 2 needs a database and repository access. The provider sends two successful results for O7 while the repository task is blocked. The database contributes one successful result. The plan remains incomplete because one required task is blocked. Now deliver a repository result from an earlier plan. It can help reconcile that earlier plan, while the current revision still needs its own accepted result.
 
-A useful coordinator record maps each required task to its accepted terms, owner, current state and original operation. Keep blocked or uncertain outcomes visible. A response count tells the reader how much communication occurred. It does not establish that every required business effect exists.
+Use the plan revision, task key and operation key to make that distinction inspectable. Save attempts for diagnosis, but derive progress from the outcomes of the current approved tasks.
 
 ## Explain the dependency graph
 

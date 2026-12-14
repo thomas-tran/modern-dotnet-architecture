@@ -10,7 +10,7 @@ The reference exercise requires current evidence before initiating allocation an
 
 Store verification time, evidence expiry, the revision it supports and the decision that relied on it. Use a trusted, controllable clock in tests. Treat evidence as expired at the chosen boundary when current time reaches its expiry instant.
 
-At 09:00 Daniel presents evidence valid until 10:00. At 09:50 Priya approves revision 2. At 10:01 Fulfilment claims the job. The historical decision remains real. The execution prerequisite fails.
+At 09:00 Daniel presents evidence for case R84, valid until 10:00. At 09:50 Priya approves revision 2. At 10:01 Fulfilment claims the job. The historical decision remains real. The execution prerequisite fails.
 
 ```mermaid
 sequenceDiagram
@@ -20,7 +20,7 @@ sequenceDiagram
     participant F as Fulfilment
     D->>R: Evidence accepted at 09:00, expires 10:00
     P->>R: Approve revision 2 at 09:50
-    R-->>F: Durable instruction O7
+    R-->>F: Durable instruction O84
     Note over R,F: Delivery or worker delay
     F->>R: Check current prerequisites at 10:01
     R-->>F: Evidence expired
@@ -40,9 +40,9 @@ The rule can be made less strict in another domain, such as requiring evidence o
 
 ## Handle expiry during the external call
 
-At 09:59 the worker verifies current evidence and calls the provider. At 10:01 Ref7 returns, after expiry. A second check cannot retroactively prevent the provider from allocating. It can prevent readiness and arrange targeted release.
+At 09:59 the worker verifies current evidence and calls the provider. At 10:01 Ref84 returns, after expiry. A second check cannot retroactively prevent the provider from allocating. It can prevent readiness and arrange targeted release.
 
-Record Ref7 rather than hiding the fact that a resource exists. Mark the case or operation as needing evidence renewal and cleanup according to policy. Release only the resource associated with O7. Repeating the outcome should reuse the same cleanup identity.
+Record Ref84 rather than hiding the fact that a resource exists. Mark the case or operation as needing evidence renewal and cleanup according to policy. Release only the resource associated with O84. Repeating the outcome should reuse the same cleanup identity.
 
 This is another instance of the late-success pattern from Chapter 17. Evidence adds a reason a result is no longer wanted; it does not change the need to reconcile external effects.
 
@@ -52,19 +52,13 @@ For the first reference workflow, close the blocked case and start a linked repl
 
 This conservative policy avoids adding multiple approval rounds to one revision while the book is introducing evidence. It adds user effort. A production workflow may justify reviewed renewal on the same case, but it must define whether accepted terms, risk or cost can change and which earlier effects may be reused.
 
-A fresh credential alone must not reactivate an old instruction. The old O7 may already be cancelled, compensated or uncertain. Resumption is a business operation with its own state guards.
+A fresh credential alone must not reactivate an old instruction. The old O84 may already be cancelled, compensated or uncertain. Resumption is a business operation with its own state guards.
 
-## Walk the clock-boundary exercise
+## Test both expiry boundaries against the same evidence
 
-1. **Create a short-lived synthetic receipt.** Accept it at minute 0 with expiry at minute 60.
-2. **Approve at minute 50.** Inspect the exact revision and evidence reference in the decision.
-3. **Claim at minute 61.** Expect a blocked job and zero provider calls.
-4. **Reset and claim at minute 59.** Permit initiation, then move the clock beyond expiry before returning success.
-5. **Inspect the second check.** Record Ref7, withhold readiness and stage its release.
-6. **Present fresh evidence.** Follow the linked replacement policy and require a new human decision.
-7. **Replay the old outcome.** Confirm it cannot activate or release the replacement operation.
+Run the same case with expiry set to 10:00. In the first run, claim the job at 10:01. The worker should record a known prerequisite failure with no provider call. In the second run, allow initiation at 09:59 and return provider success at 10:01. Some resource work has actually happened. Check for a retained provider reference and targeted release, while the case remains unavailable.
 
-Use independent identities for replacement work. Counting only the total number of ready resources can hide that the wrong operation was activated.
+Because the provider recorded an effect in the second run, a test that checks only the same blocked status in both runs misses the cleanup obligation. The sequence in this chapter illustrates the first history. The later walkthrough follows the second through release.
 
 ## Keep records proportionate
 
@@ -80,7 +74,7 @@ Requests can display why current eligibility failed, while Fulfilment records wh
 
 A renewal screen should show the required next action. If the reference policy requires a linked replacement, give the contractor a way to carry forward permitted terms while still creating fresh evidence and review. Do not force the user to infer the workflow from a generic error.
 
-An old blocked instruction can still arrive after replacement. The worker checks the original case and operation, finds that it remains blocked or cancelled, and avoids treating the fresh evidence on another case as permission for O7.
+An old blocked instruction can still arrive after replacement. The worker checks the original case and operation, finds that it remains blocked or cancelled, and avoids treating the fresh evidence on another case as permission for O84.
 
 ## Consider the availability trade-off
 
@@ -100,13 +94,13 @@ For the reference rule, the valid interval ends when the current instant reaches
 
 ## Walk the expiry-during-allocation case
 
-1. **Accept current evidence.** At 09:50 the receipt supports revision 2 and remains valid until 10:00.
-2. **Record approval.** Priya's decision is accepted under the review policy and creates O7.
+1. **Accept current evidence.** At 09:00 the receipt supports revision 2 and remains valid until 10:00.
+2. **Record approval.** Priya's decision is accepted under the review policy and creates O84.
 3. **Check before initiation.** At 09:59 Fulfilment obtains the required current prerequisite verdict.
 4. **Start the external call.** The provider works independently of the local database.
-5. **Receive success after expiry.** At 10:01 Ref7 proves the provider created a resource. It does not establish permission to expose it now.
+5. **Receive success after expiry.** At 10:01 Ref84 proves the provider created a resource. It does not establish permission to expose it now.
 6. **Reject readiness under the example rule.** Requests keeps the case blocked or closing and records the reason.
-7. **Arrange targeted release.** Preserve Ref7 and O7 so compensation affects the original allocation only.
+7. **Arrange targeted release.** Preserve Ref84 and O84 so compensation affects the original allocation only.
 
 The outcome contains both a real resource creation and a correct refusal to make it available. Dropping the late success would leave the external effect unmanaged. Marking Ready merely because the provider succeeded would ignore the current prerequisite.
 
@@ -116,7 +110,7 @@ The first reference policy closes the blocked attempt and creates a linked repla
 
 A different product can introduce an amendment workflow. It must define which changes need renewed approval, which completed tasks can be retained and how evidence attaches to the amended revision. A fresh credential cannot automatically authorise every old operation with the same employee name.
 
-The linked replacement keeps the original decision explainable. O7 and any cleanup remain associated with the old case. O8 represents new intended work. The release of Ref7 must never use a generic resource name that could identify O8's replacement.
+The linked replacement keeps the original decision explainable. O84 and any cleanup remain associated with the old case. O85 represents new intended work. The release of Ref84 must never use a generic resource name that could identify O85's replacement.
 
 ## State the residual race honestly
 

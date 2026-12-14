@@ -136,13 +136,16 @@ For a deliberate reset of this dedicated synthetic project, the additional --vol
 
 The image initialization credentials also interact with retained volumes. Changing an environment variable does not necessarily rewrite a database user already initialized in existing storage. Diagnose the actual stored credentials instead of repeatedly editing the compose file.
 
-## Diagnose the three common setup boundaries
+## Check the database and broker from inside their containers
 
-First separate a missing tool from an unavailable service. If docker or dotnet cannot be invoked, resolve host installation and command discovery. If the tool runs but the service is unhealthy, inspect that service's logs and configuration. If the service is healthy but the application cannot connect, inspect the application's endpoint and identity.
+Once the services are healthy, connect to the sample database using the account in the Compose file. Separately ask the broker whether its application is running. From the directory that contains the recipe, use the named project for both checks.
 
-A container's localhost refers to that container. A host process's localhost refers to the developer machine. Mixing those addresses is a common reason a configuration works from one shell and fails inside a container.
+```shell
+docker compose -p servicemind-book exec -T postgres psql -U lab -d servicemind -Atc "SELECT current_database()"
+docker compose -p servicemind-book exec -T rabbitmq rabbitmq-diagnostics -q check_running
+```
 
-Finally, distinguish a connection from a valid application operation. Database authentication can succeed while schema is missing. Broker connectivity can succeed while a destination is unbound. The setup record should therefore include both connectivity and the actual case journey when the durable application becomes available.
+The database command prints `servicemind`. The broker reports that its application is running. These checks run inside the respective containers. Check the connection again from the application process if you need evidence about published ports, application credentials or queue permissions.
 
 ## Keep environment state discoverable
 

@@ -124,16 +124,13 @@ The operation identity tells Oliver what effect is uncertain. The delivery ident
 
 The field nextAction is operational guidance. The recovery tool must still authorise the operator and validate current state. Editing a log field cannot grant permission to execute a provider call.
 
-## Follow the oldest outstanding obligation
+## Decide which alert should have fired
 
-1. **Find the authoritative decision.** If D4 is absent, do not assume a missing queue message explains the case.
-2. **Find outgoing work.** If M9 remains pending, investigate the relay and its claim or send failure.
-3. **Find consumer acceptance.** If delivery occurred, inspect the inbox and O7 together.
-4. **Find provider attempts.** Distinguish never started, definitively refused and outcome uncertain.
-5. **Find readiness acceptance.** A successful provider result can still be blocked by cancellation or expired evidence.
-6. **Choose recovery at that stage.** Replay retained delivery, repair compatibility or reconcile the provider as the evidence requires.
+In the R42 incident, D4 is saved, the relay sent M9 and the consumer rejected the contract. The live queue can be empty even though O7 was never registered. An alert based only on queue depth cannot identify that case.
 
-The expected result is an identified owner and safe next action. An operator should not need to keep retrying different components until the user sees Ready.
+Follow the age of outstanding obligations across ownership boundaries. A growing age for unsent outbox records points to the relay. A contract rejection points to the consumer and its quarantine records. A job with an unresolved provider attempt belongs to Fulfilment. An alert should identify the oldest affected operation and the team that can act. Keep per-case details in an authorised investigation view rather than attaching every case identifier to a metric series.
+
+Test with an old undelivered operation and a steady flow of new successes. Completion rate can look healthy while one operation remains stranded. The age signal should lead Oliver to the original affected case.
 
 ## Keep alerts tied to actionable conditions
 

@@ -28,15 +28,13 @@ A **simulator** is a controlled substitute used in an exercise. ServiceMind’s 
 
 We can now state the example’s design conditions and compare alternatives. These conditions are choices for the teaching scenario. A reader applying the design to another organisation needs to establish their own team structure, workload and authority requirements.
 
-## Distinguish the three axes of the decision
+## Make three separate decisions
 
-Consider changing the maximum database duration. A slice groups the code for an operation so the developer can follow that change. A module identifies who owns the shared duration rule. A deployment boundary identifies which running units must be released or restarted. The same change has a location along all three axes.
+As you compare the designs, keep three choices visible. Code organisation determines where a developer finds the operation. Ownership determines which module can change its facts. Deployment determines which running components are released together.
 
-Grouping classes in folders does not by itself control which process can reach the provider or change a module's data. Review code boundaries and runtime permissions separately.
+Take one proposed change. Moving the eligibility calculation to a feature folder changes code organisation. Giving Requests sole control over accepted terms changes ownership. Moving Fulfilment to a worker with provider privileges changes deployment. The last change is valuable if it enforces a privilege boundary the other two decisions cannot supply.
 
-Clean Architecture contributes another question about the direction of source dependencies. It can keep a business rule independent of a provider driver. That dependency choice can be applied within slices and modules. It need not replace them. Chapter 7 explores the practical balance, including when introducing another abstraction would make a simple feature harder to read.
-
-A **queue** retains messages for one logical recipient until its delivery policy completes them. Several worker instances can share that recipient's work. The detailed transport and acknowledgement behaviour is introduced in Part III.
+A **queue** holds messages for a logical recipient until its delivery policy completes them. Several workers can represent that same recipient. For now, treat the queue as one possible way to carry retained work between processes. Part III explains when that option earns its operating cost.
 
 ## State the example conditions
 

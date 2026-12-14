@@ -235,13 +235,13 @@ Before changing the example layout, write a short note a reviewer can use.
 
 With that note, the pull request can explain a structural improvement in terms of behaviour the team is preserving. A successful migration makes the next change easier to locate while keeping those outcomes intact.
 
-## Walk a change from its requirement to its tests
+## Decide whether the problem is layering or a shared contract
 
-Priya asks for the requester’s team on the review page. Begin by identifying the read operation that produces the page. Add the field to that projection and verify its permitted data source. The approval input can continue carrying the case and expected revision. It does not need a team string supplied by the browser.
+Repeat Priya’s display-only change after separating the review-list response from the approval input. If the change now touches just the query, its projection and a read test, the main problem was a shared contract. You can keep the layered application and still get that improvement.
 
-Now change the rule so a reviewer must hold a current team assignment. That affects the authoritative decision path. A display field is insufficient because it may be stale or modified by the client. Add the trusted assignment to the policy facts and preserve the required validity through commit. Test an allowed assignment, a different team and removal before acceptance.
+If the review query still crosses several shared services that each understand the request differently, trace a second change before moving any code. A new display field is one reason to change. Requiring a current team assignment at approval is another. The latter must reach trusted assignments and the write that protects them. The former needs a projection and a visibility rule. Grouping the pieces of each operation helps when those change paths keep colliding.
 
-Both changes mention a team, but they have different owners and evidence requirements. This is why tracing a use case matters more than counting layers. A layered design can express those boundaries well. The warning sign is a shared object or service that forces unrelated read and write changes to travel together.
+Use the same behaviour checks before and after the move. The file count can change while the operation’s responsibilities remain tangled. The more useful observation is whether the next change can be made without guessing which other operations depend on its contract.
 
 ## Exercise and worked reasoning
 
@@ -249,6 +249,6 @@ A new catalogue entry offers repository access. It needs a project and role, whi
 
 Sketch the submission, review and approval contracts. Submission can initially retain text. Accepted terms need a validated resource-specific shape. The queue can return a summary appropriate for each resource. Approval identifies the accepted revision and derives the reviewer identity. Reusing the generic model would oblige each caller to interpret which fields are meaningful.
 
-Then identify one shared rule. Self-approval remains forbidden for both resources, so the reviewer/requester comparison can belong to the Requests policy. A rule deciding permitted repository roles belongs to the resource policy. This exercise leads directly to Chapter 6, where the feature becomes the unit of organisation.
+Both resources prohibit self-approval, so the Requests policy can own that rule. The repository policy should decide which roles are permitted.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](04-choosing-an-architecture-for-a-greenfield-dotnet-application.md) · [Next chapter](06-understanding-vertical-slice-architecture.md)

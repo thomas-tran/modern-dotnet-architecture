@@ -21,6 +21,7 @@ When a sequence skips transport details to show who does the work, use [Chapter 
 | Label | What it identifies |
 | --- | --- |
 | R42 | Maya's case. |
+| R84 | Daniel's separate contractor case. |
 | Input version | The text and context that an analysis attempt used. |
 | Review revision | The complete terms shown to Priya. |
 | D4 | The decision Priya made on revision 2. |
@@ -29,6 +30,7 @@ When a sequence skips transport details to show who does the work, use [Chapter 
 | O7 | The intended allocation, including repeat attempts to carry it out. |
 | Ref7 | The database the provider created for O7. |
 | K7 | The instruction to release Ref7. |
-| O8 | A separately authorised replacement allocation. |
+| O8 | A separately authorised replacement allocation for Maya. |
+| O84, Ref84, O85 | Daniel’s original operation, its provider reference and the replacement operation. |
 
 R42 stays the same when Maya edits her ticket. The input version identifies which text a suggestion interpreted. The review revision identifies which terms Priya accepted. An attempt to recover O7 keeps its identifier so Fulfilment can look for the original database.

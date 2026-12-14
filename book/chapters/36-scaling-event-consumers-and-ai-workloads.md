@@ -90,13 +90,13 @@ A queue is useful for absorbing a burst, but an indefinitely growing backlog ind
 
 For inference, reject or defer work according to a clear overload policy instead of launching unlimited model requests. Preserve the original case so a later retry or manual path can recover.
 
-## Interpret a failed scale-out
+## Calculate what adding another worker can change
 
-Suppose two workers double database lock waits while useful completion stays flat. The bottleneck may be a shared hot row, a global claim lock or a downstream serial limit. Adding another replica is unlikely to remove it.
+Suppose approved cases arrive at 80 per minute, one worker could dispatch 100 operations per minute, and the provider permits 60 across the account. Even with a second worker, at least 20 operations per minute accumulate while those rates hold. Messages can leave the broker queue faster while provider jobs wait in another place. These numbers are illustrative.
 
-Use the evidence to redesign the contested ownership or query where appropriate. Preserve the invariant: avoiding contention by skipping a guarded transition would trade correctness for an attractive throughput figure.
+Limit concurrent provider work at the scope that owns the quota. Give operators pending job count and oldest job age, rather than relying on broker queue depth alone. When new arrivals drop to 30 per minute, the same 60-per-minute capacity leaves an ideal 30 per minute for draining the accumulated work. Verify the actual drain rate because retries and provider service times can change it.
 
-Then repeat the same workload and failure drill. A successful scaling change improves the relevant outcome while retaining one intended effect and valid case transitions.
+If a database lock is limiting progress instead, look for lock wait and transactions competing on the same record. Change how the work is partitioned or claimed before adding replicas. Keep the guard that prevents a late success from reviving a cancelled case in both experiments.
 
 ## Explain the work already held by a consumer
 

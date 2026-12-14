@@ -230,13 +230,11 @@ Maya has a case number. Now suppose the local model takes forty seconds to inter
 
 When it finishes, return the candidate terms together with the version of the text used for inference. Imagine an answer for input version 1 arriving after Maya has supplied explicit dates in version 2. Requests can preserve the candidate for diagnosis and decline to open a revision from stale input. A useful acceptance test delivers those results in reverse order and inspects the actual terms on the review screen. If the older suggestion changes what Priya can approve, the boundary between analysis and acceptance still needs work.
 
-## Check a slice through its observable contract
+## Review a slice by changing one input
 
-A slice is easiest to review when its input, permitted callers, result and effects are visible together. For eligibility, the observable contract includes a valid ticket, a synthetic caller, an advisory verdict and no saved approval. Follow those four facts from the endpoint through the handler before adding more infrastructure.
+Trace an invalid input, a caller denial and a valid business refusal separately. A blank ticket fails at the entry boundary. The employee reaches the access check with a valid ticket and is refused. The manager reaches the rule with an eight-day ticket and receives an unfavourable advisory result. These are three contracts the slice should make easy to locate.
 
-Suppose a developer copies the duration limit into a new submission handler. The folders still look like slices, but two operations now own competing versions of one rule. Extract the shared policy because both operations must agree on that business fact. Keep their transport inputs and results separate because they serve different intentions.
-
-Then ask what a contributor must read to explain one response. If the answer crosses a generic service, several repositories and an unrelated feature for no business reason, the organisation is hiding the operation. If it stays within one feature and a small explicit policy, the slice is doing useful work. Cohesion is demonstrated by understandable changes and tests, rather than by a directory name alone.
+Then contrast submission. A caller who accepts an advisory result can repeat the query safely. A caller who submits twice after losing the response expects to find the original saved case. The submission receipt and case identity belong to this slice’s public behaviour. They are the specific responsibilities that justify a different input and implementation.
 
 ## Exercises for a design review
 

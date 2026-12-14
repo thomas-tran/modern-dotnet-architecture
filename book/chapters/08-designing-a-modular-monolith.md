@@ -246,15 +246,13 @@ A support action must enter through an authorised operation. Directly editing a 
 
 This is a practical test of a module boundary. If the team can describe who investigates a failure, what evidence they inspect and which command repairs it, ownership extends beyond code navigation into operation. If every failure requires manually joining several tables and guessing which status to overwrite, the boundary needs more design.
 
-## Walk the boundary review with a proposed shortcut
+## Review a change that crosses two boundaries
 
-A contributor wants Timeline to read the Requests table directly because both modules use PostgreSQL. Ask which fields the view needs and whether their meaning is a published contract. A direct internal-table read makes Requests' schema an undocumented API, even if the query never writes.
+Timeline needs to show when a provisioned database becomes usable. Reading the Fulfilment table directly would give the view a provider reference, but Requests may still be checking cancellation or current evidence. A provider result and accepted readiness are distinct facts.
 
-For the reference design, Timeline receives selected facts into its own view. It can lag and rebuild under its own recovery policy. A permitted synchronous query can serve a narrow current-state requirement when that delay is unacceptable. Either choice declares the collaboration. Database proximity alone does not decide it.
+Ask Requests to expose the accepted status needed by Timeline. A report that tolerates delay can maintain its view from the published outcome. A screen that must show the latest result can use a permitted query to Requests. In either design, Timeline writes its own view. It has no reason to mark the case Ready.
 
-Then review a second shortcut that lets Timeline set a case to Ready after observing allocation. This crosses a stronger boundary. Requests must compare the outcome with current revision, cancellation and evidence. Timeline lacks that authority. Keep the readiness decision with Requests and let the display consume its accepted outcome.
-
-A module boundary is useful when these everyday shortcuts have clear answers. Its value appears in preserved ownership, compatible change and an explainable failure response.
+Review the schema and application references after the change. If Timeline imports a private business entity, the published contract has stopped being the real dependency. If it writes the Requests table, a projection test could pass while the authority boundary has disappeared.
 
 ## Exercise and worked reasoning
 

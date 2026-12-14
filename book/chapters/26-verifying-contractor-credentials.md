@@ -34,9 +34,15 @@ sequenceDiagram
     D->>A: Selected presentation and holder proof
     A->>S: Load expected context
     A->>V: Verify using configured trust and expectations
-    V-->>A: Verified claims or failure
-    A->>S: Guard current case, consume challenge and save evidence atomically
-    A-->>D: Evidence accepted for the intended revision
+    V-->>A: Return verified claims or failure
+    A->>A: Check course and account when verification passes
+    alt Protocol checks and application policy pass
+        A->>S: Guard revision and unused challenge, then save receipt
+        S-->>A: Committed or rejected
+        A-->>D: Accepted only after commit
+    else A protocol or application check fails
+        A-->>D: Reject without saving a receipt
+    end
 ```
 
 *Figure 26.1. Cryptographic checks precede the local guarded write. The write protects one-time acceptance even if two presentations pass cryptographic verification concurrently.*
@@ -51,17 +57,15 @@ Use a conditional update on unused, unexpired challenge state and expected accou
 
 The evidence receipt contains the required result, verification time and validity/provenance references. Avoid storing the complete compact presentation in the case merely because it is easy to serialise.
 
-## Walk the negative cases
+## Test the verifier before testing acceptance
 
-1. **Verify a correct synthetic presentation.** Require the expected issuer, claims, key proof, account and current revision.
-2. **Change the audience.** The verifier must reject a proof intended for another service.
-3. **Reuse the nonce.** After successful consumption, the second write must produce no additional accepted evidence.
-4. **Change the account.** A different signed-in contractor must not reuse the same valid credential without an approved association.
-5. **Edit the case.** A challenge for revision 2 cannot establish evidence for revision 3.
-6. **Expire the evidence or challenge.** Use a controllable clock to test the precise boundary.
-7. **Race submissions.** Use independent database connections and inspect both challenge and evidence records.
+1. **Verify a correct presentation.** Use a recognised issuer, the selected claims, the expected challenge and audience, and a valid key proof.
+2. **Change the verifier audience.** Keep the rest of the proof context valid for its intended receiver. Check that ServiceMind rejects it under its expected audience.
+3. **Change a disclosure.** Require a digest or binding failure rather than accepting a modified claim.
+4. **Use a different signed-in account.** A cryptographically valid credential can still fail the application’s account association.
+5. **Inspect the result of each failure.** No receipt should be created. Keep the public response within the case’s visibility policy.
 
-Keep outward error detail consistent with resource visibility. A caller who cannot access the case should not learn its latest revision from a presentation failure.
+Those checks exercise distinct gates. Chapter 25’s digest illustration models one of them. The transaction experiment later in this chapter begins after successful protocol verification and tests one-time local acceptance.
 
 ## Maintain issuer trust over time
 
@@ -81,7 +85,7 @@ When key rotation occurs, determine which trusted key set applies to an existing
 
 ## Bind the challenge to a purpose
 
-A challenge for verifying training on R42 should not be reusable to change account settings or establish a broader grant. Record the intended operation and requested evidence alongside account and revision.
+A challenge for verifying training on R84 should not be reusable to change account settings or establish a broader grant. Record the intended operation and requested evidence alongside account and revision.
 
 The presentation channel also matters. Authenticate the application interaction and protect transport according to the deployment's requirements. Holder binding helps with the proof's context, but it does not by itself supply every property of a secure application session.
 
@@ -125,7 +129,7 @@ The acceptance time must reflect the promised boundary. If code captures a times
 
 ## Work two verified requests through the transaction
 
-1. **Issue one challenge.** Bind it to Daniel, Inventory, R42 and revision 2, with a short synthetic expiry.
+1. **Issue one challenge.** Bind it to Daniel, Inventory, R84 and revision 2, with a short synthetic expiry.
 2. **Prepare two identical verified submissions.** Both can legitimately pass cryptographic checks before either write commits.
 3. **Accept the first submission.** Require one challenge consumption and one evidence receipt.
 4. **Attempt the second acceptance.** Its unused condition must fail. Require no additional receipt.
@@ -153,7 +157,7 @@ import sqlite3
 db = sqlite3.connect(":memory:")
 db.executescript("""
 CREATE TABLE cases (id TEXT PRIMARY KEY, revision INTEGER NOT NULL);
-INSERT INTO cases VALUES ('R42', 2);
+INSERT INTO cases VALUES ('R84', 2);
 CREATE TABLE challenges (
     nonce TEXT PRIMARY KEY, account TEXT NOT NULL, revision INTEGER NOT NULL,
     expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0
@@ -169,13 +173,13 @@ def accept(nonce, account, now, fail_receipt=False):
         updated = db.execute("""
             UPDATE challenges SET used = 1
             WHERE nonce = ? AND account = ? AND used = 0 AND expires > ?
-                AND revision = (SELECT revision FROM cases WHERE id = 'R42')
+                AND revision = (SELECT revision FROM cases WHERE id = 'R84')
         """, (nonce, account, now))
         if updated.rowcount != 1:
             return False
         if fail_receipt:
             raise RuntimeError("synthetic receipt write failure")
-        db.execute("INSERT INTO receipts VALUES (?, 'R42')", (nonce,))
+        db.execute("INSERT INTO receipts VALUES (?, 'R84')", (nonce,))
         return True
 
 
@@ -191,7 +195,7 @@ assert accept("fixture-a", "Daniel", 99)
 assert not accept("fixture-a", "Daniel", 99)
 
 with db:
-    db.execute("UPDATE cases SET revision = 3 WHERE id = 'R42'")
+    db.execute("UPDATE cases SET revision = 3 WHERE id = 'R84'")
 assert not accept("fixture-b", "Daniel", 99)
 assert db.execute("SELECT nonce FROM receipts").fetchall() == [("fixture-a",)]
 print("One receipt. Wrong account, expiry, replay and stale revision rejected.")

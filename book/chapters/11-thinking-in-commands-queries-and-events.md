@@ -131,17 +131,11 @@ Requests should know that it owes a fulfilment operation. It need not know how m
 
 The deployment still needs to provision and monitor the observer paths. Decoupling the producer's business code does not remove responsibility for configuring the complete environment. A missing Timeline binding can lose future activities even though approval and Fulfilment work correctly. Contract and topology verification therefore belong beside the message classification exercise.
 
-## Walk from a browser action to three owned effects
+## Inspect what each message lets its receiver conclude
 
-Take a blank page and write the promise made by each participant. Priya asks Requests to approve displayed revision 2. Requests either refuses that attempt or commits D4 for those terms. Fulfilment owes one allocation identified by O7. Notifications owes a delivery attempt under its notification policy. Timeline owes an activity entry. There are four distinct effects after the browser intention, with different owners.
+Imagine that Timeline receives E9 before Fulfilment sees M9. Timeline may show that Priya approved the requested terms. It cannot infer that Alex has a database ready. If Fulfilment sees M9 first, it can register the allocation without waiting for the activity entry.
 
-1. **Classify the incoming intention.** ApproveRequest is a command because it asks Requests to change business state. The command can be refused, including when the revision is stale.
-2. **Identify the accepted fact.** After commit, RequestApproved describes D4. Its past-tense name is meaningful because the producer can establish that decision.
-3. **Name required work.** FulfilRequest is a directed command because one logical owner must undertake O7. Its contract states the required terms and identity.
-4. **Separate optional reactions.** Notifications and Timeline interpret the fact according to their own responsibilities. Neither becomes the allocation owner by observing approval.
-5. **Inspect completion evidence.** A consumer receiving a message establishes less than its transaction committing. The provider creating a resource establishes another, later effect.
-
-The command can be delivered through a queue and still have one logical recipient. Several worker instances may cooperate for that recipient. The event can have two recipients even if the producer makes one publication. Delivery topology implements those meanings. It should not leave ownership to whichever worker happens to receive first.
+Now imagine Finance introduces a prerequisite. The approval event cannot establish that Finance has reserved funds. If allocation must wait, record the approved case as awaiting reservation, ask Finance to reserve funds, and issue the allocation command only after accepting the result. An independent observer and a required predecessor belong to different designs.
 
 ## Distinguish CQRS from a distributed deployment
 

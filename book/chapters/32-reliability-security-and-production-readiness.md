@@ -47,13 +47,13 @@ flowchart TB
 
 A high-availability service configuration may reduce interruption risk, but the application still needs correct retry, uncertainty and reconciliation behaviour. Infrastructure redundancy cannot prevent a handler from allocating twice.
 
-## Review recovery of data and effects
+## Agree what happens immediately after a restore
 
-Backups protect stored data within their tested recovery point and restore process. They do not automatically restore the state of an external provider to the same instant.
+A backup can restore Requests to an earlier version while the provider still holds an allocation created afterwards. The restored store might also have lost a recent inbox record. Replaying pending work at that point can repeat effects that did happen.
 
-After restoring a database, an allocation performed after the backup may still exist while its local completion record is missing. Stable operation identities and provider reconciliation help recover that divergence. Restoring inbox state also affects replay semantics.
+Before reopening allocation, identify the interval between the restored point and the interruption. For operations that could have reached the provider in that interval, compare local records with provider results under their stable operation identities. Recover a confirmed resource and apply the current case policy before making it available. Keep unresolved cases visible for operators.
 
-Define recovery point and recovery time objectives only when requirements and environment are known. Test restoration into an isolated environment, then reconcile representative operations. A backup job reporting success is weaker evidence than a verified restore.
+An uptime result tells you when clients can reach the application. A restore exercise should also tell you when the service can safely resume external work and what happens to each operation whose state was uncertain.
 
 ## Review least privilege and exposure
 
@@ -137,6 +137,6 @@ No reference design can supply a universal production sign-off. An adopting team
 
 Restore a synthetic database snapshot from before O7 completed while keeping the simulator's resource intact. Explain which local records are missing and how an operator discovers the existing effect.
 
-Then review the five-minute illustrative objective. If 94 cases become Ready, four are correctly blocked by evidence and two are unresolved, report all three groups. Decide whether the objective concerns readiness only or acceptable terminal/actionable outcomes. The denominator and labels must be agreed before results are interpreted.
+In the five-minute example, report all 100 approved cases. There are 94 Ready, four blocked by evidence and two unresolved. State which of these outcomes count towards the objective before measuring it.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](31-observability-diagnostics-and-operational-recovery.md) · [Next chapter](33-understanding-the-cost-of-application-architecture.md)

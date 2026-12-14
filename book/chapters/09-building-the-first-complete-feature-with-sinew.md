@@ -241,17 +241,11 @@ A product owner now asks the assistant to read status for Maya’s case. Avoid s
 
 A **route manifest** is a generated inventory of supported routes and their declared access settings. A continuous integration (CI) check can compare that inventory between revisions to make changes visible in review. It cannot establish that an arbitrary resource policy is correct. Pair the declaration review with direct calls attempting another case, another tenant and the same call after revocation. The pinned manifest tooling documents the route subset it can inspect. [Manifest and CI gate](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/security/manifest.md)
 
-## Add a boundary failure without changing the policy
+## Add a case that changes exactly one thing
 
-The ten executable checks include malformed business input as well as authorisation scenarios. To understand their value, compare two failures with the same actor.
+Start with the manager’s seven-day ticket. Clear the text while retaining the same caller and verify the invalid-input response. Restore the text and change the actor to Employee to take the access-denial path. Switch back to Manager and ask for eight days to reach a policy refusal through a successful query.
 
-First submit an empty ticket as Manager. The endpoint rejects it before creating the query. The business parser has nothing useful to evaluate, and the client receives an invalid-input response. Next submit a nonempty phrase that the fixture cannot interpret. That query reaches the handler and returns manual-review.
-
-Both inputs prevent a favourable eligibility answer. Their meaning to the user differs. An empty field requires entering text. An unfamiliar description may require choosing a catalogue item or clarifying a duration. Treating them identically would make the UI harder to guide and the tests harder to diagnose.
-
-Now consider invalid JSON. ASP.NET Core’s binding layer can reject a body before the endpoint delegate runs. That is another boundary result. The application’s Decision mapping applies to the branches it constructs. Documenting one error object for every imaginable HTTP failure would require configuring and testing the framework-generated paths too.
-
-For this lab, the runner verifies the explicitly supported actor and ticket scenarios. Expanding the public API requires additional binding tests for the malformed bodies and media types the production contract intends to support.
+Keep a response assertion and a reason assertion for each case. If the employee and agent both get HTTP 403, the reason still distinguishes a caller-kind restriction from the named reviewer policy. If a manager gets HTTP 200, the advisory verdict still determines whether the terms fit. This pattern catches failures in wiring that a duration-only unit test cannot see.
 
 ## Understand lifetimes and cancellation in the request path
 
@@ -287,26 +281,6 @@ Inspect changes to caller handling, failure codes and generated registrations be
 The same care applies to a change in the model or parser. A new extractor may recognise more phrases, but it should not change which actor may invoke the query or how an eight-day duration is judged. The existing access and duration checks give the team a stable base for the language experiment.
 
 No benchmark is required to establish those behaviour contracts. If runtime cost motivates an upgrade or a direct-call alternative, measure equivalent checks and payload work. An implementation that skips the reviewer policy may be faster while answering a different security question.
-
-## Explain the feature to a new contributor
-
-A new developer asks which part to edit to support another catalogue phrase. Begin at RequestPolicy and its fixture. If the request is to expose the query through another transport, begin at the entry adapter and identity translation. If the change allows another kind of caller, begin with the Access declaration, named policy and resource scope.
-
-This walkthrough is the practical payoff of feature-oriented organisation. The contributor can locate the operation’s contract and follow its dependencies to the rule. The host remains the place to select adapters and configure the runtime. Public HTTP cases describe the behaviour the contributor must preserve.
-
-Ask the contributor to reproduce one denial and one unfavourable business verdict before modifying code. They should be able to identify whether the handler ran and which check produced the response. That understanding is a stronger starting point than changing a registration until the form displays a green result.
-
-## Compare access declaration with business policy
-
-The access declaration answers whether this caller may enter the eligibility operation. The duration rule answers whether the requested terms fit the catalogue. These are successive decisions with different evidence. An agent acting for the manager is denied at entry in the current lab. A manager asking for eight days reaches the handler and receives an unfavourable advisory result.
-
-Explain that distinction when reviewing response codes. A successful HTTP response can contain an ineligible verdict because the query itself completed correctly. A denied invocation must produce no handler effect. Neither case should be described as a failed database allocation because the feature performs none.
-
-This distinction also guides extension. Adding a real approval operation requires its own authority, revision guard, durable receipt and follow-up obligation. Reusing the eligibility result as approval would give a calculation responsibility it never claimed. The small feature is complete within its stated boundary, and its limits make the next architectural step visible.
-
-> **Inside Sinew**
->
-> Inspect the manifest alongside the generated registrations. When a route moves from human-only to a wider caller set, the declaration shows the scope change. A direct request with the newly eligible caller establishes what the evaluator and handler actually do.
 
 ## Exercise and worked reasoning
 

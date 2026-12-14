@@ -87,11 +87,13 @@ Record why the decision still holds. That prevents a later reviewer from mistaki
 
 A new requirement can also invalidate a narrow assumption. If the first implementation allowed direct catalogue reads in one process, an externally owned catalogue may introduce availability and versioning concerns. Revisit that boundary specifically rather than rebuilding every feature around a new platform.
 
-## Keep learning artifacts current
+## Try an ownership correction inside the current deployment
 
-When behaviour changes, update the diagrams and runbooks operators use during a failure. Keep the previous workflow and test results with the release so the team can still explain work accepted under the old rules.
+Timeline requests direct access to the Requests schema to show a new approval field. Granting it would turn an internal table into a contract. The next schema change would require knowing which columns Timeline reads and when it reads them.
 
-A working application can drift away from a book whose diagrams still show old ownership. Documentation review therefore belongs in the same change that alters a contract, transaction or recovery path.
+Give the activity view the smaller fact it needs. If historical records need the field too, run a backfill that reads through a permitted query or approved export. Test one old activity and a new approval created during the transition. The display should become complete without giving Timeline authority to change Requests.
+
+If the updated view still creates an unacceptable database load, you have a separate, measured reason to evaluate storage or execution isolation. Resolve the ownership problem first so that a later move has a stable boundary to preserve.
 
 ## Turn a pressure into a bounded experiment
 

@@ -115,13 +115,11 @@ The project's maturity guide distinguishes stable core SD-JWT from specification
 
 The reference design does not need a complete wallet ecosystem merely to teach a local issuer/holder/verifier exercise. A production wallet or interoperability profile adds requirements that the core digest demonstration does not cover.
 
-## Separate encoding, signing and confidentiality
+## Inspect what the verifier actually receives
 
-Base64url encoding is a representation, not encryption. A recipient can decode visible JWT material without a secret. Signing protects integrity under the accepted key; it does not hide the payload.
+To check disclosure, decode the issuer-signed material and the disclosures that Daniel actually sends. Search the decoded values for a distinctive synthetic score. Check nested claim values as well as top-level names. The absence of the field on a wallet screen gives no evidence about the bytes the wallet transmitted.
 
-Selective disclosure changes which claim values the holder transmits. It does not hide values the issuer left visible or values copied into another disclosure. Inspect nested structures as well as top-level fields when demonstrating absence.
-
-The verifier's logs are part of the disclosure path. A UI that hides the score while an HTTP trace records the full credential has not met the stated data-minimisation goal. Use only synthetic known values when inspecting raw presentations in the book.
+Then inspect where the received presentation could be copied. The verifier can keep a minimal result indicating an accepted course and evidence expiry. Review application logs, troubleshooting captures and events for accidental copies of the original claims. The goal is to limit what reaches ServiceMind and what its operators must later protect.
 
 ## Plan issuer and holder responsibilities
 

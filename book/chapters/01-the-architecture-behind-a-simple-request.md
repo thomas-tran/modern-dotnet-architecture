@@ -108,15 +108,13 @@ These cases reveal two different responsibilities. The application must remember
 | After approval | A truthful pending status | Decision and unfinished allocation |
 | After provider acceptance | Protection against a repeated allocation | Operation identity and reconciliation state |
 
-## Understand how the example grows
+## Follow the case through a change of terms
 
-The seven-day database gives us a manageable first journey. An onboarding request can later include repository access, collaboration tools, a development workspace and training. Some tasks can run independently. Others require prerequisites. Partial success raises questions about retrying, cancelling and reporting progress.
+Maya's case keeps its identity when she changes the request from seven days to three. The original ticket and the accepted terms serve different purposes. The ticket explains how the request began. The **review revision** identifies the version of the complete terms presented for a decision.
 
-Artificial intelligence (AI) can assist interpretation. A **language model** generates an answer from text supplied to it and can make a plausible suggestion from an ambiguous ticket. The application must validate that suggestion and associate it with the text it analysed. An old suggestion arriving after an edit should leave the current review intact.
+Suppose Priya still has the seven-day page open. She can be the right manager and still be looking at the wrong version. If she clicks **Approve**, ServiceMind can ask her to reopen the case and review the three-day version. It must be possible to tell later whether there was a decision about those three days or merely an attempt to approve an outdated page.
 
-External contractors introduce evidence from outside the organisation. Daniel may need to demonstrate completed training without sharing an examination score. A **credential** contains assertions, called **claims**, about a subject. Its **issuer** attests to those assertions. Its **holder** presents the credential. A **digital signature** lets a verifier check integrity against a signing key under its trust policy. **Selective disclosure** lets the holder present selected issuer-protected claims. It can reduce the information ServiceMind collects. The digital trust chapters define the participants and verification steps before showing the implementation. The application still determines whether the evidence meets its policy and who may approve the resulting request.
-
-Each extension adds a requirement to the same journey. We will introduce its mechanisms when we can explain the decision they serve.
+The same separation will matter when somebody besides Maya supplies information. An assistant can suggest a duration from ticket text. Daniel can present evidence that he completed a course. Each contribution answers a different question about a case. The rules for accepting those facts still belong to the application.
 
 ## Exercise the reasoning
 

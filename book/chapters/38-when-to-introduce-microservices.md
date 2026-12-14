@@ -40,13 +40,11 @@ flowchart LR
 
 *Figure 38.1. The extracted service owns operations and external effects. The prerequisite query is an explicit availability dependency rather than a hidden shared-table read.*
 
-## Plan the cutover and rollback
+## Define when the old worker must stop
 
-A migration must account for in-flight jobs, inbox state and uncertain provider effects. Choose who owns each O7 at every point. Two active owners can both attempt the same provider effect unless the operation boundary protects them.
+Choose the point where the old Fulfilment worker loses permission to accept new work. Waiting for the broker queue to empty is insufficient if a worker still has O7 in progress or a timed-out provider call could have succeeded. Record each outstanding operation, who can act on it, and which store is authoritative at the cutover.
 
-A controlled pause can simplify the first extraction. Stop intake to the old worker, drain or explicitly transfer outstanding jobs, verify a snapshot, start the new worker and reconcile counts. A continuously available migration needs more coordination and evidence.
-
-Rollback may require more than restarting the old image. The old worker must understand messages and state created by the new version. If it cannot, the rollback plan needs a compatible bridge or a deliberate forward repair.
+If old in-flight calls cannot be drained, reconcile them before assigning the operation to the new worker. Keep the provider key and reference unchanged across the transfer. Operational rollback has to follow the same ownership rule in reverse. Starting the previous image while the new worker is still acting introduces two active owners of the same effect.
 
 ## Walk the extraction acceptance test
 

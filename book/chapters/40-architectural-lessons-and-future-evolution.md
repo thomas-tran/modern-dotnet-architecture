@@ -57,17 +57,18 @@ A delay can make evidence expire before allocation. The worker and case owner en
 
 Start with the problem you can observe. Before adding event delivery to a simple query, identify work that must continue after the response. Before introducing a model, identify an interpretation problem the application can evaluate and correct.
 
-## Review a future change
+## Put the boundaries together in one failure exercise
 
-1. **State the user promise.** Identify the operation and evidence the user needs.
-2. **Locate the owner.** Name the module that may change the authoritative fact.
-3. **Choose the consistency boundary.** Decide what must commit together and what can progress later.
-4. **Inspect authority.** Establish caller, resource scope and current prerequisites.
-5. **Predict interruption.** Move failure across each acknowledgement and external effect.
-6. **Verify the outcome.** Use normal entry points and inspect durable business records.
-7. **Record the trade-off.** Include cost, operating ownership and a condition for reconsideration.
+Use independent runs of the same design scenario. Maya submits the original database request as R42, then edits it to three days before Priya revisits the case. The agreed three-day terms are review revision 2. D4 records approval, M9 carries the allocation instruction and E9 carries the approval fact.
 
-This procedure can evaluate a new agent tool, provider, task or host without assuming that the existing diagram remains correct.
+| Change one condition | Look for this evidence | Expected result |
+| --- | --- | --- |
+| Priya approves the older revision. | Revision 2 remains current. There is no D4 or M9 from the rejected attempt. | Priya refreshes and decides on the updated terms. |
+| The broker is unavailable immediately after D4 commits. | D4, M9 and E9 remain in the owning store. | Maya can see approval while fulfilment waits. |
+| The relay repeats M9 after recovery. | Fulfilment records the inbox entry and one intended O7. | The repeated delivery does not start a second allocation. |
+| The provider creates Ref7 but Maya cancels before its reply. | Cancellation remains current, the late reply still identifies Ref7 and cleanup is owed. | The original resource is released without reviving the case. |
+
+Use the revision-race listing in [Chapter 10](10-modelling-business-rules-approvals-and-concurrency.md) and the outbox and inbox listing in [Chapter 14](14-reliable-messaging-with-the-transactional-outbox.md) to observe the first two local storage guarantees. For the combined workflow, follow the table as a design exercise or use it as a test specification for a deployed companion. Record the conditions and actual effects once you can exercise the provider and transport together.
 
 ## Plan future evolution from evidence
 
@@ -85,17 +86,22 @@ Their boundaries can still be applied badly. A universal abstraction hierarchy c
 
 For each extension, ask what the application now promises, who owns the decision, which facts support it, what commits together, what remains uncertain and how an operator resolves that uncertainty. Those questions connect the mechanisms into a coherent architecture.
 
-## Walk the final design review
+## Run the checks in order
 
-1. **Start with the user's intention.** Maya wants a usable database. Daniel wants to demonstrate accepted training with less unnecessary disclosure.
-2. **Identify candidate information.** Text interpretation and selected assertions contribute different kinds of input.
-3. **Find the authoritative acceptance.** Requests establishes complete current terms and applies its evidence and eligibility policy.
-4. **Find the human decision.** Priya's action refers to the exact accepted revision and current authority.
-5. **Find the durable consequence.** The decision and outgoing obligations survive together.
-6. **Follow the external effect.** Fulfilment retains the original operation, reconciles uncertainty and reports an identifiable result.
-7. **Challenge the current result.** Cancellation, expiry or a replacement must not be defeated by a late success.
+1. **Confirm the approved revision.** Run the stale-review case in Chapter 10. Verify that accepting the three-day revision requires a separate decision.
+2. **Interrupt delivery.** Run the Chapter 14 fixture with the activity consumer paused. Inspect the saved decision, the allocation job and the missing activity entry before resuming the consumer.
+3. **Account for repeated work.** Repeat the delivery after the consumer commits. Verify the same intended allocation remains in the local records.
+4. **Check the outside effect.** In a workflow with a test provider, let the allocation succeed after cancellation. Look for one release instruction that identifies Ref7. Keep the result as a design expectation when working only with the local listings.
 
-Repeat the walkthrough with a lost provider reply. Find the saved operation identifier, determine whether the provider has already acted and decide which outcome Maya should see while Alex investigates.
+Trace the same identifiers across the steps. If an investigation can find a delivery identifier but cannot connect it to the original allocation, add that relationship before introducing another processing path.
+
+## What changes when Daniel makes the request?
+
+Run the same exercise for Daniel’s separate case R84. The workflow still records reviewed terms, a human decision and an allocation instruction. It also needs evidence that Daniel completed the course. Keep the minimal accepted training record with the decision. The examination score has no role in allocation or in the approval event.
+
+Now introduce enough delay to make the evidence expire. If O84 has not started, Fulfilment reports the block without asking the provider to act. If the call has already created a resource, record the original reference and arrange its release without offering it for use. The difference between those failures is an actual external effect, not the status wording.
+
+Before choosing a library or another component, ask which trusted fact is missing from the design and where it must hold. That answer tells you whether to add a source of evidence, a guard on an existing operation, a durable instruction or a recovery path.
 
 ## Decide what evidence would change the design
 

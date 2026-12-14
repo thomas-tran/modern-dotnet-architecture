@@ -105,13 +105,13 @@ Record the source revision associated with raw benchmark output. A result file s
 
 The eventual book report should show both the result and its decision consequence. If both paths meet the workload budget comfortably, readability and consistency may dominate the choice. If a measured overhead is significant, investigate its specific cause rather than treating a framework name as the explanation.
 
-## Compare two different questions separately
+## Use the experiment that answers the decision
 
-The first question is mechanical. What additional invocation work does the dispatcher perform compared with an equivalent direct handler call? Hold message creation, service lifetime and rule constant. State whether authorisation is included on either path.
+A direct invocation and a dispatched invocation can compare dispatch overhead if they run the same rule and measure the same input setup. This helps when choosing how to call a hot, in-process operation. It does not answer the cost of serving a protected endpoint.
 
-The second question is architectural. What does the chosen protected application path cost while providing its required checks? A direct comparison must perform equivalent checks if it is used to claim equivalent functionality. Otherwise label the missing work explicitly.
+For that second question, match access checks, request decoding and the returned contract. Include one caller that is denied and one that reaches the rule. If one implementation skips a check, the two timings describe different work.
 
-A benchmark that bypasses authority can still answer a narrow invocation question. It cannot establish that the protected endpoint is unnecessarily slow. A benchmark that includes a database query only on one side primarily measures different work.
+Finally compare the observed difference with the user-facing budget. A small saving on a calculation may matter in a high-volume read loop. An allocation waiting on a provider or a person needs measurements of those stages first. This distinction also prevents a benchmark result for Sinew dispatch from being mistaken for an onboarding throughput result.
 
 ## Walk a result from raw observation to a decision
 

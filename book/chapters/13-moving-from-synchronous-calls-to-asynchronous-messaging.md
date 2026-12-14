@@ -133,11 +133,18 @@ The result should distinguish confirmed acceptance from unresolved commit uncert
 
 ## Design the status response around the next action
 
-A deferred workflow is easier to understand when its statuses answer a practical question. AwaitingReview means a permitted reviewer must act. AwaitingFulfilment means a durable obligation exists. Reconciling means the provider may have acted and the application is establishing what happened. Blocked means a known prerequisite prevents progress.
+A **status resource** is an address the client can read to learn what happened after work was accepted. It can serve both someone who just approved a case and someone returning later from a different session. Its status describes which work is owed and what action may be appropriate.
 
-These states should not all display a button called Retry. A new attempt can be inappropriate while an original allocation already exists. The UI can offer refresh, provide missing evidence or contact an operator according to the state. The server rechecks the relevant policy when the user invokes that action.
+| Visible state | Question the application can answer | Possible next action |
+| --- | --- | --- |
+| Awaiting review | Which current terms are ready for a reviewer? | Open the case for review. |
+| Awaiting fulfilment | Did the system accept the decision and retain the allocation instruction? | Refresh status. |
+| Reconciling an allocation | Could the provider already have acted? | Check the original operation. |
+| Blocked | What known prerequisite prevents progress? | Supply evidence or follow the stated recovery path. |
 
-A **status resource** is an addressable representation the client can query for this progress. A design may use HTTP 202 Accepted with a status location for deferred work. The code itself does not establish durability. The committed obligation makes the acceptance promise true. Choose exact status codes as part of the application contract and test them with the corresponding records.
+HTTP 202 Accepted can accompany an address for checking deferred work. The committed records establish whether the business accepted it. An approval endpoint that already saved the decision may instead return that decision and its pending fulfilment state. Choose the response based on what the caller can rely on immediately.
+
+A delayed display can suggest an action that current case state no longer permits. Recheck the case and the caller when that action is invoked. Chapter 16 shows what may lag behind the authoritative case.
 
 ## Compare three recovery histories
 

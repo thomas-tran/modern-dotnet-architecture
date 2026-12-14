@@ -124,3 +124,20 @@ The review used the introductions and selected design, testing and operations ch
 Xiao Ma and Chi Wang's *Multi-Agent AI Engineering* examines bounded autonomy, explicit handoffs and the cost of coordination. Chapters 22 and 23 now show where ServiceMind benefits from one model, where ordinary code owns the workflow and when the status assistant has to stop. [Publisher's book page](https://www.packtpub.com/en-in/product/multi-agent-ai-engineering-9781806690879)
 
 Steve Smith's *Architect Modern Web Applications with ASP.NET Core and Azure* distinguishes architecture guidance from the observations available through its reference application and tests. Chapter 9 now follows a symptom from the running ServiceMind endpoint to the test that can explain it. [Microsoft's guide](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/)
+
+## Structural pass across all forty chapters
+
+The previous revision established a better opening and cleaner reader editions. It left repeated explanations inside later chapters and blurred several neighbouring responsibilities. This review revisited the entire proposal and edited each chapter around its primary question.
+
+| Chapters | Editorial change |
+| --- | --- |
+| 1–4 | Trace the exact change Priya approves, compare operation-specific failures and distinguish the lab from the reference workflow and deployment choice. |
+| 5–10 | Separate layered organisation, operation slices, policy dependencies, module write ownership, Sinew execution and database concurrency. Remove overlapping walkthroughs and put outcome checks next to the boundary that owns them. |
+| 11–17 | Give message meaning, contract compatibility, the HTTP promise, outbox recovery, retry identity, projection gaps and process upgrades separate teaching objectives. |
+| 18–23 | Add a worked comparison for model admission, identify repeatable runner evidence, run a permitted retrieval fixture, account for tasks by approved identity and make delegated revocation testable. |
+| 24–27 | Separate actor and resource authority from credential verification. Use a distinct contractor case R84 and trace expiry before and after provider initiation. |
+| 28–32 | Add local database and broker checks, a cloud permission drill, a partial-release recovery path, a targeted diagnostic alert and a restore reconciliation rule. |
+| 33–36 | Tie invocation benchmarks to decisions, test AOT failure paths, explain measurement boundaries and work through a provider quota that extra workers cannot raise. |
+| 37–40 | Start with an ownership correction inside the current deployment, make worker cutover authority explicit, distinguish supplier and budget outcomes, and finish with a worked capstone tied to the existing executable lessons. |
+
+The reader editions mark each part at its first chapter. The revised proposal and editorial notes stay outside the book. No integration result has been promoted from an isolated lesson to an end-to-end claim.

@@ -105,13 +105,41 @@ Record document and version identifiers before chunking. Attach the effective ac
 
 A conservative implementation can recheck candidate membership against the authoritative document service before supplying content. That adds latency and availability dependencies. An index-only approach needs a documented freshness guarantee that meets the intended revocation policy. Compare those choices explicitly.
 
-## Treat generated citations as proposed references
+## Exercise permission before the prompt is built
 
-A model can cite an ID it was never supplied or combine claims from two conflicting passages. Validate that every cited source belongs to the actual context and can be read by the user.
+In the example corpus, the Finance guide gives a three-day limit and the Inventory guide gives seven days. If the Finance text reaches the model, discarding its citation after generation is too late. The lookup adapter must construct the model context from permitted passages.
 
-A valid source ID does not prove that the sentence accurately summarises it. The evaluation rubric still needs factual support checks. For high-consequence catalogue decisions, use the structured authoritative rule rather than a generated paraphrase.
+Save the following Python 3 listing as `retrieval_scope.py`. It uses a small in-memory collection, so you can see exactly which passages enter the context.
 
-If the user later opens a source link, perform the normal permission check again. A past answer should not become a permanent access token to a document whose permissions changed.
+```python
+documents = [
+    ("finance-3", "Finance", "database", "A development database lasts three days."),
+    ("inventory-7", "Inventory", "database", "A development database lasts seven days."),
+]
+
+
+def build_context(tenant, topic, permitted_versions):
+    return {
+        key: passage
+        for key, owner, subject, passage in documents
+        if tenant == owner and topic == subject and key in permitted_versions
+    }
+
+
+permitted = {"inventory-7", "finance-3"}
+context = build_context("Inventory", "database", permitted)
+assert set(context) == {"inventory-7"}
+assert "three days" not in " ".join(context.values())
+
+# The source was valid for the previous request. Simulate access removal.
+permitted.remove("inventory-7")
+assert build_context("Inventory", "database", permitted) == {}
+print("Inventory context excludes Finance and respects current document access.")
+```
+
+The first test gives the lookup a candidate set with both sources and requires it to use the trusted tenant. The second rebuilds context after a permission change, so an earlier answer does not grant a permanent right to re-read the source. A real application derives these permissions from its current policy. The fixture demonstrates the filtering rule without contacting a model.
+
+A generated answer needs a separate check. Verify that references point to source versions actually supplied, then assess whether each passage supports the stated claim. If the user opens a source link later, run the normal permission check again.
 
 ## Test the empty and contradictory cases
 

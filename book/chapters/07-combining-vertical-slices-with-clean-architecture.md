@@ -6,14 +6,6 @@ The central rule concerns **source dependencies**. Code representing important p
 
 **Event-driven collaboration** lets independent owners react to published facts after they are established. An **invariant** is a condition the accepted business state must preserve. This chapter uses approval authority and the reviewed revision as examples.
 
-## Locate the three ideas in one approval
-
-Vertical slices group the code that carries out a particular intention. Clean Architecture directs source references towards stable application and business policies. Event-driven collaboration lets owners react to established facts across time. These describe different relationships, so they can coexist.
-
-They conflict in practice when applied as competing templates. Requiring every slice to pass through a universal service and repository hierarchy can recreate the coordination cost the slice was meant to reduce. Letting every slice update any table can erase the ownership that makes an event contract trustworthy. Treat each rule as a response to a specific maintenance or correctness problem.
-
-For approval, keep the typed input, coordination steps and result understandable as one operation. Share the invariant about who may approve. Hide database mechanics behind a boundary only where that boundary has a clear role and testable guarantee. Publish the accepted fact after the owner commits. This gives each architectural idea a concrete responsibility.
-
 ## Define policy, mechanism and boundary
 
 **SQL**, Structured Query Language, expresses operations over relational database records. A **conditional update** changes only rows satisfying its stated conditions. A **unique constraint** prevents more than one row from using the same constrained key. **Transaction isolation** governs what concurrent transactions can observe and how their operations interact. These terms describe database guarantees that a persistence boundary must preserve. Chapter 10 develops them through a runnable experiment.
@@ -37,11 +29,13 @@ At runtime, the use case still calls an implementation that accesses the databas
 
 This design makes a business rule easier to test with explicit facts. It also gives the persistence adapter a meaningful guarantee to verify against a real store. An interface only helps if its contract expresses the property the use case needs. [Clean Architecture and dependency direction](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
 
-## Combine the ideas within one operation
+## Apply dependency inversion where a rule needs protection
 
-For ApproveRequest, keep the operation’s input, handler and result easy to find as a slice. Let its handler use a plain approval rule and a narrow persistence contract. The rule evaluates reviewer and request facts. The adapter preserves the required state at the final write. The HTTP adapter maps the result for the caller.
+Start at `ApproveRequest`. The slice brings the request, handler and result together. The rule answers whether a reviewer can accept the terms. The store performs the conditional change that must still hold when concurrent writers act. An interface is useful here because the owning use case can name the condition its persistence adapter must enforce.
 
-There is a practical cost. More boundaries mean more types, translation and contracts to understand. A simple permitted read may need only a scoped projection. A concurrent approval has a stronger invariant and deserves a more explicit boundary. The examples below make that choice for two operations within the same module.
+For a permitted read with a simple projection, a direct query can be easier to understand. It has no competing decision to protect. Giving every read a port shaped like the approval store obscures the reason that the write needs a stronger contract. Keep one shared approval rule, and introduce the boundary where using the rule correctly depends on how state is saved.
+
+The module publishes the accepted fact after its decision commits. That collaboration follows ownership of the fact. It does not require the rule to depend on a transport or a notification tool.
 
 ## Start with the reviewer’s decision
 

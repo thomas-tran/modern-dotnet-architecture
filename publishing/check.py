@@ -16,6 +16,7 @@ class WebProof(HTMLParser):
         self.ids = set()
         self.links = set()
         self.figures = 0
+        self.part_labels = 0
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
@@ -26,6 +27,8 @@ class WebProof(HTMLParser):
             link = urlsplit(attrs["href"])
             if not link.scheme and not link.path:
                 self.links.add(link.fragment)
+        if tag == "p" and attrs.get("class") == "part-label":
+            self.part_labels += 1
         if tag == "img":
             assert attrs.get("alt") and attrs["src"].startswith("data:image/svg+xml;base64,")
             self.figures += 1
@@ -42,6 +45,7 @@ def main():
     assert chapters <= html.ids and not html.links - html.ids
     assert chapters <= html.links
     assert html.figures >= 78
+    assert html.part_labels == 8
     with ZipFile(base.with_suffix(".epub")) as archive:
         mimetype = archive.infolist()[0]
         assert mimetype.filename == "mimetype" and mimetype.compress_type == ZIP_STORED
@@ -50,6 +54,10 @@ def main():
         ns = {"opf": "http://www.idpf.org/2007/opf"}
         spine = {item.get("idref") for item in package.findall("opf:spine/opf:itemref", ns)}
         assert chapters <= spine
+        xhtml = {"html": "http://www.w3.org/1999/xhtml"}
+        labels = sum(len(ET.fromstring(archive.read(f"EPUB/{key}.xhtml")).findall(
+            ".//html:p[@class='part-label']", xhtml)) for key in chapters)
+        assert labels == 8
         assert len([p for p in archive.namelist() if p.endswith(".svg")]) == html.figures
     pdf = PdfReader(base.with_suffix(".pdf"))
     bookmarks = {int(match[1]) for node in pdf.outline if hasattr(node, "title")

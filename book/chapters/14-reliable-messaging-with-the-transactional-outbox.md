@@ -218,16 +218,13 @@ A **backfill** populates records for information that predates a new processing 
 
 Event sourcing is a different persistence choice in which an ordered history of domain events is the authoritative source from which state is derived. ServiceMind's reference design stores cases and decisions directly. Publishing integration events through an outbox does not turn that design into event sourcing.
 
-## Walk the evidence at four boundaries
+## Trace a resend after broker acceptance
 
-1. **After the approval commit, inspect the owner.** D4, the receipt, M9 and E9 must agree on case, revision and tenant. An exception before commit preserves none of the newly accepted set.
-2. **After a relay send, inspect delivery evidence.** A broker acceptance and a guarded sent marker are distinct observations. A missing marker can cause a legitimate resend.
-3. **After the consumer commit, inspect its records.** M9's inbox record and O7's job must coexist. A transport acknowledgement alone is insufficient evidence of that relationship.
-4. **After the provider reply, inspect operation evidence.** The local job can exist while allocation remains pending or uncertain. Readiness requires the current business acceptance checks.
+At 09:12, Requests commits D4 with its receipt, M9 and E9. A relay then sends M9. RabbitMQ accepts it, but the relay stops before it marks the outbox record sent. Requests has already accepted the decision. The local outbox cannot establish whether the send reached RabbitMQ.
 
-These observations make a failure drill precise. Saying that the outbox worked leaves unclear which boundary was exercised. Recording the interrupted step, surviving records and eventual unique effect demonstrates the actual property.
+After the first relay claim expires, a second relay can send M9 under a new claim while preserving its message identity. If Fulfilment already accepted the first delivery, its inbox and job O7 explain why the second delivery needs no additional job. If the first delivery never reached a consumer, the same M9 can still create the original O7 once.
 
-When adopting the design, repeat the SQLite lesson’s assertions against the actual connection, relay and transport. Disconnect the broker while the relay owns a claim. Verify that the original message can be sent again and that each consumer still commits one intended local effect.
+Inspect the outbox, broker delivery and consumer transaction independently in a real transport test. If O7 exists, inspect its provider state before claiming readiness. This history defines what the relay test needs to prove and leads to the receiver and provider checks in Chapter 15.
 
 ## Transfer exercise
 

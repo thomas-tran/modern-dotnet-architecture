@@ -95,14 +95,6 @@ A successful deployment report without application revision can become ambiguous
 
 Record cleanup too. Resource deletion can leave retained logs, storage, registry artifacts or separately created dependencies. The teardown owner needs an inventory of what was created and what intentionally remains.
 
-## Treat failed rollout as an operating scenario
-
-Suppose infrastructure provisioning succeeds, migration succeeds and one worker revision fails to start. The application may already accept approvals that create work the missing worker must eventually handle.
-
-The deployment policy must decide whether to leave intake available, roll back compatible code or repair forward. The choice depends on durability, backlog objectives and contract compatibility. A pipeline's red status is the beginning of that decision, not a complete application state.
-
-Rehearse the failure with synthetic work. Confirm that restoring a compatible worker discovers existing obligations and does not require manually approving the same cases again.
-
 ## Explain declarative deployment and its limits
 
 A declarative template describes the desired resources and configuration. The platform determines the operations needed to reconcile that declaration with the selected environment. The template is therefore a reviewable record of intended infrastructure.
@@ -134,13 +126,14 @@ A blanket default such as ProviderRefused would change the meaning of old uncert
 
 ## Stop safely after a partial release
 
-Suppose provisioning and migration succeed, but Fulfilment cannot receive messages under its new identity. The release has created real state. Reverting the web image can be safe only if that image understands the current schema and retained contracts.
+The infrastructure and migration stages succeeded. The new Fulfilment worker cannot receive from Service Bus. Requests has already accepted new decisions, and pending work has begun to accumulate.
 
-The operator can pause intake when the backlog or compatibility risk requires it, repair the narrow grant, or restore a compatible worker. The decision should follow a rehearsed policy. Resetting the database to make the deployment green would discard accepted obligations.
+1. **Locate the failure stage.** Record the deployed schema, both host revisions and the workload identity that received the denial.
+2. **Account for accepted work.** Confirm the original decisions and outgoing instructions exist. This tells you what recovery must preserve.
+3. **Choose a safe recovery.** Restore the worker’s narrow permission or run a compatible earlier worker. If old code cannot read the current schema or message contracts, keep the newer writers compatible and repair the forward path. Pause intake when retained work or the agreed service limit warrants it.
+4. **Prove the repair.** Observe the worker process the original identities. Check provider results for duplicate effects and run a denied-operation test for an identity that should still lack access.
 
-A useful deployment report therefore contains the stage reached, created resources, schema version, running revisions and accepted work during the failure. The report also identifies the next owner. A failed pipeline is a signal to investigate those records.
-
-A preview tells you what Azure expects to change. Use the release manifest to identify what actually ran, then verify permitted operations, deliberate denials and recovery under the deployed workload identities.
+A resource preview establishes what Azure intends to change before you apply the template. A release manifest identifies what actually ran. The recovery test establishes whether that deployed combination can continue accepted work.
 
 ## Exercise and worked reasoning
 

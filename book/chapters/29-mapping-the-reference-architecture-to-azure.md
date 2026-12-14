@@ -136,21 +136,11 @@ An active relay or a verified polling wake-up mechanism closes that progress gap
 
 This is an application-level reasoning exercise built on the platform's configurable scaling mechanisms. It is not a claim that a particular untested scale configuration already meets the reference objective. [Container Apps scaling](https://learn.microsoft.com/en-us/azure/container-apps/scale-app)
 
-## Walk the Azure qualification in stages
+## Test the new permission failure separately
 
-1. **Deploy the simulator boundary first.** Keep real provider administration out of the first identity experiment.
-2. **Verify workload connections.** Use each host's intended identity and narrow scope.
-3. **Run approval with the relay active.** Reconcile decision, delivery and consumer records.
-4. **Stop the relay only.** Require pending outbox age to grow without losing the approval.
-5. **Restore it.** Require delivery under original identities and one intended allocation.
-6. **Remove a consumer grant.** Diagnose and restore that specific permission without broadening unrelated hosts.
-7. **Record the environment.** Include application revision, infrastructure revision, identities, topology and the observed outcomes.
+After the positive path succeeds, remove receive permission from the Timeline worker’s identity in the sandbox. Record what the worker reports, whether its subscription retains the outstanding fact and whether Notifications can continue. A working relay proves that its own send access is valid. It tells you nothing about Timeline’s receive access.
 
-The architecture remains the same at the responsibility level. Cloud qualification adds evidence about real identity, networking, managed persistence and transport. Equivalent queue names in a local emulator cannot establish all those properties.
-
-> **Production consideration**
->
-> A deployment identity can create messaging entities. Give each runtime identity only the data operations it needs. Verify the relay can send to the approval topic and confirm that the web identity cannot receive or administer those messages. A successful send alone leaves the privilege boundary untested.
+Restore the specific grant. Let Timeline catch up and compare its activity at the end with the original decision identity. Record the application and infrastructure revisions, the actual identities and the messaging configuration alongside that observation. This is the evidence that the intended cloud boundary works.
 
 ## Exercise and worked reasoning
 

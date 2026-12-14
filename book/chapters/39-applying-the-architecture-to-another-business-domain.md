@@ -75,14 +75,6 @@ sequenceDiagram
 6. **Order only after accepted prerequisites.** Use stable order identity and reconcile uncertain acknowledgement.
 7. **Project history independently.** A reporting delay must not authorise another order.
 
-## Reconcile late outcomes
-
-Finance accepts a reservation but its response is lost. The coordinator cannot assume refusal and create a new reservation with a fresh identity. Query or reconcile the original reservation first.
-
-The supplier accepts an order after the buyer cancels. A cancellation command may be possible, but shipment could already have begun. Compensation now has contractual and operational consequences beyond releasing a development database.
-
-Preserve the order reference, cancellation intent and current fulfilment state. Escalate where the supplier cannot reverse an effect. A saga can track these facts; it cannot guarantee physical reversibility.
-
 ## Keep the architecture useful
 
 Vertical slices make SubmitQuote, ReviewQuote and ApproveQuote understandable operations. Selective dependency inversion keeps the spending rule testable without HTTP. The outbox preserves accepted reservation work. The inbox protects local repeated deliveries. Provider operation identities support reconciliation.
@@ -129,13 +121,17 @@ Use a synthetic quote for ten units at 100 each in a stated currency. The arithm
 
 This sequence changes the ServiceMind task graph. Finance is a mandatory prerequisite, rather than an independent observer of approval.
 
-## Handle a reservation without an order
+## Keep reservation and supplier outcomes distinct
 
-Suppose Finance reserves funds, but the supplier definitively refuses the order. The reservation remains a real local or external effect. The workflow needs an explicit release command addressed to the original reservation.
+Start with the approved quote and one budget reservation. If Finance’s reply is lost, look up the original reservation before creating another. Once Finance confirms it, a supplier response can still leave the order in three different states.
 
-If the supplier response is uncertain, immediately releasing the funds can be premature because the order may exist. Retain uncertainty and investigate the original supplier operation. Compensation policy follows the known effect and business obligation.
+| Supplier outcome | What the application knows | Next action |
+| --- | --- | --- |
+| Definitive refusal | The known order attempt did not create an order. The budget may still be reserved. | Send a release command for the original reservation. |
+| Reply lost | An order may exist. | Reconcile the original supplier operation before releasing funds or retrying it. |
+| Accepted after the buyer cancelled | The original order exists. Shipment or a cancellation cost may already apply. | Follow the supplier’s cancellation or return procedure and preserve the original reservation and order references. |
 
-A shipped order may require a return or credit rather than cancellation. Fees, stock movement and financial reconciliation can survive the cancelled purchase intention. Model those outcomes instead of treating a generic rollback method as sufficient.
+A database can often be released by targeting its resource identifier. A physical order can require a return, fee or credit. The coordinator can track those consequences and keep the case open for recovery. The procurement policy determines which actions are allowed.
 
 ## Choose a second AI use case by the same criteria
 

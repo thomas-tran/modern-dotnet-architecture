@@ -130,11 +130,13 @@ Use the same declared input lengths and output limits across candidates. A longe
 
 An accelerator's reported free memory is not the whole host budget. The web process, database tools and other workloads can influence the experiment. Record concurrent activity and avoid turning an observed laptop result into a hardware minimum for every contributor.
 
-## Preserve a reproducible candidate record
+## Record enough detail to repeat the result
 
-A useful record includes the exact artifact identity, licence reference, runner version, prompt and schema hashes, catalogue revision, data revision, generation settings and the machine description. Store aggregate scores with representative synthetic failures.
+Write one record for each combination of runner, model and prompt. Include the model digest, runner version, prompt and schema versions, catalogue revision, generation settings and machine. A **digest** is a compact fingerprint of an artifact. It identifies the exact model files even when the display name stays the same.
 
-If a later tag points to new weights, the old result remains meaningful only for the old digest. Re-run the comparison before updating the candidate record. This prevents an apparently unchanged model name from silently changing the book's example behaviour.
+Then record two trials using the same synthetic ticket. Start the first without the model loaded and report the first-response time. Run the second while the model is resident and report that result separately. If the second run changes the behaviour rather than just its timing, compare the captured settings and decoded output before combining the observations.
+
+Finally record one invalid or ambiguous ticket. A candidate that processes a clear sentence quickly can still invent values in the case that matters for admission. Bring that case back to the evaluation in Chapter 18.
 
 ## Walk one response through the adapter
 

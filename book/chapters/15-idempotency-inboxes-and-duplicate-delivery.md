@@ -67,16 +67,13 @@ If the provider supports an idempotency key, use O7 within its documented scope 
 
 A local inbox cannot guarantee a single billable external effect. The design combines local transactional guarantees with provider-specific reconciliation.
 
-## Walk through three separate failure experiments
+## Plan a failure experiment at each retry boundary
 
-1. **Lose the HTTP response.** Commit an approval and its scoped receipt, then suppress the response. Repeat the same key and body. Expect the original decision identity after access revalidation.
-2. **Change the retry body.** Reuse that key with another expected revision. Expect a documented conflict and no new decision.
-3. **Lose the acknowledgement.** Commit M9's inbox and job, then interrupt settlement. Redeliver M9. Expect one job and a completed delivery.
-4. **Repeat the business intention.** Deliver a fresh message identity referring to O7 with the original terms. Expect the existing logical job or a documented duplicate classification.
-5. **Lose the provider response.** Configure the simulator to allocate before timing out. Reconcile by O7. Expect one identifiable allocation and an audit trail of attempts.
-6. **Repeat after cancellation.** Retry the original delivery after Requests has cancelled. The operation must remain suppressed or reconcile to release, according to its known provider state.
+1. **Repeat the HTTP request.** Lose the response after D4 commits. Compare what happens when Priya uses the original retry key with the same request body, then with a different revision. Expect the original permitted receipt in the first case and a conflict in the second.
+2. **Repeat the delivery.** Lose the acknowledgement after the consumer commits. Redeliver M9, then deliver a different message with the same original O7 and equivalent terms. One check exercises the inbox. The other exercises operation uniqueness. Both should leave one allocation job.
+3. **Lose the provider reply.** Let the simulator allocate before timing out. Look for the original result under O7. If the case was cancelled in the meantime, use the original resource reference for release and keep the cancellation visible.
 
-Inspect durable rows and provider effects, not only HTTP or broker status. A consumer can acknowledge successfully while its independently committed business write was lost.
+For each experiment record what the customer saw, which record proves the observed effect, and which state the operator should inspect next. Successful HTTP and broker responses are useful signals. A final check must also account for jobs and external resources.
 
 ## Locate the last confirmed effect before retrying
 

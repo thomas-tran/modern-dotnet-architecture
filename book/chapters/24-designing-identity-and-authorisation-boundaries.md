@@ -70,17 +70,11 @@ Selective disclosure is useful when it reduces the information shared while pres
 
 Daniel's scenario needs a current training assertion. It does not need his examination score or complete personnel record. This gives Chapter 25 a precise reason to introduce SD-JWT.
 
-## Walk the authority review
+## Give each operation its own authority question
 
-1. **Name the operation.** Reading status, presenting evidence and approving terms require different permissions.
-2. **Identify the actor.** Preserve whether the caller is a person, service or agent.
-3. **Resolve the tenant.** Use the trusted membership design rather than arbitrary payload fields.
-4. **Obtain the resource facts.** Read only the permitted partition and projection.
-5. **Evaluate the relation.** Check ownership, reviewer assignment or evidence association as appropriate.
-6. **Guard mutable conditions.** Preserve required facts through the commit boundary.
-7. **Record a safe audit outcome.** Keep identities, operation and reason without copying secrets or raw presentations.
+A good way to expose an overly broad policy is to test three people or services against the same case. Maya can read her case, but cannot approve her own request. Priya can review requests in her assigned scope, but an otherwise valid manager account in another tenant sees no case details. Fulfilment can register an allocation job after a committed instruction, but its service identity cannot record a manager’s decision.
 
-The same review applies to a privileged operator. An operator's ability to investigate uncertainty does not necessarily include permission to approve a new allocation.
+For each operation, name the trusted identity, the tenant partition and the relationship the owner must verify. The operation can then deny an unrelated caller before reading unnecessary data. For a write that relies on a mutable assignment, Chapter 10 shows where the last check must hold through the commit.
 
 ## Review alternate entry points
 

@@ -34,22 +34,11 @@ Download a copy of the ServiceMind source, then open a terminal in that director
 
 Use `dotnet --version` in that directory to see the SDK selected for the project. If dotnet is unavailable or the selected SDK cannot build the .NET 10 project, resolve the SDK setup before continuing. The first run restores its package dependency and needs access to the configured package source. The existing published-binary checks have been verified on Windows x64; another target requires its own result record.
 
-## Follow the request through the lab
+## Know which result you can observe
 
-ServiceMind is the reference application for a service desk where employees request development resources. Maya supplies the ticket, Priya reviews the terms and the onboarding assistant can propose an interpretation. The platform team fulfils approved work. Each participant can answer a different question about the same case.
+Run `CheckEligibility` to answer two questions about a ticket. Is the selected synthetic caller allowed to ask? If so, do the terms fit the catalogue? The answer is visible in the response and the browser page.
 
-The first runnable version fits in one .NET process. A browser form puts you in each caller's position, an ASP.NET Core endpoint accepts the ticket, Sinew dispatches a typed query and a plain C# rule evaluates a catalogue line. The caller selector supplies synthetic identities for the exercise. You can follow a real request through all four steps with the repository and the .NET 10 SDK.
-
-## Start with an advisory decision
-
-| Stage | What the reader investigates |
-| --- | --- |
-| Local eligibility lab | The same ticket produces different outcomes depending on who asks and what duration they request. |
-| Durable request workflow | PostgreSQL, the proposed database engine, records the decision and its outgoing messages. RabbitMQ, the proposed message broker, delivers work and independent subscribers update their own records. |
-| Assisted onboarding | A local model proposes terms. A contractor can present selected training evidence. Requests checks authority before anyone approves. |
-| Deployment and measurement | The Azure track repeats the recovery scenarios. The Native AOT experiment measures the smaller eligibility host separately. Native AOT compiles the program to native code before it starts; the comparison build uses just-in-time (JIT) compilation during execution. |
-
-Use the local lab to trace the eligibility answer. The other rows show how the same responsibilities fit into the wider ServiceMind design.
+The lab keeps no case history. Run it twice with the same valid input and it evaluates the rule twice. This makes it easy to observe both checks without a database, message broker or model. Later designs add case storage, review and resource allocation, each with a separate result to check.
 
 ## Understand the running application
 

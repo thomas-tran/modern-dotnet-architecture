@@ -318,13 +318,11 @@ History also assists recovery. When a provider reports a seven-day allocation fo
 
 Retention and privacy introduce their own requirements. Keep only the evidence needed for the business and operating purpose, and control who may read it. A raw external credential may reveal substantially more than a minimal verified training receipt. The digital trust chapters examine that choice. The concurrency model must preserve the reference to the evidence used without making every record a copy of the original presentation.
 
-## Read a concurrency result as a history
+## Check the accepted record, not just the losing response
 
-Concurrency means operations overlap, so a test must establish which writes could compete. Opening two connections matters because two sequential method calls in one transaction cannot demonstrate competing approval attempts. Synchronising the threads before their write attempts makes the intended overlap explicit.
+In the competing-approval run, identify which revision the winner actually accepted. Then inspect the decision count and the case state. The losing call returning a conflict is useful evidence, but it would not catch a stray decision row left behind in a separate transaction.
 
-After the experiment, inspect the committed state rather than relying only on exceptions. One accepted decision should refer to the expected revision and reviewer. The losing attempt should leave no second decision and no independent outgoing allocation. If the test checks only that one caller saw a conflict, an accidental partial insert can remain undetected.
-
-The SQLite lesson models conditional acceptance and rollback. PostgreSQL has different locking and isolation behaviour, so the durable application must repeat the relevant cases with its actual adapter. Keep the invariant constant while changing the mechanism. That is how an executable teaching model contributes useful evidence without claiming to qualify a different database implementation.
+Repeat the test against the real store using independent connections. In the full approval path, also check that the decision and its outgoing work exist together and that the loser created neither. This adds a concrete assertion when you move from the SQLite example to the outbox exercise in Chapter 14.
 
 ## Review the complete acceptance set
 

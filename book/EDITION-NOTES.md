@@ -8,7 +8,7 @@ Start with the [eligibility lab](../guide/01-onboarding-eligibility.md) to run S
 | --- | --- | --- |
 | .NET and Sinew | Advisory eligibility over HTTP, including synthetic caller denials | .NET 10, Sinew 1.0.0-rc.2 and the documented Windows x64 publishing toolchain |
 | Decisions and delivery | Pure C# policy and Python standard-library models of transaction and duplicate handling | SQLite in the persistence lessons |
-| AI and onboarding | Candidate validation and task accounting | Synthetic fixtures and a separate optional local runner setup |
+| AI and onboarding | Candidate validation, permitted retrieval and task accounting | Synthetic fixtures and a separate optional local runner setup |
 | Digital trust | Disclosure digest illustration and challenge acceptance walkthrough | RFC 9901 design profile with key binding required by ServiceMind |
 | Cloud and performance | Local infrastructure recipe, response parity and the measured eligibility startup exercise | Azure reference topology and qualification plan |
 

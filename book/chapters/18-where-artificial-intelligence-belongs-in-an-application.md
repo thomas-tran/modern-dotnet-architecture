@@ -134,17 +134,16 @@ Use at least these outcome classes in the evaluation. A complete supported inter
 
 Do not average all categories into one number and discard their identities. A candidate that handles colloquial language well but confidently ignores negation may be inappropriate even if its overall score improves. A candidate that abstains on every input preserves safety through review while supplying little user value.
 
-## Walk the model admission decision
+## Decide whether the model improves the task
 
-1. **Freeze the task.** State which fields may be asserted and what authoritative context is available.
-2. **Select contrasting cases.** Include explicit duration, corrections, negation, missing dates and unsupported resources.
-3. **Set the rubric before evaluation.** Decide which ambiguity permits clarification and which asserted errors are critical.
-4. **Run the baseline and candidate.** Save exact configurations and all outcomes, including timeouts.
-5. **Inspect disagreement by case.** Explain why each changed answer improves or worsens the user journey.
-6. **Evaluate the operating path.** Include queue wait, clarification effort and failure recovery.
-7. **Record the decision.** Adopt, revise or defer with a reason and a condition for reconsideration.
+A small comparison can make the decision concrete. Imagine comparing a strict parser and a model on the same 20 labelled tickets. The parser returns 10 correct answers and asks for clarification on the other 10. The model returns 15 correct answers, asks for 4 clarifications and invents a date for the remaining ticket. These are illustrative counts.
 
-This is a design and evaluation protocol. It does not report a measured model winner. The current parser gives a reproducible baseline, while a selected local model still needs its own recorded run.
+1. **Score the task before judging the technology.** Count exact catalogue and duration matches, valid requests for clarification and unsupported assertions separately.
+2. **Review the one serious error.** Inspect whether the invented date reached accepted terms or was flagged for review. Preserve that case in the regression set.
+3. **Compare the user cost.** Five more correct answers can reduce manual work. An incorrect asserted date can cause someone to approve terms Maya never asked for.
+4. **Choose the boundary to change.** Require a date reference or route that shape to clarification. Then test both easy tickets and corrections again.
+
+The sample numbers illustrate how to reach a decision with a documented trade-off. To measure it, freeze the rubric and rerun the parser and candidate against the same held-out tickets.
 
 ## Preserve the employee's control over interpretation
 

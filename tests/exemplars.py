@@ -60,6 +60,7 @@ def check_standard_library_lessons():
     filenames = [
         "12-designing-event-contracts-and-integration-boundaries.md",
         "20-designing-structured-and-deterministic-ai-integrations.md",
+        "21-retrieval-augmented-generation-and-knowledge-boundaries.md",
         "22-building-an-event-driven-ai-onboarding-agent.md",
         "25-understanding-selective-disclosure-with-sd-jwt.md",
         "26-verifying-contractor-credentials.md",

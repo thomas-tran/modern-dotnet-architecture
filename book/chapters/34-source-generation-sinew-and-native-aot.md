@@ -96,13 +96,13 @@ The modular design allows separate runtime qualification without changing who ow
 
 Whether that split is worthwhile depends on measured startup, memory, throughput, build effort and operating costs. Native compilation can change those dimensions differently. Do not infer a cloud cold-start result solely from a laptop executable starting successfully.
 
-## Inspect a known error path
+## Qualify the failure path as part of the host
 
-The explicit 403 branch in Program.cs supplies the generated Decision metadata to the JSON result. That makes it a useful example of a path a success-only test would miss.
+Submit the same ticket as the synthetic agent to both published builds. The endpoint supplies the caller, Sinew applies the caller-kind check, and the endpoint maps the dispatch failure into a JSON response. Verify the response body as well as HTTP 403 so a successful denial cannot hide a different reason or a damaged response.
 
-Follow the request as an agent. The caller-kind check denies it, the endpoint maps the dispatch problem and the serialiser writes the body. The Native AOT executable must exercise that exact branch to support its denial-parity claim.
+Then submit a blank ticket. This time the request should fail validation before authorised dispatch, because the application has no useful input to evaluate. These cases exercise different paths even though both prevent an eligibility decision.
 
-Now follow invalid input. Binding and endpoint validation have different responsibilities. Tests should describe which malformed cases belong to the public contract and which framework-generated responses remain outside the sample's current custom mapping.
+Record the tested target, host and payload types with your compatibility result. When adding a library or a new response type, repeat the path that uses it. Chapter 35 measures startup only after those paths behave equivalently.
 
 ## Qualify a new dependency independently
 

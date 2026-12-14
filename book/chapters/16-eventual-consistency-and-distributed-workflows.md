@@ -89,14 +89,6 @@ A stale reporting screen must not issue an unguarded provision or release. An op
 
 For external evidence, a training receipt may expire during the queue delay. The worker checks the current prerequisite before acting. Preserving the historical approval and blocking execution are compatible states. Chapter 27 extends that timeline.
 
-## Design a current-status projection deliberately
-
-Suppose Timeline adds a summary field called CurrentState. It receives approval, cancellation and provider outcomes. Applying the most recently received event to that field is attractive, but receipt order can differ from business order.
-
-Choose whether the projection stores an event history, a producer snapshot or a reconstructed state machine. A history can append a late fact without changing the authoritative current state. A snapshot can use a source sequence to replace older snapshots. A state machine needs enough events and guards to interpret every transition.
-
-The choice affects backfill. Replaying only approval facts can rebuild approval history but cannot establish whether each case is now ready or cancelled. A view claiming current state needs the relevant subsequent facts or a permitted snapshot from the owner.
-
 ## Account for an unavailable owner
 
 A consumer that performs a current permitted lookup creates a dependency on Requests. During an outage it may need to wait rather than invent missing data. This is a legitimate cost of keeping the event payload small and current details authoritative.
@@ -119,15 +111,13 @@ Suppose the header says Cancelled because it reads Requests, while Timeline stil
 
 A status query should also return allowed next actions derived from current policy where appropriate. The client still cannot use a cached allowed action as a permanent grant. When the action is invoked, the owning write checks current state again. A stale button can produce a safe conflict and a refreshed explanation.
 
-## Choose between snapshots and changes
+## Choose what a delayed view can recover
 
-A **snapshot message** describes a selected state at one source version. A **change message** describes a transition or delta. A consumer's out-of-order strategy depends on which contract it receives.
+A **snapshot** describes a complete selected state at a particular version. A **change message** describes a transition. Suppose Requests sends a current-status snapshot at case-state version 7, and Timeline has already applied version 5. The new snapshot can replace version 5. If the message instead says only “reduce duration by one day”, applying it without version 6 may produce the wrong value.
 
-If version 7 contains a complete permitted status snapshot, the projection can replace version 5 and later ignore version 6 for current status. If version 7 says only duration decreased by one day, skipping version 6 may compute the wrong result. The consumer must buffer, recover the gap or query the owner under the agreed contract.
+Document which events a subscriber can see before using sequence gaps as a failure signal. If 6 was an internal change outside the subscriber’s scope, waiting for it will stall the view. If every version is part of that contract, the consumer needs to buffer a later change or recover a fresh snapshot from the owner.
 
-A sequence number therefore needs an owner, scope and interpretation. Is it per case or per tenant? Does every change receive a number? Are all those changes visible to this subscriber? Waiting for a number that belongs to a private change can leave a public projection stuck forever.
-
-ServiceMind can keep immutable activities keyed by fact identity while choosing a separate current-state projection strategy. Historical activities and current status answer different questions. One does not need to be forced into the other's ordering model.
+Case-state version and review revision answer different questions. Cancellation can advance the current state without changing the terms Priya saw. A projection replay that sees only approval facts can recover approval history. To answer whether a case is now ready, it also needs the subsequent changes or an authorised snapshot from Requests.
 
 ## Establish the conditions for convergence
 
