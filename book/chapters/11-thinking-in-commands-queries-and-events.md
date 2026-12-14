@@ -10,7 +10,7 @@ This chapter establishes the vocabulary for Part III. Its diagrams describe the 
 
 Priya approves Maya's three-day request. Several consequences follow. Fulfilment must obtain a database, Notifications should inform Maya, and Timeline should show the approval. A single message called ProcessRequest leaves each recipient to guess whether it is responsible for allocation.
 
-Name the messages by their meaning. FulfilRequest is addressed to the owner of resource work. RequestApproved describes the established decision and can interest several subscribers. GetRequestStatus asks for a permitted view and leaves the business state intact.
+Name the messages by their meaning. FulfilRequest is addressed to the owner of resource work. RequestApproved describes the established decision and can interest several subscribers. GetRequestStatus asks for a permitted view and leaves the business state intact. In the continuing history, message M9 carries FulfilRequest for O7. Message E9 carries RequestApproved for D4. The short labels identify envelopes. The names explain what recipients are being told or asked to do.
 
 | Message | Meaning | Responsible participant |
 | --- | --- | --- |

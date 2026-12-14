@@ -221,19 +221,11 @@ Open <http://127.0.0.1:5080> and keep the server running during the walkthrough.
 
 A route that permits employees to read their own eligibility would be a reasonable later feature. This lab restricts the query to reviewers to make caller-kind and named-policy denials observable. The restriction belongs to this operation’s contract and should not be inferred as a universal service-desk rule.
 
-## Publish and verify the same contract
+## Carry the verified path forward
 
-The Windows x64 verification uses two self-contained builds. Native AOT additionally requires the documented native compiler tools. From the repository root run the commands below. [Compiler prerequisites and verification record](../../guide/01-onboarding-eligibility.md)
+The browser observations from Chapter 3 now have implementation locations. Input validation belongs to the endpoint. Caller-kind and named-policy denial belong to dispatch. The duration verdict belongs to the handler's shared rule.
 
-```powershell
-dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=false -o artifacts/jit
-dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=true -o artifacts/aot
-python tests/eligibility.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/aot/ServiceMind.Eligibility.exe
-```
-
-The runner starts each binary on an ephemeral loopback port, checks the home page and sends ten HTTP scenarios. It compares returned decision bodies across builds. A passing run establishes parity for those inputs and that target. Performance measurements require a separate workload and timing method.
-
-If publication fails, inspect the build diagnostics before changing the example. If the server starts but a case fails, use the status and reason to locate input validation, dispatch or rule evaluation. If only one published form fails, retain the exact request and compare the serialisation and generated code paths. Reproducing the smallest failing input is more useful than changing several registrations at once.
+Run the normal entry-path cases after changing registration or caller construction. A passing direct rule test cannot establish that the dispatcher enforced access. Chapter 34 publishes this same host in two forms and checks their public behaviour before measuring startup. Keep native-compilation commands and prerequisites with that runtime decision.
 
 ## Review a change to access
 

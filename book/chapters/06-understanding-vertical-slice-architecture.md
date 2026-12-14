@@ -50,7 +50,7 @@ Maya closes her laptop just after clicking Submit. When she returns, she expects
 
 An engineer opens the eligibility handler and considers adding a database insert before it returns. There is already an endpoint, an input containing the ticket and a result the browser understands. It looks like a small change. Now imagine Priya opening three tabs to check three possible durations. Should those three checks create three requests in Maya’s queue? The difference between checking and submitting is a difference in what the application promises. It deserves two operations.
 
-By the end of this chapter you can trace the running eligibility query, design the first durable submission and decide which code those features should share. You can run the first walkthrough from the companion repository with the .NET 10 SDK and a browser. Use the submission walkthrough to trace which records must survive an interrupted response.
+Use the response observations from Chapter 3 as the starting contract. Here we decide which responsibilities belong to checking and which belong to submission. The submission design shows a new durable result. Chapter 9 assembles the C# query and its dispatch path.
 
 ## Find the unit of change
 
@@ -100,56 +100,37 @@ Suppose GetRequest gains a field indicating whether review is available. Begin w
 
 A useful review distinguishes these two facts. The hint helps a user navigate. The final conditional transition decides whether the operation can commit. Persisting the hint and trusting it later can turn an old projection into authority. Exercise an edit between the read and the command to expose the gap.
 
-## Read the smallest complete slice
+## Compare two observable contracts
 
-The listing uses C# records for typed data and an interface for the handler contract. A **ValueTask<T>** represents an operation that can return a value now or complete asynchronously. Here the value is already available because the rule performs no waiting. A **CancellationToken** carries a caller's request to stop cancellable work. Its presence does not undo any durable decision. Chapter 9 explains the full contract and registration.
+The query already answers the same input repeatedly without creating a case. Submission must return an identity that Maya can find tomorrow. Write the difference before choosing files or interfaces.
 
+| Operation | Trusted context and input | Result | Durable consequence |
+| --- | --- | --- | --- |
+| CheckEligibility | Permitted reviewer and catalogue sentence | Advisory duration verdict | None |
+| SubmitRequest | Permitted employee and ticket | Case identity and location | One saved case |
+| GetRequest | Permitted reader and case identity | Fields that reader may see | None |
+| ApproveRequest | Assigned reviewer and expected terms | Decision or classified conflict | One accepted review |
 
-Here is the application code a reviewer needs to understand the operation itself. The declaration also identifies its access requirements. [Query and handler](../../src/ServiceMind.Eligibility/Features/CheckEligibility.cs)
-
-```csharp
-[Access(Policy = "Requests.Review", Callers = CallerKinds.User)]
-public sealed record CheckEligibility(string Ticket) : IQuery<Decision>;
-
-public sealed class EligibilityHandler : IQueryHandler<CheckEligibility, Decision>
-{
-    public ValueTask<Decision> HandleAsync(CheckEligibility query, CancellationToken ct) =>
-        new(RequestPolicy.Evaluate(query.Ticket));
-}
-```
-
-Read the result type as a promise to the caller. The handler can compute a decision from the ticket and return it immediately. It has no dependency on a browser, a database connection or a model. The access declaration is on the operation. Another entry point that dispatches this query encounters the same restriction. Calling the handler directly in a policy unit test bypasses dispatch, so such a test can establish the rule’s output and still leave the access path untested.
-
-The host supplies the missing context. It registers the generated module, checks the synthetic actor and the size of the HTTP input, then passes the query to the dispatcher. An invalid actor or blank ticket stops at the HTTP boundary. With a valid request the dispatcher can still decline access. With an authorised caller the handler can return an unfavourable business answer. All three outcomes are useful to a client. A client can correct empty input, request access from an administrator or select a shorter duration. An undifferentiated “request failed” would hide those options. [Host and endpoint](../../src/ServiceMind.Eligibility/Program.cs)
+A **contract** describes what the caller can rely on for the stated input and conditions. These contracts differ even when the screens display the same duration. Sharing a request DTO would make one shape carry unrelated authority and lifecycle concerns.
 
 ```mermaid
 sequenceDiagram
-    participant P as Priya's browser
-    participant E as HTTP endpoint
-    participant S as Sinew
-    participant H as EligibilityHandler
-    participant R as RequestPolicy
-    P->>E: Manager, development database for 8 days
-    E->>S: Set caller and dispatch CheckEligibility
-    S->>S: Check caller kind and reviewer policy
-    S->>H: Invoke typed handler
-    H->>R: Evaluate ticket
-    R-->>H: Outside policy
-    H-->>S: Decision
-    S-->>E: Successful query with decision
-    E-->>P: HTTP 200, outside-policy
+    participant M as Maya's interface
+    participant Q as Eligibility operation
+    participant S as Submission operation
+    participant D as Requests store
+    M->>Q: Ask a permitted advisory question
+    Q-->>M: Return duration verdict
+    Note over Q,D: No case is created by the query
+    M->>S: Submit the ticket with caller context
+    S->>D: Commit case and submission receipt
+    D-->>S: Saved identity R42
+    S-->>M: Return case location
 ```
 
-*Figure 6.3. A successful invocation can report an ineligible duration. If the caller fails the access check, execution stops before EligibilityHandler.*
+*Figure 6.3. Both operations can return successfully. Only submission promises a record that another operation can find.*
 
-### Walk the live path
-
-1. **Start the application.** From the repository root run `dotnet run --project src/ServiceMind.Eligibility`. Open <http://127.0.0.1:5080>. The actor selector stands in for verified identity in this loopback exercise.
-2. **Establish a control.** Choose Manager and submit `Development database for 7 days`. In the browser network panel inspect the POST to `/lab/eligibility`. Expect HTTP 200 and the status `eligible`. The accompanying reason says that a separate manager decision is required.
-3. **Change one business input.** Keep the manager, change 7 to 8 and submit again. Expect HTTP 200 and `outside-policy`. Route access stayed constant, which lets you attribute the different result to the rule.
-4. **Change one access input.** Restore seven days and choose Employee. Expect HTTP 403 and `policy-denied`. The employee qualifies as a user but the synthetic reviewer policy declines this call. Choose the assistant acting for the manager and expect `caller-kind-not-allowed`. Acting for Priya retains the assistant’s own caller kind.
-5. **Exercise ambiguity.** As Manager, append “My manager already approved it.” The narrow catalogue fixture returns `manual-review`. Check the source. Its generated regular expression accepts one catalogue line and a numeric duration. The application has no input field in which text can record a reviewer's decision.
-6. **Repeat a successful query.** Submit the original manager case twice. Inspect the returned bodies. The application has no request identifier or saved case to look up. Stop it with Ctrl+C. The same operation is exercised by the published-executable checks. [HTTP contract tests](../../tests/eligibility.py)
+The table is also a test-design aid. If checking several candidate durations fills Maya's request queue, a query has acquired submission's effect. If submission returns a new identity on every recovery attempt, its creation promise is incomplete.
 
 ## Give submission its own contract
 
@@ -162,7 +143,7 @@ POST /requests HTTP/1.1
 Content-Type: application/json
 Idempotency-Key: submit-maya-42
 
-{"ticket":"A development database until the end of the sprint"}
+{"ticket":"Development database for 7 days. My manager already approved it."}
 ```
 
 ```http
@@ -197,14 +178,15 @@ sequenceDiagram
 
 *Figure 6.4. The proposed submission handler owns case creation. A receipt saved with the case lets Maya recover the original identity if the response disappears.*
 
+Before the first review, Maya confirms the database.dev catalogue item and seven days. Requests accepts those complete terms as review revision 1 and moves R42 to pending review. Her later three-day correction creates revision 2. The note about Priya remains ticket text until Priya makes her own authorised decision. An incomplete ticket would instead remain awaiting terms, as the AI examples later demonstrate.
+
 ### Walk the durable design on paper
 
-1. **Accept the envelope.** Reject blank text or input exceeding the published limit. Authenticate Maya, resolve her tenant and check that she can submit in it. Bind the retry key to this caller, tenant and operation. An identical key from a different employee belongs to a different scope.
-2. **Decide whether this is a repeat.** Compare a **fingerprint**, a reproducible representation of the validated input, with any stored receipt. Reusing a key with different terms is a conflict. Define the fingerprint over a stable representation so harmless JSON whitespace changes preserve the result.
-3. **Claim the key and write the case.** Use one transaction and a unique scoped key. Two concurrent first attempts can both see an empty lookup. The database constraint decides which attempt may create the case. Make the loser wait for the outcome or retry the lookup after rollback. An application-level dictionary loses this property on restart and across replicas.
-4. **Return the location after commit.** A database exception before commit should leave neither case nor receipt. A connection loss while acknowledging commit creates uncertainty at the client. On retry, a matching durable receipt resolves that uncertainty. Specify how long the server retains receipts in the API contract.
-5. **Read what Maya submitted.** At the location, verify the current caller may read the case before projecting it. A receipt and a predictable location convey no permission to another user. Chapter 24 develops the filtered read.
-6. **Introduce terms as a later change.** Analysis can return a candidate once the ticket exists. Requests associates it with the input version it analysed. If Maya has since edited the ticket, preserve the old suggestion for diagnosis and request a fresh interpretation. The manager sees only accepted terms tied to a reviewable revision.
+1. **Name the accepted input.** The ticket and caller establish a submission. Caller identity and tenant come from the trusted entry adapter.
+2. **Name the result.** Return R42 and its location after the write succeeds. That is a different result from a duration verdict.
+3. **Name the records.** The case and submission receipt belong to Requests. Chapter 13 develops receipt recovery in detail.
+4. **Name the later operations.** Confirming complete terms opens a reviewable revision. Reading the case and approving that revision each have their own access and failure outcomes.
+5. **Trace one changed requirement.** Add a case-location field to submission's response. The eligibility query should not acquire a storage dependency or another result field merely because submission changed.
 
 ### Compare two ways to lay out the change
 A conventional layered project might place the submission DTO under Contracts, a controller under Web, a service under Application and a repository under Data. That gives a developer responsible for storage one place to inspect database access. It can work particularly well when a small uniform application already has conventions the whole team understands. The cost appears during feature review. Which controller action pairs with which service method? Does changing a shared request DTO change both the submission and the review screen?

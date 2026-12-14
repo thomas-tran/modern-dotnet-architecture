@@ -1,14 +1,18 @@
 # Introduction
 
-On her first morning with the Inventory engineering team, Maya is ready to test a change to the way the company counts stock. She needs a temporary database where she can try the change without touching live records. She enters a short request in the company service desk.
+Maya joins the Inventory engineering team on Monday. Before her first pairing session she needs access to the repository, a development workspace, team collaboration tools and a temporary database. There is also a starter course to assign. Some access may already exist from an earlier project.
 
-> I need a development database for seven days. My manager already approved it.
+She sends the company service desk a request.
 
-The request lands on Alex's desk. Alex creates development resources for the team. A seven-day database is within the company's rules, but he needs to know what Priya, Maya's manager, agreed to. Did she see the seven-day request or just agree that Maya should have somewhere to test?
+> Set me up for Inventory before Monday's pairing session. I need contributor access to the repository, a standard workspace and a development database for seven days. Add the team tools and starter course. Priya said the onboarding was fine.
 
-Priya opens the request, reviews the terms and clicks **Approve**. Her screen confirms the decision. A few minutes later, Maya still has no database. Alex finds that the system responsible for creating it is temporarily unavailable. Maya can continue other onboarding tasks, but she needs a way to see whether her database is still coming. Priya should be able to close her browser without having to approve the same request tomorrow.
+Alex helps teams obtain development resources. The request sounds routine until he tries to act on it. Does Maya already have repository access? Does assigning the course mean she may use the workspace immediately, or must she complete it first? Which parts did Priya, her manager, agree to?
 
-Now imagine the system comes back and creates the database, but its reply never reaches Alex's application. From Alex's side, the attempt has gone quiet. Sending the same instruction again might create a second database. Giving up might leave Maya without access to the first one. Before he tries again, Alex needs a way to look up the original attempt and establish what happened.
+Start with the database. It is small enough to follow from beginning to end. Maya supplies the resource and duration, Priya reviews those terms and a provider creates the database. Each step leaves something the next person needs.
+
+Now Maya shortens the duration to three days while Priya still has the original page open. Later the provider becomes unavailable. It might even create a database and lose its reply. Alex needs to keep the reviewed terms, the unfinished work and the known resource separate so he can recover without asking for approval again or creating another database.
+
+The wider onboarding request adds the same questions across several tasks. Some can finish independently. Others wait for training evidence. Cancellation may require releasing a database while preserving repository access Maya held before she joined the team. We will build the reasoning for one operation before coordinating the whole plan.
 
 ## What ServiceMind needs to remember
 
@@ -30,6 +34,6 @@ The same examples carry into deployment and performance. You will see how to map
 
 ## Who this book is for
 
-The book is for developers and technical leads deciding how to structure a new .NET application or improve a workflow they already operate. .NET is the software platform used for the examples, and C# is the main language. Familiarity with reading a small function and running a terminal command will help with the listings. The opening chapters explain the architecture through the request itself, with no software setup needed to follow it.
+The book is for developers and technical leads deciding how to structure a new .NET application or improve a workflow they already operate. .NET is the software platform used for the examples, and C# is the main language. You should be comfortable reading basic C# and an HTTP request. The exercises introduce their terminal commands and tools before you need them. The opening chapters explain the architecture through the request itself, with no software setup needed to follow it.
 
 [Chapter 3](chapters/03-introducing-servicemind-our-reference-application.md) walks through the browser exercise and its prerequisites. Run the local examples to observe specific rules and failure behaviours. Use the design walkthroughs to trace the wider workflow on paper or to plan tests for your own implementation. The [companion exercises](EDITION-NOTES.md) identify what each example covers.

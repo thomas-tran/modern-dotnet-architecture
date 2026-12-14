@@ -20,7 +20,9 @@ When a sequence skips transport details to show who does the work, use [Chapter 
 
 | Label | What it identifies |
 | --- | --- |
-| R42 | Maya's case. |
+| R42 | Maya's database case within the wider onboarding request. |
+| P12 | Maya's separately reviewed onboarding plan, which can reference R42 under current reuse policy. |
+| P84 | Daniel's separate contractor onboarding plan. |
 | R84 | Daniel's separate contractor case. |
 | Input version | The text and context that an analysis attempt used. |
 | Review revision | The complete terms shown to Priya. |

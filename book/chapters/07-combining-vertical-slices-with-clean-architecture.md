@@ -140,7 +140,7 @@ A production route might reject an agent with HTTP 403 earlier, at dispatch. The
 
 ## Make the decision hold at commit
 
-At 09:02 Priya obtains revision 1. At 09:03 Maya edits the duration to three days. Requests saves revision 2. Priya clicks Approve at 09:04. Even if both durations fall inside the seven-day catalogue limit, accepting revision 2 would record a decision about terms Priya never reviewed. The browser sends the expected revision as part of the command.
+The policy table answers whether the supplied facts permit an attempt. Imagine the facts change after it returns Allow. Priya submits approval for revision 1, the handler reads that pending revision and Maya's separate edit then commits revision 2. The policy has done its calculation correctly, yet the adapter must still refuse to save an approval for terms Priya never reviewed.
 
 ```mermaid
 sequenceDiagram
@@ -163,21 +163,11 @@ sequenceDiagram
 
 *Figure 7.2. The edit lands after the handler has already evaluated a valid decision. The final database condition protects the revision across that gap. Maya’s arrow abbreviates the separate edit slice.*
 
-Consider this proposed PostgreSQL statement. Parameter names use the application’s database command syntax. The example isolates the state transition. It assumes the earlier tenant-scoped lookup and reviewer checks and executes in the transaction that also records the decision.
+The application needs a persistence operation with a narrow promise. Attempt approval only while the expected revision is pending and the required local grant remains valid. Save the immutable decision with that transition. A conflict leaves no partial decision.
 
-```sql
-UPDATE requests.cases
-SET state = 'approved'
-WHERE tenant_id = @tenant
-  AND request_id = @request
-  AND state = 'pending-review'
-  AND review_revision = @expected
-RETURNING review_revision;
-```
+This is the boundary worth expressing through an interface. The use case names the guarantee. The storage adapter chooses the database mechanism and proves it with independent connections. Chapter 10 implements the conditional write and tests both an already stale browser and an edit during execution.
 
-The returned row is the evidence that this transaction won. Insert the immutable decision with that revision, the authenticated reviewer ID and the decision time. Commit both changes together. A failure to insert the decision must roll back the state change. A unique constraint on the tenant, request and approved revision adds a second line of protection against duplicate decisions in this first design.
-
-Zero rows has several possible meanings. The case may be hidden, cancelled, approved or edited. A public response that always includes the latest revision would turn this update into an information leak. Re-evaluate visibility through the public read policy before reporting a conflict. If the resource is hidden, give the same response used for a missing resource. Correlate the internal decision reason with a request ID so operators can diagnose the issue without returning private facts to the caller.
+An adapter that merely exposes Load and Save would leave this guarantee implicit. Its fake could always save successfully while the real database loses the expected revision. Specify conflict, rollback and visibility outcomes as part of the operation contract.
 
 ### What if Priya’s assignment changes during approval?
 

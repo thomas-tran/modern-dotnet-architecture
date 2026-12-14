@@ -14,6 +14,12 @@ Start with the [eligibility lab](../guide/01-onboarding-eligibility.md) to run S
 
 Use the [companion source](https://github.com/thomas-tran/modern-dotnet-architecture) for the sample application, test scripts and recorded measurements.
 
+## Follow the sender into the receiver
+
+The [Chapter 14 producer](chapters/14-reliable-messaging-with-the-transactional-outbox.md) and [Chapter 15 consumer](chapters/15-idempotency-inboxes-and-duplicate-delivery.md) share a disposable SQLite file. Save the two scripts in the same exercise directory and run them in order with the same new filename. Keep the producer helper beside the consumer because it imports the transaction function. The second lesson processes the exact messages saved by the first.
+
+To repeat, choose another fresh filename. The scripts preserve their result for inspection and refuse to silently reset it. The model tests local relationships between records. The wider PostgreSQL, RabbitMQ and provider histories are design walkthroughs until exercised in their application integrations.
+
 ## Architecture decision index
 
 An architecture decision record captures the context, alternatives, choice and conditions that would justify revisiting it. The [canonical architecture](REFERENCE-ARCHITECTURE.md) is the source for the decision records. Use this index to reach the discussion around each choice.

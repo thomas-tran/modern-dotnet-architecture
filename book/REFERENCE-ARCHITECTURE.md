@@ -6,6 +6,8 @@ When ServiceMind tells Priya that she approved Maya’s database, Requests has c
 
 This reference design traces the full workflow. The executable companion demonstrates the eligibility query. Follow the walkthroughs in [Chapter 6](chapters/06-understanding-vertical-slice-architecture.md), [Chapter 7](chapters/07-combining-vertical-slices-with-clean-architecture.md) and [Chapter 14](chapters/14-reliable-messaging-with-the-transactional-outbox.md) to see which boundaries can already be exercised locally.
 
+The wider product request prepares Maya for an Inventory assignment, including repository access, a workspace, collaboration tools, a temporary database and training. R42 is the first resource case developed in the implementation. The separately reviewed plan P12 coordinates the remaining outcomes and checks whether R42's current allocation can satisfy its database task. A plan reference never authorises a duplicate O7.
+
 ## Module and trust boundaries
 
 ```mermaid
@@ -127,7 +129,7 @@ A consumer joining after publication needs a backfill from authorised history an
 
 ## Design review walkthrough
 
-1. **Submit incomplete terms.** Maya asks for a database until the end of the sprint. Expect a case and zero reviewable revisions. A model result for the previous text cannot open review.
+1. **Establish the first review.** Maya submits seven days and confirms the catalogue terms for R42. Expect review revision 1. A separate incomplete-ticket experiment uses “until the end of the sprint” and must remain awaiting terms. A model result for previous text cannot open review.
 2. **Race an edit and approval.** Priya sees seven days. Maya commits three days first. Expect no decision or outgoing approval messages from the stale attempt. Refreshing and approving the current revision can create D4.
 3. **Stop RabbitMQ before approval.** Expect D4, M9 and E9 in the commit, no provider effect and an honest pending state. Bring the relay back independently of queue depth. No second human decision is needed.
 4. **Pause only Timeline.** Allow Fulfilment and Notifications to proceed. Restore Timeline and repeat E9. Expect one allocation job, one notification job and one activity. Compare authoritative state with the delayed projection.

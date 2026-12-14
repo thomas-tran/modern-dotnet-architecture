@@ -28,19 +28,46 @@ def check_approval(directory):
     subprocess.run(["dotnet", "run", "--file", str(source)], cwd=ROOT, check=True)
 
 
-def check_messaging():
-    program = lesson("14-reliable-messaging-with-the-transactional-outbox.md", "python")
-    subprocess.run([sys.executable, "-I", "-"], input=program, text=True, check=True)
-    # Repeat the chapter's deliberate mistake. Both subscribers now compete for one inbox row.
+def check_messaging(directory):
+    producer = lesson("14-reliable-messaging-with-the-transactional-outbox.md", "python")
+    consumer = lesson("15-idempotency-inboxes-and-duplicate-delivery.md", "python")
+    producer_path = directory / "producer_lesson.py"
+    consumer_path = directory / "consumer_lesson.py"
+    producer_path.write_text(producer, encoding="utf-8")
+    consumer_path.write_text(consumer, encoding="utf-8")
+    database = directory / "journey.db"
+    subprocess.run([sys.executable, str(producer_path), str(database)],
+                   cwd=directory, check=True)
+    subprocess.run([sys.executable, str(consumer_path), str(database)],
+                   cwd=directory, check=True)
+
+    # Remove subscriber scope. Notifications takes the row Timeline also needs.
     key = "PRIMARY KEY (consumer, message)"
-    if program.count(key) != 1:
-        raise ValueError("The inbox exercise changed. Review the message-only key experiment.")
-    broken = program.replace(key, "PRIMARY KEY (message)")
-    result = subprocess.run([sys.executable, "-I", "-"], input=broken, text=True, capture_output=True)
-    if (result.returncode == 0 or not result.stderr.rstrip().endswith("AssertionError")
-            or "timeline paused" not in result.stdout):
-        raise AssertionError(f"Expected the final effect-count assertion to fail. {result.stderr}")
-    print("Message-only inbox key reproduced the missing subscriber effect.")
+    if consumer.count(key) != 1:
+        raise ValueError("Review the subscriber-scope mutation.")
+    consumer_path.write_text(consumer.replace(key, "PRIMARY KEY (message)"), encoding="utf-8")
+    broken_database = directory / "message-only.db"
+    subprocess.run([sys.executable, str(producer_path), str(broken_database)],
+                   cwd=directory, check=True, capture_output=True)
+    result = subprocess.run([sys.executable, str(consumer_path), str(broken_database)],
+                            cwd=directory, text=True, capture_output=True)
+    if (result.returncode == 0 or "sqlite3.IntegrityError" not in result.stderr
+            or "Timeline paused" not in result.stdout):
+        raise AssertionError(f"Expected independent Timeline handling to fail. {result.stderr}")
+    print("Message-only inbox key prevented the independent subscriber effect.")
+
+    # Commit after M9 but before E9. The rollback assertions must detect partial acceptance.
+    marker = "        if interrupt:"
+    if producer.count(marker) != 1:
+        raise ValueError("Review the early-commit mutation.")
+    producer_path.write_text(producer.replace(marker, "        db.commit()\n" + marker),
+                             encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, str(producer_path), str(directory / "early-commit.db")],
+        cwd=directory, text=True, capture_output=True)
+    if result.returncode == 0 or not result.stderr.rstrip().endswith("AssertionError"):
+        raise AssertionError(f"Expected partial acceptance to fail rollback checks. {result.stderr}")
+    print("Early producer commit reproduced a decision without all outgoing work.")
 
 
 def check_concurrency():
@@ -83,7 +110,7 @@ def main():
         raise AssertionError("Eligibility decision bodies differ across builds")
     with TemporaryDirectory(prefix="servicemind-approval-") as temp:
         check_approval(Path(temp))
-    check_messaging()
+        check_messaging(Path(temp))
     check_concurrency()
     check_standard_library_lessons()
 

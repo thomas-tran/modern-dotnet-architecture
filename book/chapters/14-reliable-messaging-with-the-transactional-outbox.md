@@ -1,98 +1,188 @@
 # Chapter 14. Reliable messaging with the transactional outbox
 
-A **transactional outbox** records outgoing messages in the same database transaction as a business change. Its purpose is to preserve the relationship between an accepted decision and work the application owes. A **relay** later reads committed outgoing records and sends them to a transport.
+Priya's approval now has a precise meaning. Requests must retain decision D4, the browser receipt and the work owed for the three-day revision. Alex writes those records, then tries to send the allocation instruction. The broker is unavailable.
 
-A **claim** gives a relay temporary ownership of a row. A **lease** bounds that ownership in time. A **fencing value** lets storage reject a stale owner's later update after a successor takes over. These mechanisms coordinate publishers, while stable message identity and receiver idempotency handle sends that may have succeeded before a crash.
+It is tempting to catch the error and tell Oliver to retry later. What will Oliver retry after the process stops? A log line is evidence that something happened. It is a poor substitute for the exact instruction the application promised to deliver.
 
-An **acknowledgement** reports completion of a particular handoff. **Deduplication** recognises repeated delivery through retained identity. **Idempotency** preserves one intended effect when that same operation is repeated.
+A **transactional outbox** stores an outgoing message in the same database transaction as the business change that created it. A separate **relay** reads committed outgoing rows and publishes them. This chapter implements the producer's local commitment. The receiving transaction belongs to Chapter 15.
 
-**Broker acceptance** acknowledges a transport handoff under the configured transport contract. **Consumer commitment** records the receiving local effect. **Provider success** establishes the external outcome. The chapter follows those separate observations so each guarantee is explained before it is used.
+## Locate the boundary that can commit together
 
-## Follow the approved case
+Chapter 10 made the approval transition conditional on the current review. Chapter 13 added the receipt for a lost browser reply. Extend that same transaction with two outgoing records.
 
-At 09:12 Priya approves revision 2 of Maya’s request. The three-day database is within policy. Maya refreshes the page. It says **Approved · awaiting fulfilment**. Her activity timeline still ends with yesterday’s edit. The platform operator sees an empty provisioning queue.
+M9 is the directed `FulfilRequest` instruction for operation O7. E9 is the `RequestApproved` fact for independent observers. Their names and destinations were chosen in Chapter 11. Here the important relationship is that both originate from D4.
 
-Which observation should the operator trust? All three can be accurate. Requests owns the decision. A relay has to deliver an instruction before Fulfilment can schedule a database. The timeline has its own consumer and can lag behind both. To decide whether the system is healthy, the operator needs to know what work was promised, where that promise was recorded and who owns the next step.
+Sending first does not solve the problem. If RabbitMQ accepts M9 and the database transaction then fails, work can escape without its approval. Committing first and sending second has the opposite gap. The broker and application database do not share the local transaction used in this design.
 
-We will design the commit that makes the approval durable, follow two outgoing messages across three queues and move a failure from one side of each acknowledgement to the other. A small executable exercise demonstrates rollback and consumer-scoped deduplication. The PostgreSQL and RabbitMQ diagrams specify the target ServiceMind integration. The pinned Sinew example supplies a concrete implementation of joining a business transaction.
-
-## Discover the missing write
-
-Begin with a plausible handler. Validate Priya’s authority and expected revision, commit the decision, send a provisioning message and return success. In a debugger on a healthy laptop those steps appear to form one operation. Now stop the process immediately after commit. Start it again. The database still says approved. There is no message to send unless the application recorded what it intended to send.
-
-Could the worker simply scan approved cases? Yes, if every approval always requires exactly one obvious action and the worker can derive its identity and terms unambiguously. A polling worker with a durable job column can be a good first design. As soon as the team adds optional tasks, multiple recipients or versioned payloads, reconstructing yesterday’s intent from today’s business rules becomes hazardous. A later policy change might turn an old three-day request into an instruction with different terms.
-
-Try reversing the two writes. If RabbitMQ accepts the instruction first and the approval transaction later rolls back, Fulfilment can receive work without a decision. A check at the worker helps detect this condition, but the worker must now distinguish an approval in flight from one that will never commit. Waiting longer changes the frequency of the problem. It cannot supply the missing agreement between two independent systems.
-
-An **outbox** is a durable record of a message the application owes. Put that record in the database transaction that changes the business state. A separate publisher, called a relay, reads committed rows and sends their messages. This changes the promise at the HTTP boundary. Priya’s confirmation means the decision and its follow-up obligations survived the commit. The application can name the pending work even while RabbitMQ is unavailable.
-
-## Name each message by what it asks of its recipient
-
-| Contract | Example contents in the book | Destination and responsibility |
-| --- | --- | --- |
-| FulfilRequest v1 | Tenant Inventory, request R42, revision 2, operation O7, service database.dev, 3 days | Directed queue. Fulfilment owns the attempt to allocate one database. |
-| RequestApproved v1 | Inventory, R42, revision 2, decision D4, decision time | Fan-out exchange. Notifications schedules an update and Timeline records an activity. |
-| ResourceProvisioned v1 | Inventory, R42, revision 2, O7, provider reference | Outcome from Fulfilment. Requests reconciles it with the current case before exposing availability. |
-
-A **command** names work owed to an owner. The owner may reject or block the work when current prerequisites require it. An **event** names a fact a producer has established. One subscriber’s difficulty consuming it cannot invalidate the fact. Both messages can travel through the same broker. Their difference lies in responsibility and meaning.
-
-Suppose both Notifications and Fulfilment subscribe to RequestApproved, and the approval handler also sends FulfilRequest. If Fulfilment starts provisioning from both paths, one business decision now has two routes to a provider. Pick one initiating contract. ServiceMind uses the directed instruction because the team wants Requests to know it owes a particular operation. A different application could let a single owner react to the fact and create its own work, provided the producer’s obligations and the recovery procedure matched that design.
+Store the intended messages locally instead.
 
 ```mermaid
 flowchart TB
-    D[(Decision D4 and outbox rows M9 and E9)] --> R[Relay]
-    R -->|M9 · FulfilRequest| F[Fulfilment queue]
-    R -->|E9 · RequestApproved| X[Approval fan-out exchange]
-    X --> N[Notifications queue]
-    X --> T[Timeline queue]
-    F --> W[Fulfilment inbox and job O7]
-    N --> A[Notifications inbox and delivery job]
-    T --> V[Timeline inbox and activity]
+    subgraph TX[One Requests database transaction]
+        direction TB
+        Case[Guard and update R42 revision 2]
+        Decision[Insert decision D4]
+        Receipt[Insert approval receipt]
+        Command[Insert outbox M9 for O7]
+        Event[Insert outbox E9 for D4]
+        Case --> Decision --> Receipt --> Command --> Event
+    end
+    TX --> Commit[Commit all records]
+    Commit --> Read[Relay reads committed rows later]
+    Read --> Broker[Broker handoff]
 ```
 
-*Figure 14.1. The command has one logical recipient. A copy of the approval fact reaches each bound event queue. Two worker instances on the same queue share its work. Two subscribers with separate queues can each process the whole sequence of approvals.*
+*Figure 14.1. The transaction encloses the business change, its client receipt and its outgoing instructions. The broker call sits outside that boundary.*
 
-The timeline is a **projection**, a view built for a particular read. A new event subscriber needs a bootstrap strategy. Creating a queue tomorrow allows it to receive future events after binding; it does not reconstruct yesterday’s approvals. For an authoritative timeline backfill, take a consistent snapshot of decision history and arrange a handoff that captures concurrent changes. An overlap is manageable with stable decision identities and idempotent writes. A gap produces a history that looks plausible while silently missing cases. The Azure Architecture Center distinguishes publish-subscribe delivery from a retained event stream and explains how each affects later consumers. [Event-driven architecture style](https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/event-driven)
+A durable jobs table is still a credible alternative. If one worker always derives one fixed operation from a case, a job written with the decision may suffice. ServiceMind retains explicit messages because it has one required allocation and separately evolving observers. A stored payload also preserves the terms chosen at acceptance instead of reconstructing them using tomorrow's catalogue.
 
-## Stage both obligations before the commit
+The outbox is not an authoritative history from which every case is rebuilt. **Event sourcing** makes an event history the source of business state. ServiceMind stores cases and decisions directly and uses outgoing messages to communicate their consequences.
 
-```mermaid
-sequenceDiagram
-    participant P as Priya
-    participant H as ApproveRequest
-    participant D as PostgreSQL
-    participant R as Relay
-    participant B as RabbitMQ
-    participant F as Fulfilment
-    P->>H: Approve R42 revision 2
-    H->>D: Begin and guard pending revision 2
-    H->>D: Write D4 and stage M9 and E9
-    H->>D: Commit
-    D-->>H: Commit confirmed
-    H-->>P: Approved, awaiting fulfilment
-    R->>D: Claim committed work
-    R->>B: Attempt delivery
-    Note over R,B: Broker unavailable, rows remain owed
-    R->>B: Retry after recovery
-    B-->>R: Accepted under transport contract
-    R->>D: Mark sent under current claim
-    B->>F: Deliver M9
-    F->>F: Commit inbox and local job O7
-    F-->>B: Acknowledge delivery
+## Build the producer model
+
+Use Python 3 and its standard SQLite module for this mechanism lesson. It demonstrates local rollback, a receipt and durable outgoing records. It uses one fixed case, reviewer and tenant. It performs no authentication, PostgreSQL concurrency test or broker call.
+
+Save the listing as `producer_lesson.py` in a new exercise directory. Choose a new database filename. The script refuses to initialise over an existing file. Keep that file and the script for Chapter 15.
+
+The starting row is R42 at review revision 2 with a three-day duration. The earlier edit has already occurred. A real Requests adapter obtains those facts from persisted state and checks the current reviewer assignment.
+
+```python
+from contextlib import contextmanager
+from pathlib import Path
+import json
+import sqlite3
+import sys
+
+@contextmanager
+def transaction(path):
+    db = sqlite3.connect(path)
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
+
+def initialise(path):
+    if Path(path).exists():
+        raise FileExistsError("Choose a new disposable lesson file.")
+    with transaction(path) as db:
+        db.executescript("""
+        CREATE TABLE cases (
+            id TEXT PRIMARY KEY, revision INTEGER NOT NULL,
+            days INTEGER NOT NULL, state TEXT NOT NULL
+        );
+        CREATE TABLE decisions (
+            id TEXT PRIMARY KEY, case_id TEXT NOT NULL,
+            revision INTEGER NOT NULL, reviewer TEXT NOT NULL,
+            UNIQUE (case_id, revision)
+        );
+        CREATE TABLE receipts (
+            retry_key TEXT PRIMARY KEY, fingerprint TEXT NOT NULL,
+            decision_id TEXT NOT NULL
+        );
+        CREATE TABLE outbox (
+            id TEXT PRIMARY KEY, kind TEXT NOT NULL,
+            payload TEXT NOT NULL, state TEXT NOT NULL
+        );
+        INSERT INTO cases VALUES ('R42', 2, 3, 'pending-review');
+        """)
+
+def approve(path, retry_key, expected=2, interrupt=False):
+    fingerprint = f"R42|{expected}|approve"
+    with transaction(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        receipt = db.execute(
+            "SELECT fingerprint, decision_id FROM receipts WHERE retry_key=?",
+            (retry_key,),
+        ).fetchone()
+        if receipt:
+            if receipt[0] != fingerprint:
+                raise ValueError("retry key used with different terms")
+            return receipt[1]
+        changed = db.execute(
+            """UPDATE cases SET state='approved'
+               WHERE id='R42' AND revision=? AND state='pending-review'""",
+            (expected,),
+        ).rowcount
+        if changed != 1:
+            raise ValueError("review conflict")
+        db.execute("INSERT INTO decisions VALUES ('D4','R42',2,'Priya')")
+        command = {"requestId": "R42", "revision": 2,
+                   "operationId": "O7", "days": 3}
+        fact = {"requestId": "R42", "revision": 2, "decisionId": "D4"}
+        db.execute("INSERT INTO outbox VALUES ('M9','FulfilRequest',?,'pending')",
+                   (json.dumps(command, sort_keys=True),))
+        if interrupt:
+            raise RuntimeError("interrupted before event staging")
+        db.execute("INSERT INTO outbox VALUES ('E9','RequestApproved',?,'pending')",
+                   (json.dumps(fact, sort_keys=True),))
+        db.execute("INSERT INTO receipts VALUES (?,?, 'D4')",
+                   (retry_key, fingerprint))
+        return "D4"
+
+if __name__ == "__main__":
+    path = Path(sys.argv[1])
+    initialise(path)
+    try:
+        approve(path, "approve-r42", interrupt=True)
+    except RuntimeError:
+        pass
+    with transaction(path) as db:
+        assert db.execute("SELECT state FROM cases").fetchone() == ("pending-review",)
+        for table in ("decisions", "receipts", "outbox"):
+            assert db.execute(f"SELECT count(*) FROM {table}").fetchone() == (0,)
+    print("Interrupted attempt: pending case, no decision, receipt or messages.")
+    assert approve(path, "approve-r42") == "D4"
+    assert approve(path, "approve-r42") == "D4"
+    try:
+        approve(path, "approve-r42", expected=1)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Changed terms must conflict.")
+    with transaction(path) as db:
+        assert db.execute("SELECT count(*) FROM decisions").fetchone() == (1,)
+        assert db.execute("SELECT id FROM outbox ORDER BY id").fetchall() == [("E9",), ("M9",)]
+    print("Committed D4 once. Receipt recovers D4. M9 and E9 remain pending.")
 ```
 
-*Figure 14.2. The approval can succeed while the broker is offline. If an exception occurs before the PostgreSQL commit, the decision and both outgoing records roll back. Broker acceptance, consumer commit and provider success are three later observations.*
+Run from the directory where you saved the script.
 
-1. **Establish authority.** Resolve the tenant, reviewer and current assignment. Apply the resource policy and guard the pending revision at the write, as in Chapter 7. A stale browser gets a conflict before it can create outgoing work.
-2. **Allocate identities.** D4 identifies the human decision. O7 identifies the desired allocation. M9 identifies one command envelope, and E9 identifies the approval event envelope. A retry of the same delivery keeps its message ID. Both messages cite the request and approved revision. Correlation lets the operator find related records; it supplies no uniqueness guarantee.
-3. **Use one transaction.** Update the case, insert the decision, stage the directed message and stage the event. If the second staging call fails, roll back the first and the decision. A successful first send to a broker would already be externally visible, so disable direct publishing for this route.
-4. **Acknowledge the local decision.** Only after commit may the web endpoint return an approved state. If the database commits but the HTTP response is lost, the caller can retry using a scoped receipt saved in the same transaction. Recheck access before returning the saved result.
-5. **Relay committed rows.** Claim pending work for a bounded lease and send it. Mark the row sent only after the configured transport acknowledges the send and only if the claim is still current. A replacement relay can resume an abandoned claim. The old relay may still have transmitted a message; the next section accounts for this uncertainty.
-6. **Commit the receiving effect before acknowledging.** Fulfilment consumes M9, records its inbox entry and inserts a local job for O7 in one transaction. A later worker calls the external provider. Each event subscriber repeats the same local pattern with its own consumer identity and effect.
+```shell
+python producer_lesson.py lab.db
+```
 
-### Inside Sinew
+Expect two lines.
 
-The upstream OutboxShop handler inserts an order on an open Npgsql connection and transaction. It then executes these lines in that same scope. The order example demonstrates the API that the proposed approval feature can use. [Pinned producer source](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/samples/OutboxShop/Orders.cs)
+```text
+Interrupted attempt: pending case, no decision, receipt or messages.
+Committed D4 once. Receipt recovers D4. M9 and E9 remain pending.
+```
+
+Follow the implementation in dependency order.
+
+1. **Create the local records.** The case contains current terms and state. Decisions record accepted reviews. Receipts recover client results. Outbox rows retain the message kind, payload and pending state.
+2. **Open one transaction.** `BEGIN IMMEDIATE` makes SQLite acquire its write transaction before the lesson reads the receipt. This simplifies serialised writes in the model. The production PostgreSQL adapter needs its own tested locking and uniqueness protocol.
+3. **Resolve an existing receipt first.** The fixed operation and expected revision form the fingerprint. Returning D4 from a matching receipt recovers an earlier result even though the case is already approved.
+4. **Guard the new decision.** The conditional update must affect one pending row at the expected revision. A different result raises a conflict before outgoing work is inserted.
+5. **Record both obligations.** M9 contains the allocation terms and O7. E9 contains the established decision. Neither is sent while the transaction remains open.
+6. **Insert the receipt and commit.** Leaving the context normally commits every change. An exception rolls the transaction back. The `finally` block closes the connection, so subsequent inspections use independent connections to the file.
+
+The synthetic D4 and message identifiers are fixed to make the output readable. The real application creates identities once per accepted intention and constrains their scope. Its receipt includes tenant, caller and operation as well as the retry key. Its decision stores the actual reviewed facts and time.
+
+### Explain the interruption
+
+The first call stops after inserting M9 and before E9. At that instant several writes have executed, but none has committed. The exception leaves the transaction context and SQLite rolls back the case update, D4 and M9.
+
+The script then reconnects. It checks the case is still pending and all three dependent tables are empty. Looking only at an exception response would be weaker evidence. An application could return an error after having committed part of its work.
+
+The next call commits. A second call with the same key returns D4. A third call reuses the key for revision 1 and must conflict. One decision and both messages remain. The receipt protects recovery of the accepted attempt while the fingerprint detects a changed intention.
+
+## Map the local transaction to Sinew
+
+The model makes the required relationship visible. The .NET adapter must preserve it when adding its message-staging library.
+
+Sinew's pinned OutboxShop sample inserts an order using an existing Npgsql connection and transaction. It then joins that transaction to the configured messaging store before publishing the integration event.
 
 ```csharp
 using var joined = transactions.Use(store.Join(connection, transaction));
@@ -101,136 +191,79 @@ await dispatcher.PublishAsync(new OrderPlaced(orderId, command.Sku, command.Quan
 await transaction.CommitAsync(ct);
 ```
 
-Read the first line as the critical design decision. The store adapts the connection and transaction already holding the business write. The accessor makes that joined transaction current for this scope. Configured outbox publication of the integration event can now stage its row before the same commit. If the application opened a second transaction to publish, sharing a database server would give no atomic guarantee between the two commits.
+The order is an upstream example of the same transaction mechanism. The first line is the essential connection. The store uses the connection and transaction that already hold the business write. The accessor makes that joined transaction available in the current scope. With the configured outbox publication path, the event row is staged before the existing transaction commits. [Pinned producer source](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/samples/OutboxShop/Orders.cs)
 
-For the ServiceMind design, use a registered wire contract and the message stager with the same joined store transaction for the directed fulfilment message. Configure the integration event destination as the approval exchange; stage the event before commit too. Local Sinew command dispatch invokes a handler in process. A call to `SendAsync` by itself cannot put O7 on a RabbitMQ queue. The consumer example shows the corresponding shared connection and transaction for a local business effect. [Sending and publishing](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/messaging/sending-and-publishing.md) · [Pinned consumer source](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/samples/OutboxShop/Inventory.cs)
+For ServiceMind, put the guarded case update, D4 and receipt in that transaction. Register the wire contracts and stage M9 to the fulfilment destination using the pinned message-staging API. Stage E9 through the configured integration-event path before committing. Inspect the resulting rows in an integration test.
 
-## An executable experiment with the two local transactions
+The intended correspondence is explicit.
 
-Save the following as `message_lesson.py` and run `python message_lesson.py` using Python 3 with its standard sqlite3 module. The in-memory database lasts for one invocation. This deliberately small model lets you stop a producer between writes and replay deliveries by hand. It isolates two relational properties before introducing a relay, sockets, leases or a real broker.
+| Model operation | .NET Requests adapter responsibility |
+| --- | --- |
+| Conditional case update | Preserve expected review revision, pending state and current local grant policy. |
+| D4 insert | Persist the authenticated reviewer and accepted terms. |
+| Receipt insert | Bind result to the validated intention and caller scope. |
+| M9 and E9 inserts | Use the joined messaging store transaction and registered wire contracts. |
+| Context commits | Commit once after every required write succeeds. |
+| New-connection assertions | Inspect committed records after injected failure through the actual application path. |
 
-```python
-import sqlite3
+A separately opened transaction for messaging would break the relationship even if both stores used the same server. In-process `SendAsync` invokes a handler and does not itself create a RabbitMQ delivery. Check the pinned distinction between dispatch, publication and explicit staging when wiring the adapter. [Sending and publishing](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/messaging/sending-and-publishing.md)
 
-db = sqlite3.connect(":memory:")
-db.executescript("""
-CREATE TABLE decisions (id TEXT PRIMARY KEY, revision INTEGER NOT NULL);
-CREATE TABLE outbox (id TEXT PRIMARY KEY, kind TEXT NOT NULL);
-CREATE TABLE inbox (
-    consumer TEXT, message TEXT, PRIMARY KEY (consumer, message)
-);
-CREATE TABLE effects (
-    consumer TEXT, business_key TEXT, PRIMARY KEY (consumer, business_key)
-);
-""")
+This excerpt explains the API seam. The printed SQLite result establishes the local model's behaviour. Qualifying the ServiceMind PostgreSQL integration requires the .NET writes and messaging store to run together under the actual configuration.
 
-def approve(interrupt=False):
-    with db:
-        db.execute("INSERT INTO decisions VALUES ('D4', 2)")
-        db.execute("INSERT INTO outbox VALUES ('M9', 'FulfilRequest')")
-        if interrupt:
-            raise RuntimeError("approval interrupted")
-        db.execute("INSERT INTO outbox VALUES ('E9', 'RequestApproved')")
+## Publish after commitment
 
-def receive(consumer, message, business_key):
-    with db:
-        inserted = db.execute(
-            "INSERT INTO inbox VALUES (?, ?) ON CONFLICT DO NOTHING",
-            (consumer, message),
-        ).rowcount
-        if inserted:
-            db.execute("INSERT INTO effects VALUES (?, ?)", (consumer, business_key))
+A relay can now discover work without the browser or original handler. It reads committed outbox rows, sends them to the intended transport and records the result of that handoff.
 
-try:
-    approve(interrupt=True)
-except RuntimeError:
-    pass
-
-assert db.execute("SELECT * FROM decisions").fetchall() == []
-assert db.execute("SELECT * FROM outbox").fetchall() == []
-print("rollback: no decision or outgoing messages")
-
-approve()
-assert db.execute("SELECT id FROM outbox ORDER BY id").fetchall() == [("E9",), ("M9",)]
-receive("Fulfilment", "M9", "O7")
-receive("Notifications", "E9", "D4")
-assert db.execute("SELECT count(*) FROM effects WHERE consumer='Timeline'").fetchone() == (0,)
-print("timeline paused: fulfilment and notification recorded")
-
-receive("Timeline", "E9", "D4")
-receive("Timeline", "E9", "D4")
-receive("Notifications", "E9", "D4")
-receive("Fulfilment", "M9", "O7")
-rows = db.execute("SELECT consumer, business_key FROM effects ORDER BY consumer").fetchall()
-assert rows == [("Fulfilment", "O7"), ("Notifications", "D4"), ("Timeline", "D4")]
-print(rows)
-db.close()
+```mermaid
+sequenceDiagram
+    participant R as Requests
+    participant D as Requests database
+    participant L as Relay
+    participant B as RabbitMQ
+    R->>D: Commit D4, receipt, M9 and E9
+    D-->>R: Commit confirmed
+    R-->>R: Return recorded approval
+    L->>D: Claim pending M9
+    L->>B: Publish M9
+    Note over L,B: Broker unavailable
+    L->>D: Retain retryable work
+    L->>B: Send same M9 after recovery
+    B-->>L: Accept under configured contract
+    Note over L,D: Relay stops before recording acceptance
+    L->>D: Successor discovers abandoned claim
+    L->>B: Send M9 again
 ```
 
-The exception leaves the first transaction before its context manager commits. Both empty-table assertions would catch an accidental early commit. The second invocation commits both messages. Calling the receiving functions stands in for a chosen delivery schedule. Between the Notifications and Timeline calls the authoritative decision exists while one read model is empty. Calling the same consumer twice produces one local effect because only the first inbox insertion succeeds. Two different consumers accept E9 because consumer identity participates in the key.
+*Figure 14.2. The relay can recover both an unavailable broker and an interrupted publisher. The second recovery can repeat a send that the broker already accepted.*
 
-Try a controlled change. Give the inbox a primary key on message alone and rerun. Notifications sees E9 first. When Timeline later sees E9 it discovers the row written by Notifications and skips its own work. The last assertion fails. The exercise pinpoints a common error in event-driven systems. “Have we seen this message?” has an incomplete subject. The relevant question is whether this particular subscriber has committed its effect for this tenant and message. The model has one tenant. Sinew’s default inbox scope includes tenant as well. Revert the change to restore the example. [Consumer and inbox](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/messaging/consumer-and-inbox.md)
+**Broker acceptance** means the transport confirmed the send under its configured contract. It does not establish that a consumer committed its effect or that a database was provisioned. Keep that distinction in the relay's state and operational displays.
 
-## Move the failure one instruction later
+Several relay instances need a protocol to avoid routinely claiming the same row. A **claim** gives an instance temporary ownership. A **lease** bounds its duration so another instance can recover abandoned work. A **fencing value** is a claim version or token used in a conditional completion update to reject a stale owner.
 
-| Interruption | Durable evidence after restart | Correct recovery |
+Work through one schedule. Relay A claims M9. Its lease expires while it is paused. Relay B claims the row using a new token and sends it. A resumes. Its completion update must fail because its token is old. A may still have sent to the broker. Fencing the database update cannot retract a network send, so the receiver must tolerate repeated M9.
+
+Do not mark the row sent before sending. A stop after that update would hide undelivered work. Marking after acceptance creates a repeat window, which the next chapter addresses.
+
+## Inspect the records after each failure
+
+The file exercise has no relay. Use the following table as the acceptance specification for the real transport integration.
+
+| Interruption | Local evidence | Required continuation |
 | --- | --- | --- |
-| Before approval commit | No D4, M9 or E9 for this attempt | Retry the authorised business operation |
-| After commit and before relay send | D4 and both pending messages | Resume relay without another approval |
-| After broker accepts M9 and before relay marks it sent | Outbox still appears pending; broker may already hold M9 | Retry using the stable message identity |
-| After consumer commit and before acknowledgement | Inbox and local job O7 exist | Redelivery finds its inbox entry and completes |
-| After provider creates resource but before reply arrives | Provider may hold a resource while O7 still appears pending | Query or reconcile by O7 before another attempt |
+| Before approval commit | R42 remains pending, no D4 or outgoing records. | Correct the cause and retry the authorised attempt. |
+| After approval commit, before send | D4, receipt, M9 and E9 exist. | Recover the browser result and resume the relay. |
+| Broker refuses the send | The message remains pending or retryable. | Retry under the same message identity after the configured delay. |
+| Broker accepts, relay stops before completion update | Local row may still look pending. | A successor can resend M9. The receiving owner must recognise its earlier effect. |
+| An expired relay tries to mark complete | Current claim token differs. | Reject the stale storage update and retain the current owner's result. |
 
-The last row is where “exactly once” becomes a dangerous shortcut. A transaction in the consumer’s database cannot roll back a database created by a remote provider. Pass the stable operation key when the provider supports idempotent creation. If its acknowledgement times out, query by that key or a durable external reference. If the provider supports neither, put the job into an explicit uncertain state for an operator. Retrying until a call succeeds can leave several billable resources behind.
+Retention must preserve enough evidence for support and replay policy. A sent flag is not a business-completion flag. Archive and deletion rules should consider diagnostic and recovery needs, while the business decision remains in its owning table.
 
-Cancellation introduces a different failure. A provider reply can be genuine, timely from the provider’s point of view and unwanted by the time it arrives. Record the outcome against O7 and check the current case before marking it ready. If cancellation has already won, stage a release for the specific returned resource. Giving that cleanup its own stable identity allows a repeated late reply to converge on the same release. Chapter 17 develops the state machine for this case.
+### Exercise the boundary
 
-## Rehearse the local broker exercise
+Before rerunning the lesson, choose another fresh filename. Move the forced exception so it occurs immediately before the receipt insert. Predict whether D4, M9 or E9 survives. Run the script and inspect the assertions. All belong to the same uncommitted transaction and should roll back.
 
-The SQLite lesson shows what must commit together. Use this design walkthrough to specify a test for an application with PostgreSQL, RabbitMQ, a relay, independent consumer queues and a simulated provider. Each step names the records and effects to inspect.
+Now consider committing after M9 but before E9. That deliberate mistake leaves an accepted decision without all its consequences. Explain which assertion fails and why retrying approval is the wrong repair once D4 has been accepted. A production test should inject a staging failure and inspect the real tables from another connection.
 
-1. **Prepare the topology.** Declare the fulfilment queue and bind separate durable queues for Notifications and Timeline before publishing. Start the workers. Record baseline counts for a new request and stop the broker while keeping Requests and PostgreSQL running. [Sinew RabbitMQ topology](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/transports/rabbitmq.md)
-2. **Approve the revision.** Verify the transaction from a second database connection. Expect one decision and two outgoing records. Maya sees an approved case awaiting fulfilment. Provider calls for O7 remain zero.
-3. **Recover partially.** Stop only the Timeline consumer, then restore RabbitMQ. The relay must wake independently of broker queue depth. Expect one Fulfilment job and one notification job. An empty timeline and a growing Timeline queue locate the lag downstream of publication.
-4. **Recover completely.** Resume Timeline and verify one entry for D4. Redeliver the same E9 independently to both event consumers within their inbox retention windows. The expected outcome is one committed effect per subscriber. Inspect provider calls as well. No event observer should initiate a second allocation.
-5. **Change the crash point.** Interrupt the relay after a confirmed send and before its sent update. Let its claim expire and restart it. Count attempts and logical operations separately. A successful test can show multiple attempts and one logical allocation.
-6. **Inspect the employee’s screen.** Observe the decision, operation and activity timestamps. After the provider reports completion, Requests should make the ready state visible only if the current request permits it. Tear down the disposable stack after exporting the synthetic trace and row counts.
+Leave the successful `lab.db` in place. It contains D4 once and the two pending payloads. Priya can close her browser. The broker can return and the relay can send M9. If the consumer saves its job but loses its reply to the broker, the same M9 can arrive again. Chapter 15 uses these exact saved messages to build the receiving transaction.
 
-An empty broker queue measures only what has reached that queue. During a broker outage monitor oldest pending outbox age alongside the HTTP result. After relay recovery inspect each subscription’s backlog and last processed decision. After delivery inspect provider-operation state. Those three observations let an operator answer Maya’s question without asking Priya to repeat a decision or guessing from a green HTTP health check.
-
-## Inspect the relay's own concurrency boundary
-
-A **claim** gives one relay attempt temporary responsibility for an outgoing row. A **lease** bounds how long that responsibility lasts. Two relay instances need a store protocol that prevents ordinary concurrent sends from both treating a row as their current claim. A crashed claimant must also leave work discoverable after recovery.
-
-Imagine relay A claims M9 and stalls. Its lease expires, so relay B claims M9 and sends it. A later resumes. The store must prevent A from marking B's current claim complete as if it still owned it. A claim token or equivalent guarded completion establishes that distinction. The precise protocol belongs to the selected store implementation.
-
-Even a correct claim protocol cannot remove every duplicate. A can send successfully and lose its connection before recording sent. After recovery, the retained outgoing row is still owed according to local evidence. Resending with M9 is the safe delivery action. The consumer's atomic inbox and effect protect the next boundary.
-
-This explains the division of responsibilities. Claims coordinate relays. Stable message identities recognise repeated delivery. Consumer transactions preserve local effects. Provider operation keys address external side effects. None substitutes for the others.
-
-## Distinguish publication from publication history
-
-The transactional outbox retains outgoing obligations. It does not automatically provide a permanent history from which any new subscriber can reconstruct every past fact. A relay may remove completed rows according to retention policy. A broker can discard messages after its configured recipients complete them.
-
-Suppose Timeline is introduced next month. Creating its queue then will not necessarily reproduce last month's approvals. Decide how the view is initially populated. A permitted export of authoritative history, an explicitly retained event stream or another controlled backfill can provide that starting point. The ordinary future-event subscription handles changes after the agreed boundary.
-
-A **backfill** populates records for information that predates a new processing path. It needs a cutoff and duplicate policy so approvals occurring during the backfill are neither lost nor applied twice. Stable decision identities help reconcile the overlap.
-
-Event sourcing is a different persistence choice in which an ordered history of domain events is the authoritative source from which state is derived. ServiceMind's reference design stores cases and decisions directly. Publishing integration events through an outbox does not turn that design into event sourcing.
-
-## Trace a resend after broker acceptance
-
-At 09:12, Requests commits D4 with its receipt, M9 and E9. A relay then sends M9. RabbitMQ accepts it, but the relay stops before it marks the outbox record sent. Requests has already accepted the decision. The local outbox cannot establish whether the send reached RabbitMQ.
-
-After the first relay claim expires, a second relay can send M9 under a new claim while preserving its message identity. If Fulfilment already accepted the first delivery, its inbox and job O7 explain why the second delivery needs no additional job. If the first delivery never reached a consumer, the same M9 can still create the original O7 once.
-
-Inspect the outbox, broker delivery and consumer transaction independently in a real transport test. If O7 exists, inspect its provider state before claiming readiness. This history defines what the relay test needs to prove and leads to the receiver and provider checks in Chapter 15.
-
-## Transfer exercise
-
-A purchase order has been approved. Finance must reserve funds and two independent applications maintain a spend dashboard and an email digest. Sketch the owner, command, fact and subscriptions. Then take the dashboard offline during approval. If approval depends on an immediate reservation, waiting for Finance changes the business state machine. A purchasing decision may need to remain provisional until funding is confirmed. If approval commits before reservation, display the outstanding obligation and define what happens when Finance declines. The difference comes from the promise made to the buyer.
-Return to Maya at 09:12. The approval row answers who acted. The outbox answers what the application owes. The consumer inbox and job answer who has accepted responsibility. The provider reference answers what exists outside ServiceMind. Reading those records in order turns an apparent contradiction on two screens into a recoverable workflow.
-
-[Review the reference design](../REFERENCE-ARCHITECTURE.md) · [Run the companion exercises](../EDITION-NOTES.md)
-
-[Book contents](../CONTENTS.md) · [Previous · 13. Moving from synchronous calls to asynchronous messaging](../CONTENTS.md) · [Next · 15. Idempotency, inboxes and duplicate delivery](15-idempotency-inboxes-and-duplicate-delivery.md)
+[Book contents](../CONTENTS.md) · [Previous chapter](13-moving-from-synchronous-calls-to-asynchronous-messaging.md) · [Next chapter](15-idempotency-inboxes-and-duplicate-delivery.md)

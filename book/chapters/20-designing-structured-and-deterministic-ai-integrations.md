@@ -64,6 +64,10 @@ print("Boundary checks pass; semantic negation still needs the task rubric.")
 
 The accepted negated candidate is deliberate. The supporting text exists, but the meaning is wrong. Add it to the labelled evaluation set. Do not present a substring test as proof of model comprehension.
 
+### Continue with the saved ambiguous response
+
+Use the original ticket “Development database until sprint end” and the three-field fixture from Chapter 19. The duration is null, so validate returns clarify. Replace null with 7 and keep the same supporting phrase. The current validator returns candidate because the phrase is present. It cannot establish that the sprint ends in seven days. The catalogue maximum is a limit, not evidence of the employee's intended date. Ask the employee to confirm the duration and bind that correction to the current input version before review.
+
 ## Bind the result to the input
 
 The adapter may take long enough for Maya to edit the ticket. Requests needs the source input version supplied by its own analysis job, not a model assertion about version.

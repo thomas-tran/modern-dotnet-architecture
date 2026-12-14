@@ -2,41 +2,26 @@
 
 **Vertical Slices, Event-Driven Architecture and AI Agents**
 
-ServiceMind is the reference application for the book. The edition follows the eight parts and forty chapter titles in the supplied editorial proposal. The [proposal](book/PROPOSAL.md) records that structure, the [contents](book/CONTENTS.md) track manuscript status, and the [publication plan](book/PLAN.md) defines how the chapters will teach it.
+ServiceMind is the continuing reference application. The [proposal](book/PROPOSAL.md) sets the reader, chapter outcomes and practical commitments. The [publication plan](book/PLAN.md) defines how to write and verify them. The [roadmap](ROADMAP.md) tracks evidence and remaining implementation.
 
-## Requirements established in the conversation
+## Working direction
 
-| Requirement | Where it guides the work |
-| --- | --- |
-| Follow the supplied proposal exactly | Preserve the part names, chapter titles, numbering and order in the contents. |
-| Explain concepts and context before examples | Define each new term before using it to explain a design, diagram, API or exercise. |
-| Write detailed book chapters with diagrams and walkthroughs | Explain why the design exists, how it executes, how it fails and how to interpret the result. |
-| Combine vertical slices, event-driven architecture, AI, Sinew and SD-JWT | Introduce each subject through its meaning and role, then apply it to the continuing ServiceMind journey. |
-| Begin locally and focus on Azure for the cloud track | Make local prerequisites explicit. Explain the cloud mapping after the local workflow. |
-| Consider small local open-source models | Evaluate candidates against the use case. Name exact model and runtime versions when an experiment selects them. |
-| Demonstrate advanced Sinew behaviour and Native AOT | Explain the framework mechanism and verify its behaviour through the documented operation. |
-| Write the design before implementing the next feature | Draft the concepts, decision, walkthrough and expected result before building the corresponding companion slice. |
-| Use publication references such as the Microsoft architecture books and eShopOnWeb | Aim for connected explanations, multiple architectural views, inspectable code and clear scope. |
-| Follow repository conventions | Use feature, docs, bug or chore branch prefixes. Respect the requested attribution restrictions. |
+Write for readers who can read basic C# and HTTP. Teach unfamiliar architecture, messaging, AI and trust concepts when they first affect a decision. A chapter carries a result from earlier work into a changed condition, develops the mechanism and alternative, implements or works through the choice and interprets its outcome.
 
-## Teaching sequence
+Retain the eight parts and forty chapter names. Use the [chapter journey review](book/CHAPTER-JOURNEY-REVIEW.md) for each chapter's distinct job and the [second developmental review](book/SECOND-DEVELOPMENTAL-REVIEW.md) for practical gaps. A full listing or experiment has one teaching home. Later appearances apply the result under a new condition.
 
-Each chapter answers a reader who is encountering its subject for the first time. It establishes a problem, defines the relevant concepts, explains their relationships, compares credible choices, applies a choice to ServiceMind and follows execution step by step. Every exercise includes prerequisites, commands or actions, expected observations and an explanation of what those observations establish.
+Start locally. The selected integration targets are .NET, Sinew, PostgreSQL, RabbitMQ and a provider simulator. Azure follows the verified local workflow. AI proposals remain subject to application validation and human approval. SD-JWT serves Daniel's external training-evidence use case. Runtime and performance choices need equivalent behaviour and measured boundaries.
 
-A previous chapter may supply a prerequisite only when its definition is identified. Standalone readers receive a short recap and a link. Prior knowledge of architecture patterns, messaging, AI, credentials, cloud deployment and performance measurement is taught through the relevant parts. Programming and tool knowledge needed for a particular exercise is stated at that exercise.
+The [expanded ServiceMind use case](book/SERVICEMIND-USE-CASE.md) supplies one complex onboarding request that develops gradually. The [Sinew coverage map](book/SINEW-FEATURE-COVERAGE.md) grounds advanced demonstrations in the pinned implemented APIs and their limits.
 
-## The example design and its decisions
+## Immediate work
 
-The current ServiceMind design uses a modular monolith, feature slices and local transaction boundaries. It proposes PostgreSQL and RabbitMQ for the durable milestone, a provider simulator for reproducible failures and optional local inference. These are authored design choices to explain and evaluate through the book. Each decision needs alternatives, consequences and a condition for reconsideration. [Reference architecture](book/REFERENCE-ARCHITECTURE.md)
+Update the canonical history and revise Chapters 13–17 around receipt recovery, producer commitment, receiver effects, delayed views and targeted cleanup. Connect the printed producer and consumer lessons, update references and verify their outputs. Draft the implementation responsibilities before building the full durable application.
 
-The names Maya, Priya, Alex, Sarah, Daniel and Oliver are the proposal’s recurring fictional participants. The development database request introduces the workflow. The AI onboarding plan expands it to several tasks. Business rules such as the seven-day limit and renewed review after evidence expiry belong to the example and need explicit explanation.
+Next implement submission and approval in .NET, then complete delivery and simulator recovery. Revise later chapters against actual model, agent, credential and cloud integrations as their milestones pass.
 
-The existing executable targets .NET 10 with Sinew 1.0.0-rc.2. These describe the current companion snapshot. Final edition versions will be recorded after compatibility verification.
+## Repository and edition conventions
 
-## Decisions still to resolve
+Use feature, docs, bug or chore branch prefixes. Preserve the requested attribution restrictions. Keep planning, editorial reviews and milestone status outside the standalone reader edition.
 
-The readers' prior programming depth, release version matrix, selected local model, minimum model hardware, cloud deployment configuration, measured service objectives, publication schedule and manuscript rights remain to be established. The plan supplies no invented values for them.
-
-The proposed word ranges guide depth. Editorial review must judge whether a reader can understand and apply the subject. A chapter’s length, rendered diagrams or passing example tests alone cannot establish publication readiness.
-
-The [roadmap](ROADMAP.md) identifies what exists, what has executable evidence and what still requires writing, implementation or review.
+Do not equate coverage, word count, figure rendering or isolated examples with publication readiness. The final edition requires technical and reader review, corrected layouts, reproducible companion source and explicit release metadata.

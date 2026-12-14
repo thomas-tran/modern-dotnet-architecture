@@ -2,7 +2,7 @@
 
 When Maya opens ServiceMind again, she can see that Priya approved the current terms and that the database is ready. Alex can trace the resource back to the original allocation even if an earlier attempt lost its reply. Daniel's case has a similarly useful history. It shows which training evidence supported the decision without storing his examination score.
 
-Suppose the Inventory team now wants to grant repository access as well. Which parts of the design carry over, and which rules need a new decision? Start by tracing the evidence each person relied on in the first two journeys.
+Suppose the Inventory team now asks which access can be removed when Maya cancels the onboarding plan. Repository access may predate P12 and another team may still require it. Which parts of the design carry over, and which rules need a new decision? Start by tracing the evidence each person relied on in the first two journeys.
 
 ## Reconstruct Maya's request
 
@@ -68,7 +68,7 @@ Use independent runs of the same design scenario. Maya submits the original data
 | The relay repeats M9 after recovery. | Fulfilment records the inbox entry and one intended O7. | The repeated delivery does not start a second allocation. |
 | The provider creates Ref7 but Maya cancels before its reply. | Cancellation remains current, the late reply still identifies Ref7 and cleanup is owed. | The original resource is released without reviving the case. |
 
-Use the revision-race listing in [Chapter 10](10-modelling-business-rules-approvals-and-concurrency.md) and the outbox and inbox listing in [Chapter 14](14-reliable-messaging-with-the-transactional-outbox.md) to observe the first two local storage guarantees. For the combined workflow, follow the table as a design exercise or use it as a test specification for a deployed companion. Record the conditions and actual effects once you can exercise the provider and transport together.
+Use the revision-race listing in [Chapter 10](10-modelling-business-rules-approvals-and-concurrency.md) and the connected producer and receiver listings in [Chapter 14](14-reliable-messaging-with-the-transactional-outbox.md) and [Chapter 15](15-idempotency-inboxes-and-duplicate-delivery.md) to observe the first two local storage guarantees. For the combined workflow, follow the table as a design exercise or use it as a test specification for a deployed companion. Record the conditions and actual effects once you can exercise the provider and transport together.
 
 ## Plan future evolution from evidence
 
@@ -89,7 +89,7 @@ For each extension, ask what the application now promises, who owns the decision
 ## Run the checks in order
 
 1. **Confirm the approved revision.** Run the stale-review case in Chapter 10. Verify that accepting the three-day revision requires a separate decision.
-2. **Interrupt delivery.** Run the Chapter 14 fixture with the activity consumer paused. Inspect the saved decision, the allocation job and the missing activity entry before resuming the consumer.
+2. **Interrupt delivery.** Run the producer lesson in Chapter 14, then the consumer lesson in Chapter 15. At its marked pause point, inspect the saved decision, the allocation job and the missing activity entry before resuming the consumer.
 3. **Account for repeated work.** Repeat the delivery after the consumer commits. Verify the same intended allocation remains in the local records.
 4. **Check the outside effect.** In a workflow with a test provider, let the allocation succeed after cancellation. Look for one release instruction that identifies Ref7. Keep the result as a design expectation when working only with the local listings.
 

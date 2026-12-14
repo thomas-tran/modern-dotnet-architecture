@@ -68,6 +68,16 @@ $reply.response
 
 Expect a response field containing JSON for the selected schema if the candidate and runner support that request. A plausible value of 7 on this example is a connectivity and shape check. It establishes no held-out quality result.
 
+### Keep one response for the next chapter
+
+The one-field command above is a connectivity probe. The complete candidate contract also names a catalogue item and supporting text, and permits an unknown duration. For the synthetic ticket “Development database until sprint end”, keep the following authored response fixture. It makes no claim about a particular model's output.
+
+```json
+{"serviceCode":"database.dev","durationDays":null,"evidence":"until sprint end"}
+```
+
+When using a runner, request those fields and preserve the decoded candidate with its source ticket and input version. The saved fixture lets you continue without inference. Chapter 20 passes this object through the application validator and explains why a missing duration requires clarification.
+
 ## Understand structured output
 
 A JSON schema describes permitted fields and types. Supplying it through the format option constrains the representation returned by supported runner/model combinations. A syntactically correct duration can still be semantically wrong.

@@ -40,6 +40,8 @@ Both durations meet the catalogue limit. Priya is still an authorised manager. Y
 
 The previous chapter returned advice without storing state. Approval makes a durable claim about who accepted which terms. This chapter models that claim, follows the competing writes and runs an executable database exercise. The exercise uses SQLite to make conditional writes, rollback and competing decisions reproducible with Python’s standard library. The target ServiceMind adapter uses PostgreSQL and needs its own integration tests before the full workflow is verified.
 
+The diagram in Chapter 7 examined a second schedule. The handler read revision 1 and obtained a favourable policy result before the edit committed. Here the first schedule is an already stale page. Both require a condition at the write. A check made only when opening the page or entering the handler leaves the second schedule unsafe.
+
 ## Give each business fact a stable meaning
 
 A case is the continuing request. Its identity lets Maya find it after an edit. A review revision identifies a complete set of terms. A decision records an authorised reviewer’s acceptance of that revision. An operation identifies an allocation to be performed as a consequence.

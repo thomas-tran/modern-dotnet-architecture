@@ -2,7 +2,7 @@
 
 An **AI agent** can select an operation or tool in response to a goal. A **tool** is an application capability exposed through a defined contract. An **onboarding plan** is a versioned set of tasks proposed for a new starter. A **workflow coordinator** tracks required task outcomes and decides when the plan is complete or needs intervention.
 
-Maya needs more than a database to start work. Her onboarding also requires access to the Inventory repository and collaboration tools, a development workspace and a training assignment. The assistant can draft the plan and explain progress. Requests validates and accepts its terms, Priya approves that revision, and task owners perform authorised work. Trace the full plan in the design walkthrough and run the self-contained exercise to test how duplicate results and blocked tasks affect completion.
+The database case R42 was the first implemented task within Maya's wider Inventory onboarding request. Now develop the accepted plan P12 for the rest of that request. Maya needs more than a database to start work. Her onboarding also requires access to the Inventory repository and collaboration tools, a development workspace and a training assignment. The assistant can draft the plan and explain progress. Requests validates and accepts its terms, Priya approves that revision, and task owners perform authorised work. Trace the full plan in the design walkthrough and run the self-contained exercise to test how duplicate results and blocked tasks affect completion.
 
 ## Define the five-task plan
 
@@ -24,10 +24,12 @@ flowchart TB
     AI --> V[Requests validates plan]
     V --> H[Human approves plan revision]
     H --> C[Durable coordinator]
-    C --> R[Repository task]
-    C --> D[Database task]
+    C --> Gate[Check current prerequisites]
+    Evidence[Completed training evidence] --> Gate
+    Gate --> R[Repository task]
+    C --> D[Check accepted R42 database outcome]
     C --> T[Tools task]
-    C --> W[Workspace task]
+    Gate --> W[Workspace task]
     C --> L[Training assignment]
     R --> O[Accounted task outcomes]
     D --> O
@@ -37,7 +39,7 @@ flowchart TB
     O --> Status[Complete or needs intervention]
 ```
 
-*Figure 22.1. The approved plan defines required work. The coordinator issues directed commands to task owners; independent observers consume progress facts. The assistant is a planner and permitted reader. This figure shows the task paths. The independent observers sit outside the completion decision.*
+*Figure 22.1. The approved plan defines required work. The coordinator checks task prerequisites and issues required work to its owner. Completed training evidence is separate from assigning training. Reuse of R42 requires its own current check. Independent observers consume progress facts. The assistant is a planner and permitted reader. This figure shows the task paths. The independent observers sit outside the completion decision.*
 
 ## Decide what needs a model
 
@@ -59,9 +61,9 @@ A task completed under an old plan should not be mistaken for work authorised un
 
 ## Make approval reviewable with concrete task terms
 
-Maya's initial ticket asks for contributor access to Inventory's repository, a development database, collaboration tools, a workspace and required training. The assistant proposes a seven-day database. Maya corrects the duration to three. Requests saves the correction and presents the accepted plan as revision 2. Priya sees the difference before making her decision.
+Maya's umbrella ticket asks for contributor access to Inventory's repository, a development database, collaboration tools, a workspace and required training. Its database case R42 already reached three-day review revision 2 and decision D4. P12 records a separate plan revision covering the additional tasks and the rule for reusing that accepted database outcome. Priya reviews the plan's exact scope. Plan revision 2 and R42 review revision 2 are different counters, even when their displayed values happen to match.
 
-The coordinator will create **one operation identity per accepted task intention**. A key such as O7 names database work across provider attempts. The source task key helps a human find that work inside revision 2.
+The coordinator will create **one operation identity per accepted task intention**. For the database task it first checks whether the current permitted R42 outcome satisfies the plan. It references the existing O7 and does not issue a second allocation. If it is blocked, expired or cancelled, the plan needs the chosen new authority and replacement path. A key such as O7 names database work across provider attempts. The source task key helps a human find that work inside revision 2.
 
 | Task key | Priya sees in revision 2 | Condition before execution | Recorded completion |
 | --- | --- | --- | --- |
@@ -143,7 +145,7 @@ sequenceDiagram
 2. **Draft candidate tasks.** Supply permitted catalogue choices and return structured proposals.
 3. **Validate dependencies.** Ensure every task type and parameter has a defined owner and prerequisite.
 4. **Accept and review a revision.** Show the human the exact scope, durations and consequences.
-5. **Start durable coordination.** Commit the approval and outgoing plan work together.
+5. **Start durable coordination.** Commit the plan approval and outgoing plan work together. A database task that references R42 uses its existing outcome only after the current reuse check.
 6. **Execute independently.** Each task owner creates its own durable operation and reports outcomes.
 7. **Account for every requirement.** Complete only when all required business outcomes satisfy the approved policy.
 

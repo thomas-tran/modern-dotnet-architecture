@@ -1,169 +1,166 @@
 # Chapter 17. Sagas, compensation and long-running processes
 
-Maya cancels while the database provider is still working. By the time the provider replies, it has already created the database. The application now owes a release even though Maya's request is closed. A process with several independent steps needs a way to remember this kind of unfinished work.
+Maya cancels R42 while the provider is creating her database. Requests records cancellation and stops offering the resource for use. A moment later the provider reports success for O7 and returns Ref7.
 
-A **saga** coordinates a business process across several local transactions, with an explicit policy for partial completion and failure. An **orchestrated saga** uses a durable coordinator that records progress, sends commands and reacts to outcomes. A **compensating action** is a new business operation intended to counter an earlier effect, such as releasing a database that was created before cancellation.
+The reply is genuine. It arrived after the business intention changed. Dropping it would lose the information needed to remove the database. Accepting it as readiness would reverse Maya's cancellation. ServiceMind needs to remember both facts and arrange a new action.
 
-Compensation has its own rules and failure paths. A release can fail, a provider may retain audit history, and some actions cannot be reversed. The coordinator therefore needs an explicit state model, stable identities and an operator path for unresolved work.
+A **compensating action** is a business operation that counters an earlier effect. Releasing Ref7 can compensate for an allocation the user no longer wants. It has its own identity, authority and outcome. It can fail and need recovery. A database rollback cannot make the provider forget that it created a resource.
 
-ServiceMind begins with one allocation. A guarded operation state machine may be sufficient. As onboarding grows into several tasks and deadlines, a persisted coordinator can make the overall process easier to understand. Use the walkthrough to decide where the business process needs a coordinator and what that coordinator must retain. [Saga pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga)
+This chapter follows the cancellation branch of the same case. Return to the point after the provider accepted O7 but before Requests accepted its reply. The normal Ready history in Chapter 16 is the alternative branch.
 
-## Distinguish orchestration and choreography
+## Describe what remains owed
 
-**Orchestration** gives a coordinator responsibility for deciding the next command from recorded progress. **Choreography** lets participants react to each other's events without one central process controller.
+A **state machine** defines an operation's states and the transitions permitted between them. A transition combines the current state, an input, a **guard** that must hold and the consequences to commit.
 
-Both can support independent modules. Orchestration makes required sequencing and completion criteria visible in one process model. It introduces a coordinator that must be operated and versioned. Choreography keeps reactions local but can make a multi-step prerequisite or cancellation policy hard to discover.
+The case and external operation have related but different states. Requests can say Cancelled while Fulfilment says Outcome uncertain or Release pending. Keep the business decision separate from cleanup progress so a terminal user decision does not hide an operational liability.
 
-For the five-task onboarding plan, choose an explicit process coordinator in the reference design. It knows which tasks are required and when a plan is complete. Each task owner still controls its own local operation and recovery.
+| Field or record | Meaning in the cancellation branch |
+| --- | --- |
+| Case R42, review revision 2 | The three-day terms Priya accepted. |
+| Decision D4 | The historical human approval. |
+| Operation O7 | The original intended allocation. |
+| Cancellation intent | The case owner no longer permits offering this allocation. |
+| Provider reference Ref7 | The resource confirmed for O7. |
+| Release identity K7 | The one intended cleanup of Ref7. |
+| Replacement O8 | Separately authorised work, outside K7's target. |
 
-## Model the late success before choosing a library
+Before choosing a saga library, write the transitions.
 
-Maya cancels O7 while the provider is working. The provider later reports Ref7. That report is genuine. It is simply no longer a reason to make the case ready.
-
-| Recorded operation state | Incoming fact | Required next action |
+| Retained condition | Incoming observation | Accepted consequences |
 | --- | --- | --- |
-| Pending O7 | Success for O7 | Record Ref7 and ask Requests whether readiness is still permitted. |
-| Cancelled O7 | Success for O7 | Preserve cancellation and arrange release of Ref7. |
-| New O8 pending | Old success for O7 | Reconcile O7 independently, leaving O8 untouched. |
-| Release pending | Repeated late success | Reuse the original release identity. |
-| Release pending | Release confirmation | Close the release only if reference and identity match. |
+| O7 pending and current case permits readiness | Success for O7 and Ref7 | Retain Ref7 and offer the outcome to Requests for current-state acceptance. |
+| O7 cancellation remembered, no reference yet | Success for O7 and Ref7 | Preserve cancellation, retain Ref7 and stage K7. |
+| O7 release pending for Ref7 | Repeat of the same success | Keep the existing K7. |
+| K7 pending for Ref7 | Matching release confirmation | Mark that cleanup complete. |
+| O8 active | Late success or release result for O7 | Reconcile O7 without changing O8. |
+| Cancellation remembered before O7 starts | Delayed start instruction | Suppress creation and retain the explanation. |
 
-This table specifies the invariant more clearly than a generic rollback method. The resource reference and operation identity prevent cleanup from deleting a replacement allocation with the same human-friendly name.
+The last row matters because messages can overtake one another. Remembering cancellation prevents a late start instruction from reviving work the case already withdrew.
+
+## Choose who coordinates the process
+
+A **saga** coordinates a business process across several local transactions under an explicit partial-completion and failure policy. **Orchestration** gives a coordinator responsibility for deciding the next commands from stored progress. **Choreography** lets participants react to one another's events without one central process controller.
+
+For the single allocation, an owned operation record and guarded transitions may be sufficient. It already has the state needed to decide whether to suppress creation, reconcile an attempt or release a known reference. A separate general process framework adds value when several required operations, deadlines and dependencies make the process difficult to understand locally.
+
+The reference design uses explicit coordination where completion and cancellation need an accountable owner. Each task owner still governs its own writes and provider reconciliation. Independent notifications remain observers. They do not determine whether allocation or cleanup is complete.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Pending
-    Pending --> Allocated: Current success accepted
-    Pending --> Cancelled: Cancellation
-    Cancelled --> ReleasePending: Late allocation confirmed
-    Allocated --> ReleasePending: Cancellation and known reference
-    ReleasePending --> Released: Release confirmed
-    ReleasePending --> ReleasePending: Retry same release
+    Pending --> OutcomeKnown: Provider confirms Ref7
+    Pending --> CancelledAwaitingOutcome: Cancellation while result unknown
+    CancelledAwaitingOutcome --> ReleasePending: Late success retains Ref7 and K7
+    OutcomeKnown --> ReleasePending: Cancellation requires release
+    ReleasePending --> Released: Matching confirmation for K7 and Ref7
+    ReleasePending --> ReleasePending: Reconcile or retry original K7
 ```
 
-*Figure 17.1. Provider state and cancellation intent are both retained. Repeated cleanup is a controlled operation, not an erasure of history.*
+*Figure 17.1. The operation retains external progress and cancellation intent. Requests separately controls whether the case is available to Maya.*
 
-## Keep state and outgoing work together
+The diagram omits a definitive provider refusal and the no-call suppression branch to concentrate on late success. The transition table covers suppression. The implemented state model must also classify refusal and unresolved recovery explicitly, rather than treating every error as release pending.
 
-When the coordinator changes to ReleasePending, it must also stage the release instruction in the same local transaction. Otherwise it can record that cleanup is needed and lose the message that performs it.
+## Implement the late-success transition
 
-Incoming outcomes need the same inbox-and-effect discipline. A repeated provider success should not create another independent compensation. Persist a stable release key derived from the intended cleanup identity and enforce its uniqueness.
+Follow the input from the provider adapter. It identifies tenant, O7 and Ref7. The adapter must establish that the result belongs to the configured provider attempt. A resource name that merely resembles Maya's requested database is insufficient.
 
-A deadline is also state. If the coordinator is restarted after the deadline, it needs to discover that timeout rather than depend on an in-memory timer. When using a scheduler, record the scheduled work with the relevant state transition and guard its eventual delivery against already completed progress.
+The local persistence transaction should perform the following work.
 
-Sinew's pinned saga and message-consumer facilities provide mechanisms to investigate when implementing this process. The business transition table remains ServiceMind's responsibility. Upstream tests in another domain can inform the exercise but do not establish that this application's state machine has passed. [Pinned late-outcome tests](https://github.com/thomas-tran/sinew/tree/v1.0.0-rc.2/tests/Sinew.Messaging.Tests/Checkout)
+1. **Locate and protect O7.** Use the tenant and original operation identity. Lock or conditionally update its current version so competing handlers cannot accept incompatible transitions.
+2. **Classify the input.** Compare the retained provider reference and terms. An identical result is repeatable. A conflicting reference under the same attempt requires investigation.
+3. **Retain the result.** Store Ref7 even when cancellation prevents readiness. An unwanted success still creates a real resource to account for.
+4. **Read the retained cancellation intent.** If the operation has been withdrawn, select release rather than readiness. Requests also rejects a late readiness outcome under its current-state guard.
+5. **Create K7 once.** Record the target O7 and Ref7 with the release obligation. Constrain the identity so repeated outcomes cannot create new independent cleanup operations.
+6. **Stage the release instruction.** Put the outgoing K7 command and changed operation state in this same transaction.
+7. **Commit and then acknowledge.** A repeated incoming delivery can find the accepted transition. The provider release runs later, outside the transaction.
 
-## Follow cancellation and compensation
+This is a design walkthrough for the durable adapter. The producer and consumer lessons in Chapters 14 and 15 establish the smaller atomic-write patterns it uses. They do not contain this operation model or provider.
+
+A concrete implementation can retain a transition record like the following.
+
+```json
+{
+  "operationId": "O7",
+  "providerReference": "Ref7",
+  "cancelRequested": true,
+  "cleanup": {
+    "releaseId": "K7",
+    "targetOperationId": "O7",
+    "targetReference": "Ref7",
+    "state": "pending"
+  }
+}
+```
+
+Every field has a purpose. O7 connects the result to its original allocation. Ref7 names the exact resource. The cancellation flag records intent independently of external progress. K7 lets the worker investigate an uncertain release without inventing another cleanup. The target fields keep replacement O8 outside this action.
+
+Sinew's pinned saga and consumer examples supply durable mechanisms to examine when building this adapter. The transition policy and resource matching remain application responsibilities. [Pinned process and late-outcome examples](https://github.com/thomas-tran/sinew/tree/v1.0.0-rc.2/tests/Sinew.Messaging.Tests/Checkout)
+
+## Move the interruption through cleanup
+
+A compensation is work owed, so use the same sender and receiver discipline learned earlier.
 
 ```mermaid
 sequenceDiagram
     participant M as Maya
     participant R as Requests
-    participant C as Process coordinator
+    participant F as Fulfilment process
+    participant D as Fulfilment database
     participant P as Provider
-    C->>P: Start O7
-    M->>R: Cancel case
-    R->>R: Record cancellation and outgoing command
-    R-->>C: Cancel O7
-    C->>C: Preserve cancellation intent
-    P-->>C: Success, Ref7
-    C->>C: Record Ref7 and stage release K7
-    C->>P: Release Ref7 under K7
-    P-->>C: Confirm release
+    F->>P: Allocate under O7
+    M->>R: Cancel R42
+    R->>R: Commit cancellation and outgoing work
+    R-->>F: Cancel O7
+    F->>D: Retain cancellation intent
+    P-->>F: Success for O7, Ref7
+    F->>D: Commit Ref7 and release K7 together
+    Note over F,D: Stop and restart before release
+    F->>D: Discover pending K7
+    F->>P: Release Ref7 under original K7
+    Note over F,P: Reply may disappear
+    F->>P: Reconcile original K7
+    P-->>F: Confirm target release
+    F->>D: Mark matching K7 complete
 ```
 
-*Figure 17.2. The late success supplies a reference for targeted compensation. The coordinator retains the cancelled business intention while reporting cleanup progress.*
+*Figure 17.2. A restart after the late-success transaction finds retained cleanup. A lost release reply requires investigation of K7, with Ref7 still identifying its target.*
 
-1. **Create the operation.** Associate O7 with the approved case and revision.
-2. **Record the cancellation.** Requests commits the user's decision and sends cancellation for O7.
-3. **Preserve uncertain progress.** A timeout or cancellation does not prove the provider did nothing.
-4. **Classify the success.** Match tenant, operation and provider reference. An unwanted allocation becomes cleanup work.
-5. **Commit compensation.** Record the stable release identity and outgoing command together.
-6. **Complete or escalate.** Accept a matching release confirmation or retain a visible blocked cleanup for an operator.
+At the first stop, Ref7 and K7 are both present. Restarting cannot require Maya to cancel again. At the second stop, the provider may already have released Ref7. Repeating a new generic “delete database” action would discard the very identity needed to understand that uncertainty.
 
-Try the opposite order. If success is accepted before cancellation, the subsequent cancellation must withdraw readiness and initiate release. Testing only cancellation-first leaves this second history unprotected.
+The adapter's recovery depends on the provider contract. A supported idempotency key or operation lookup can establish the result. Otherwise preserve unresolved cleanup and expose it to the authorised operator. A retry helper can schedule attempts but cannot determine whether another external effect is safe.
 
-## Expand to a task graph
+Test the opposite ordering too. If Requests accepts readiness before cancellation, cancellation must withdraw availability and arrange the same targeted release. A system that only tests cancellation-first can incorrectly leave an already exposed resource usable.
 
-An onboarding plan may require repository access, a database, collaboration tools, a workspace and training assignments. Some can proceed in parallel. Others have prerequisites. Store task identities and required dependencies with the approved plan revision.
+## Retain deadlines across restart
 
-Completion is a business rule. Five attempted tasks do not establish five successful outcomes. A plan with four completed tasks and one blocked task must remain incomplete or explicitly actionable. Define what the user can do with partial access and what cancellation should release.
+A **deadline** is the instant at which the process's waiting policy changes. A timeout notification says that wait budget elapsed. It does not prove the provider failed.
 
-Compensation can differ by task. Revoke a newly granted role only if this operation created it. Do not remove a role the employee already held before onboarding. Provider adapters need enough evidence to distinguish newly created effects from pre-existing resources.
+Store the deadline with the operation or use a durable scheduler whose work is retained with the relevant transition. An in-memory timer disappears when the process stops. On restart, discover overdue work from records.
 
-## Make the process safe across a deployment
+Now deliver a timeout and success concurrently. If success is accepted first under current policy, the timeout must recognise that state. If cancellation commits first, late success becomes cleanup. A guarded transition establishes an inspectable local order. Delivery order across systems is not itself the source of authority.
 
-A deployment can happen while a task waits for a human, timer or provider. Store the identity of the process definition and the identities of outstanding tasks. When a new binary resumes the process, it can use those records to find the handler and timeout rule that still apply.
+A delayed timeout must not reset ReleasePending to Pending. That would erase a stronger fact and could permit another creation attempt. Classify the current state before every transition.
 
-When replaying a completion event for O7, recover the same process and task. A new process definition can have a different task list for future plans. Changing an already approved plan needs a recorded amendment that explains the new work and its authority.
+## Carry the process through a new release
 
-## Distinguish process completion from cleanup completion
+Long-running work can outlive the binary that started it. Keep enough process definition and contract information for a later host to interpret retained states and scheduled actions.
 
-A user can cancel onboarding while operators still owe cleanup. Treating cancellation as a single terminal state can hide that operational liability. Retain a business cancellation decision and separate progress for each compensating operation.
+For O7, a deployment must preserve the original terms, reference and K7. A new handler cannot silently reinterpret K7 as release of whichever database Maya currently uses. If stored state changes shape, define the migration and compatibility rules before switching writers.
 
-For the database task, record whether the allocation was never started, remains uncertain, is confirmed and awaiting release, or has been released. Each state implies a different next action. A generic failed flag gives neither the user nor operator enough information to decide safely.
+A new process definition may change future behaviour. Existing approved work retains its accepted terms and completion policy unless an authorised amendment changes them. Chapter 30 follows that compatibility problem through a deployment. The present requirement is to retain the information that deployment must preserve.
 
-The coordinator should expose the unresolved obligations without claiming that cancellation failed as a user decision. Maya can have a cancelled request and an operator-visible release still pending.
+### Work the acceptance cases before adding more tasks
 
-## Bound retries and timeouts by effect
+Use independent histories with the same transition table.
 
-Repeatedly querying a provider's operation status may be acceptable under a read budget. Repeatedly issuing a new creation request is a stronger action. Repeated release calls require the provider's documented idempotency or explicit reconciliation.
+1. **Cancellation before start.** Retain cancellation, then deliver the old start. Require no provider creation.
+2. **Late success.** Cancel after provider acceptance, deliver Ref7 and stop before release. Require pending K7 after restart.
+3. **Lost release reply.** Let release succeed, hide its reply and investigate using the original identity. Require a known result or visible uncertainty.
+4. **Replacement present.** Create separately authorised O8 with Ref8. Replay the O7 success and K7 completion. Require Ref8 to remain untouched.
+5. **Repeated success.** Deliver Ref7 twice. Require one intended K7 and an explainable handling history.
 
-A timeout policy should therefore name the operation and its effect. A common retry helper can implement backoff and cancellation, but the business decides whether the next attempt may repeat an external effect. Keep that decision out of a generic “retry all failures” wrapper.
+These are integration acceptance cases until the durable simulator and process adapter exist. Evaluate actual records and provider state when implementing them, rather than treating an HTTP response as the complete result.
 
-Record why work is waiting. A deadline can trigger investigation or compensation only under the chosen process policy. It does not prove the provider's state.
-
-## Version a waiting process
-
-Suppose version 1 of the onboarding workflow has five required tasks and version 2 adds a security review. Existing approved plans describe five tasks. Their coordinator must retain that completion rule unless an authorised amendment changes it.
-
-Store the approved plan and process definition identity. The new host can support both old and new definitions while pending work drains. If migration is required, specify its mapping, affected states and rollback consequences. A process upgrade that silently injects a new required task can leave every old plan incomplete without a user decision explaining why.
-
-This is one reason to begin with the smallest guarded state machine that expresses the workflow. A saga library provides durable mechanics, but its stored process remains a long-lived application contract.
-
-## Define a transition as guarded local work
-
-A **state machine** names the states an operation can occupy and the transitions allowed between them. A transition has a current state, an input, a guard and committed consequences. A guard is the condition that must hold before the transition is accepted.
-
-For O7, late success while cancellation is recorded has a specific transition. The input contains the original operation and Ref7. The guard confirms they belong to that operation. The consequences record the reference and create one release obligation K7. The case remains unavailable. Save those local consequences together.
-
-The provider release occurs after that commit. It must not run inside a long-held database transaction in an attempt to make the network call atomic with local storage. A database rollback cannot make a remote provider forget a completed release. The release job instead retains a stable identity and reconciliation policy.
-
-This transition can be implemented with a small operation record before a general saga framework is justified. A framework can help with persistence, correlation and scheduling. It cannot determine the correct business guard or which resource a compensation is allowed to touch.
-
-## Handle a timeout and a late success together
-
-A **deadline** is the instant after which the workflow changes its intended behaviour. A timeout notification tells the coordinator that its wait budget has elapsed. It does not prove the provider failed.
-
-Suppose the deadline fires while the success message is in transit. Both messages can be legitimate. If success commits first under current authority, the timeout becomes a no-op or follows the policy for an already allocated resource. If cancellation commits first, late success supplies the reference for cleanup. A guarded transaction makes the accepted ordering inspectable.
-
-Retain the outcome even when it does not advance the happy path. Dropping a late success loses the evidence needed to remove the resource. Returning the operation to Pending because a timeout handler ran later can also erase the recovery decision. Each handler must classify the current state.
-
-## Decide compensation policy task by task
-
-The onboarding plan contains effects with different reversal properties. A temporary database may be released. Repository access may be removed. A welcome notification cannot be unsent. A training assignment may remain as a useful record even after the wider plan is cancelled.
-
-Define whether the business requires all-or-nothing access, partial useful completion or explicit manual review. Then identify the action for each completed task. Compensation is a new authorised operation with its own identity, owner and outcome. Its success criteria may differ from restoring every byte of the previous world.
-
-If a release fails repeatedly, the coordinator can retain CleanupRequired and surface the resource reference to the authorised operator. That state is operationally meaningful even though the user's request is already cancelled. The case can show **Cancelled** while the release operation still shows **Cleanup required**.
-
-## Walk a restart while cleanup is pending
-
-1. **Record cancellation and Ref7.** Confirm that K7 is retained as owed work.
-2. **Stop the coordinator before sending release.** Restart it with no process memory.
-3. **Discover K7 from storage.** The workflow should not require a user to repeat cancellation.
-4. **Lose the release response deliberately in the simulator.** Keep the original release key on recovery.
-5. **Reconcile the release.** Establish the provider's recorded result or retain explicit uncertainty.
-6. **Close only the matching operation.** A replacement O8 and its resource remain unaffected.
-
-This is a design acceptance walkthrough until the companion simulator and durable coordinator exist. The expected records and assertions should guide their implementation. A framework sample passing in another domain does not substitute for these application-specific cases.
-
-## Exercise and worked reasoning
-
-Run the transition table on paper for two cases. In the first, cancellation reaches the coordinator before the start instruction. In the second, the provider reply is lost after allocation.
-
-The first requires remembered cancellation that suppresses a later O7. The second requires reconciliation that can discover Ref7 before deciding whether to retry or release. A saga provides a durable place to track those facts. It cannot supply provider capabilities that do not exist.
-
-Then add replacement O8. Deliver an old O7 success and repeat its cleanup twice. Write the records that prove Ref8 remains intact and K7 remains one intended release. This is the acceptance scenario to implement before presenting ServiceMind's coordinator as verified.
+The application can now preserve one human decision, its outgoing work, independent local effects, a truthful view and cleanup of an unwanted external result. The next part changes the input problem. Maya may describe what she needs without a catalogue code or an exact duration. Before giving an assistant tools, we must decide which interpretation task it can improve and how to measure its mistakes.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](16-eventual-consistency-and-distributed-workflows.md) · [Next chapter](18-where-artificial-intelligence-belongs-in-an-application.md)

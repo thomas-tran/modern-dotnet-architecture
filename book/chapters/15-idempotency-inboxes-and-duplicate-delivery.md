@@ -1,162 +1,230 @@
 # Chapter 15. Idempotency, inboxes and duplicate delivery
 
-The allocation worker receives Maya's request and saves a job. Its connection drops before it can tell the delivery service that the message was handled. A second worker receives the same message. If it creates a second job, one approval can lead to two databases.
+The relay sends M9 from the outbox created in Chapter 14. Fulfilment saves job O7, then loses its connection before the broker receives its reply. Another worker receives M9.
 
-**Idempotency** means that repeating the same intended operation has the same business effect as performing it once. **Deduplication** recognises repeated delivery using retained identity. An **inbox** records that a particular consumer committed its handling of a message. An **acknowledgement** tells the transport that delivery can be completed.
+Oliver sees two deliveries. Maya asked for one database. Should he stop the second worker, delete the message or let the worker continue? The answer depends on what the first worker committed.
 
-These concepts solve related problems at different boundaries. ServiceMind has a browser retry, a broker redelivery and an uncertain provider call. Each needs evidence appropriate to its own operation.
+An **acknowledgement** tells a delivery service that a consumer finished handling a delivery. If the consumer commits its work but that acknowledgement disappears, the broker can offer the message again. Repeated delivery is therefore part of recovery. The receiving owner needs a durable way to distinguish an unfinished attempt from a completed local effect.
 
-Chapter 14's executable SQLite lesson demonstrates consumer-scoped inbox behaviour. This chapter explains the boundaries around that lesson and specifies the cases required of the future application integration.
+## Define the effect that must remain unchanged
 
-## Begin with an ambiguous success
+**Idempotency** means repeating an intended operation preserves the same intended business effect. **Deduplication** recognises repeats using retained identity. An **inbox** records that a logical consumer committed its handling of a message.
 
-Fulfilment receives M9, creates job O7 and commits. The worker loses its broker connection before the acknowledgement arrives. RabbitMQ makes M9 available again. A second worker now sees a valid instruction.
-
-Without retained evidence, the second worker could create another job. A stable operation key might protect the job insert, but it must be part of an actual database constraint or conditional write. Assuming that normal delivery occurs once leaves the precise recovery path unprotected.
+These ideas are related but answer different questions. The inbox can establish that Fulfilment handled M9. A unique operation key can establish that an instruction concerns the existing O7 even when it arrives in a new envelope. Neither establishes what a remote provider did after a network interruption.
 
 ```mermaid
 sequenceDiagram
     participant B as Broker
-    participant W as Consumer
+    participant W as Fulfilment consumer
     participant D as Fulfilment database
-    B->>W: Deliver M9
-    W->>D: Commit inbox entry and job O7
-    D-->>W: Confirm commit
-    Note over B,W: Acknowledgement lost
+    B->>W: Deliver M9 for O7
+    W->>D: Begin local transaction
+    W->>D: Insert inbox M9 and job O7
+    W->>D: Commit
+    D-->>W: Commit confirmed
+    Note over B,W: Acknowledgement disappears
     B->>W: Redeliver M9
-    W->>D: Check tenant, consumer and message identity
-    D-->>W: Prior effect committed
-    W-->>B: Complete duplicate delivery
+    W->>D: Find committed M9 in this consumer's inbox
+    D-->>W: Same retained payload
+    W-->>B: Complete repeated delivery
 ```
 
-*Figure 15.1. The inbox and local job share a transaction. A repeated message can therefore be completed without repeating the local business effect.*
+*Figure 15.1. The acknowledgement follows the local commit. Losing it repeats delivery while the retained inbox and effect explain why another job is unnecessary.*
 
-## Use three identities for three questions
+Try a simpler receipt table written before the job. Commit “handled M9”, then stop before inserting O7. A repeat finds the receipt and skips the missing work. Reversing those independent commits risks repeating the effect. Put the receipt of handling and its business effect in one transaction.
 
-| Boundary | Identity and scope | Question answered |
+A unique constraint on O7 is also useful, but it does not cover every subscriber. Timeline appends an activity and Notifications schedules a notification. Their keys and effects differ. Each receiving operation needs a clear rule for repeated inputs.
+
+## Extend the saved producer exercise
+
+Use Python 3 and the two artefacts from Chapter 14, `producer_lesson.py` and its successful `lab.db`. Save the next listing as `consumer_lesson.py` in the same directory. It imports the transaction helper and reads M9 and E9 from the existing file.
+
+This model deliberately keeps producer and consumer tables in one SQLite file so records can be inspected together. Each receive uses its own transaction. In the target architecture each module owns its tables and transaction. The model makes no claim about a broker, tenant isolation or provider behaviour.
+
+The generic `effects` table represents three different local writes. For Fulfilment it represents a job keyed by O7. For Notifications it represents a delivery job keyed by D4. For Timeline it represents an activity keyed by D4. The production modules have separate tables with their own columns and lifecycle.
+
+```python
+import json
+from pathlib import Path
+import sys
+from producer_lesson import transaction
+
+def receive(path, consumer, message, business_key, payload, interrupt=False):
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    with transaction(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        prior = db.execute(
+            "SELECT payload FROM inbox WHERE consumer=? AND message=?",
+            (consumer, message),
+        ).fetchone()
+        if prior:
+            if prior[0] != canonical:
+                raise ValueError("message identity has changed payload")
+            return "duplicate"
+        db.execute("INSERT INTO inbox VALUES (?,?,?)",
+                   (consumer, message, canonical))
+        if interrupt:
+            raise RuntimeError("interrupted before effect")
+        effect = db.execute(
+            "SELECT payload FROM effects WHERE consumer=? AND business_key=?",
+            (consumer, business_key),
+        ).fetchone()
+        if effect:
+            if effect[0] != canonical:
+                raise ValueError("business identity has changed terms")
+        else:
+            db.execute("INSERT INTO effects VALUES (?,?,?)",
+                       (consumer, business_key, canonical))
+        return "recorded"
+
+if __name__ == "__main__":
+    path = Path(sys.argv[1])
+    if not path.is_file():
+        raise FileNotFoundError("Run the producer lesson first.")
+    with transaction(path) as db:
+        db.executescript("""
+        CREATE TABLE inbox (
+            consumer TEXT, message TEXT, payload TEXT NOT NULL,
+            PRIMARY KEY (consumer, message)
+        );
+        CREATE TABLE effects (
+            consumer TEXT, business_key TEXT, payload TEXT NOT NULL,
+            PRIMARY KEY (consumer, business_key)
+        );
+        """)
+        command = json.loads(db.execute(
+            "SELECT payload FROM outbox WHERE id='M9'").fetchone()[0])
+        fact = json.loads(db.execute(
+            "SELECT payload FROM outbox WHERE id='E9'").fetchone()[0])
+    try:
+        receive(path, "Fulfilment", "M9", "O7", command, interrupt=True)
+    except RuntimeError:
+        pass
+    with transaction(path) as db:
+        assert db.execute("SELECT count(*) FROM inbox").fetchone() == (0,)
+        assert db.execute("SELECT count(*) FROM effects").fetchone() == (0,)
+    print("Interrupted receive: neither inbox nor job survived.")
+    assert receive(path, "Fulfilment", "M9", "O7", command) == "recorded"
+    assert receive(path, "Fulfilment", "M9", "O7", command) == "duplicate"
+    receive(path, "Notifications", "E9", "D4", fact)
+    with transaction(path) as db:
+        assert db.execute(
+            "SELECT count(*) FROM effects WHERE consumer='Timeline'").fetchone() == (0,)
+    print("Timeline paused: fulfilment and notification recorded.")
+    receive(path, "Timeline", "E9", "D4", fact)
+    receive(path, "Timeline", "E9", "D4", fact)
+    receive(path, "Fulfilment", "M10", "O7", command)
+    for message in ("M9", "M11"):
+        try:
+            receive(path, "Fulfilment", message, "O7", {**command, "days": 7})
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Changed payload must be rejected.")
+    with transaction(path) as db:
+        rows = db.execute(
+            "SELECT consumer, business_key FROM effects ORDER BY consumer").fetchall()
+        assert rows == [("Fulfilment", "O7"), ("Notifications", "D4"), ("Timeline", "D4")]
+    print(rows)
+    print("One effect per owner. Equivalent M10 reused O7. Conflicts rolled back.")
+```
+
+Run after the producer lesson, from the same directory.
+
+```shell
+python consumer_lesson.py lab.db
+```
+
+Expect the following output.
+
+```text
+Interrupted receive: neither inbox nor job survived.
+Timeline paused: fulfilment and notification recorded.
+[('Fulfilment', 'O7'), ('Notifications', 'D4'), ('Timeline', 'D4')]
+One effect per owner. Equivalent M10 reused O7. Conflicts rolled back.
+```
+
+The script creates its consumer tables once. To repeat the complete experiment, run both scripts against a fresh filename. Keeping the previous file makes it available for inspection and avoids silently erasing a successful result.
+
+## Trace the transaction and its tests
+
+Read `receive` in the order the database sees it.
+
+1. **Canonicalise the validated payload.** The fixed JSON structure is encoded with sorted keys and consistent separators. This compares meaningfully identical fixture objects without depending on input whitespace. A real consumer needs a contract-specific equivalence policy.
+2. **Look for the message in this consumer's scope.** A retained row with the same payload is an ordinary duplicate. The same message identity with changed fields raises a conflict.
+3. **Insert handling evidence in the open transaction.** At this point it has executed but has not committed. The injected exception verifies that the row does not survive alone.
+4. **Inspect the business identity.** A new M10 can still ask for O7. Matching retained terms can refer to the existing effect. Changed terms are a conflict even though the envelope has a new identity.
+5. **Insert an absent local effect.** Save the job or activity in the same transaction. The database constraints express the corresponding identities.
+6. **Commit before reporting completion.** Only after this transaction exits successfully should a real transport adapter acknowledge the delivery.
+
+The first test interrupts between inbox and effect. Reconnecting shows neither row. The next call creates both. Repeating it returns `duplicate`. These observations answer the ambiguous schedule in Figure 15.1.
+
+Next the test processes E9 for Notifications while Timeline remains paused. There is one notification effect and no activity. When Timeline later processes E9, it creates its own effect. A second Timeline call leaves that effect unchanged. Consumer identity is part of the question “has this been handled?”
+
+### Remove a part of the key
+
+Change the inbox primary key from `(consumer, message)` to `(message)`. Run producer and modified consumer against a fresh filename. Notifications accepts E9 first. Timeline cannot insert its own E9 row and the script fails with an integrity error. Two independent recipients have been forced to compete for one record.
+
+Production scope also includes tenant where required by the message and storage contract. Replicas of one logical consumer share its handling history. Timeline and Notifications have separate histories even if they run in the same host. Use that logical identity when configuring the handler and store.
+
+Sinew's pinned consumer uses tenant, consumer and message identity for the default inbox scope. The handler effect must join the supplied store transaction. A separate database commit would reopen the gap the lesson just tested. [Pinned consumer and inbox guide](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/messaging/consumer-and-inbox.md) · [Joined consumer example](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/samples/OutboxShop/Inventory.cs)
+
+## Separate a repeated delivery from a changed intention
+
+The final tests introduce two collisions.
+
+First reuse M9 with seven days. The inbox finds the earlier payload for three days and refuses the change. A message ID names the original envelope. Silently treating the changed payload as a harmless duplicate would hide a publishing or replay error.
+
+Then send M11 with O7 and seven days. The envelope is new, so the inbox alone would allow it. The business key finds O7 with the original terms and rejects the mismatch. The exception also rolls back the newly inserted M11 inbox row.
+
+M10 is different. It carries O7 with equivalent terms, and the model accepts the envelope without creating another effect. An application may instead quarantine unnecessary new envelopes under its contract, but it must preserve the single intended job and classify any term conflict.
+
+| Scope | Example identity | What must match |
 | --- | --- | --- |
-| HTTP submission or approval | Tenant, caller, operation name and retry key | Did this intended client operation already commit with these inputs? |
-| Consumer delivery | Tenant, logical consumer and message ID | Did this subscriber commit its local effect for this message? |
-| External provider | Stable operation identity within the provider's supported scope | Does the requested resource effect already exist? |
+| Client acceptance | Scoped approval retry key | Validated case, revision and decision intention. |
+| Consumer delivery | Tenant, logical consumer and M9 | The retained envelope under its payload policy. |
+| Allocation | Tenant and O7 within its defined operation scope | The original approved allocation terms. |
+| Replacement | O8 linked to a newly authorised request | Its own accepted intention, independently of O7. |
 
-A retry key is not a secret. A caller presenting someone else's key gains no authority. Recheck current access before returning a retained response. Bind the key to a fingerprint of the validated input, so reusing it for different terms produces a conflict.
+Deduplicating only by employee and resource type would suppress a legitimate replacement O8. Deduplicating only by message ID would miss M10 asking for the old O7. Pick identities according to the question being answered.
 
-Similarly, one consumer's inbox cannot stand for another's work. Notifications and Timeline both process E9. Two replicas of Notifications share the same logical consumer scope; Timeline has a separate scope. The Chapter 14 mutation deliberately removes that distinction and exposes a missing effect.
+## Cross the provider boundary without losing the original attempt
 
-## Make the local effect atomic
+The local effect in the lesson is a job. It is not a database at the provider. A worker later performs that external effect outside the receiving transaction.
 
-The inbox insert, job insert and any follow-up messages belong to the same consumer transaction. If the handler throws, roll all of them back. If the transaction commits and acknowledgement is lost, the repeated delivery finds the retained inbox record.
+Holding a database transaction open during a provider call retains locks and does not make a remote creation roll back with local state. Instead, record the operation and attempts, commit, then call the provider using O7 within its supported contract.
 
-A check followed by a separate transaction creates a gap. A crash after marking handled but before creating O7 strands work. Creating O7 before recording handled can repeat the insertion. The correctness property is the relationship between the records, not simply the presence of an inbox table.
+A provider may support an idempotency key, operation lookup, both or neither. Inspect the scope, argument matching and retention of those capabilities. Do not assume a provider knows ServiceMind's identity merely because it appears in a local table.
 
-Sinew's consumer supplies a store transaction for the handler effect. The default inbox scope uses tenant, consumer name and message ID. The handler must actually join its business writes to that transaction. Writing through another connection with an independent commit breaks the promised relationship. [Pinned consumer and inbox guide](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/messaging/consumer-and-inbox.md)
+Work through a provider that supports lookup.
 
-## Guard semantic duplicates too
+1. **Find the original job.** Inspect O7 and its accepted three-day terms.
+2. **Record the attempt.** Preserve enough context to investigate it after the worker stops.
+3. **Call the provider with the supported original identity.** Avoid allocating a new operation key for a network retry.
+4. **Lose the reply after creation.** Classify the result as uncertain. A timeout supplies no proof of refusal.
+5. **Look up the original attempt.** A confirmed Ref7 resolves the uncertainty. Record the reference and report the result to Requests.
+6. **Recheck the case.** If Maya cancelled while the call was in flight, retain Ref7 for targeted cleanup rather than offering it for use.
 
-A duplicate delivery repeats M9. A different message M10 can still request the same O7. Inbox deduplication by message ID does not recognise that as the same business intention.
+These steps are a design walkthrough for the provider simulator and real adapter. If the selected provider has no adequate lookup or repeat-protection contract, keep the operation unresolved and require controlled investigation. Local inbox success cannot establish a single billable external effect under every remote failure.
 
-Give the job table a uniqueness rule for the logical operation where the business requires it. A consumer can then classify M10 as an already registered allocation instead of creating a second job. Decide whether its payload matches the original intention. The same operation identity paired with different accepted terms is a conflict that deserves investigation.
+## Retain the evidence needed for recovery
 
-This protects the module against re-publishing mistakes and operator replay. It cannot automatically detect that two independently approved cases represent an employee accidentally asking for the same database twice. That is a separate business rule, with its own matching and user experience.
+Removing an inbox row changes what an old replay can prove. The operation constraint may still protect O7 after its inbox expires. If both are removed while Ref7 exists, the application can lose the link that prevents another creation.
 
-## Cross the provider boundary carefully
+Choose retention by effect and supported recovery window. Keep receipts for the promised browser retry period. Keep consumer evidence for the intended redelivery and replay period. Preserve operation history for outstanding obligations and external reconciliation. A Timeline activity can use the source decision identity to prevent duplicate history even when transport evidence ages out.
 
-After the inbox transaction creates O7, a worker calls the provider outside that transaction. Holding an open database transaction across a network call would retain locks and still fail to make the remote effect rollback with local state.
+Count attempts separately from effects. The exercise deliberately accepts repeated sends while producing one row per owner. A rising duplicate counter during recovery can be expected. A second resource for O7 needs investigation.
 
-If the provider supports an idempotency key, use O7 within its documented scope and retention window. If it supports lookup by operation reference, reconcile before repeating an uncertain call. If neither is available, record uncertainty and require controlled recovery. A caller can time out after the provider has allocated the resource.
+### Exercise the three boundaries
 
-A local inbox cannot guarantee a single billable external effect. The design combines local transactional guarantees with provider-specific reconciliation.
+Using the saved model, explain why each of these requires a different record.
 
-## Plan a failure experiment at each retry boundary
+- Priya retries after the HTTP response disappears.
+- RabbitMQ offers M9 after losing the consumer acknowledgement.
+- A provider creates Ref7 but its reply disappears.
 
-1. **Repeat the HTTP request.** Lose the response after D4 commits. Compare what happens when Priya uses the original retry key with the same request body, then with a different revision. Expect the original permitted receipt in the first case and a conflict in the second.
-2. **Repeat the delivery.** Lose the acknowledgement after the consumer commits. Redeliver M9, then deliver a different message with the same original O7 and equivalent terms. One check exercises the inbox. The other exercises operation uniqueness. Both should leave one allocation job.
-3. **Lose the provider reply.** Let the simulator allocate before timing out. Look for the original result under O7. If the case was cancelled in the meantime, use the original resource reference for release and keep the cancellation visible.
+The first uses the scoped receipt from Chapter 13. The second uses the inbox and local effect built here. The third requires evidence from the external operation. If an operator says “retry the failed request”, ask which boundary is unresolved before selecting an action.
 
-For each experiment record what the customer saw, which record proves the observed effect, and which state the operator should inspect next. Successful HTTP and broker responses are useful signals. A final check must also account for jobs and external resources.
-
-## Locate the last confirmed effect before retrying
-
-Follow one approval through D4, the allocation instruction M9 and the provider operation O7. At each interruption, inspect the records at the boundary that actually performed the work.
-
-| Where execution stopped | Last confirmed record | Recovery action |
-| --- | --- | --- |
-| The relay lost its acknowledgement from the broker. | D4 and the outgoing M9 record. | The relay may send M9 again with the same message identifier. |
-| The consumer stopped before its database transaction completed. | The delivery attempt. The inbox record and job may have rolled back together. | On redelivery, inspect the inbox and apply the local effect if it is still owed. |
-| The consumer saved the job and lost its acknowledgement to the broker. | The consumer's inbox entry and job O7. | Acknowledge the repeat delivery after recognising the committed effect. |
-| The provider call timed out. | The attempt for O7. The provider outcome is uncertain. | Consult the provider's existing-operation lookup or supported idempotency contract. Escalate if neither can resolve the attempt. |
-| The consumer rejects a missing required field on every delivery. | A recorded contract failure. | Quarantine the message under the delivery policy and fix the contract or mapping before an authorised replay. |
-
-A network interruption and an invalid field can both produce retries in an operator dashboard. Diagnose the cause before deciding how to respond. A brief interruption may clear on its own. An unchanged invalid message will still be invalid tomorrow. Make that distinction visible in the failure reason and in the action an operator can take. Chapter 31 traces those reasons across the service.
-
-## Set retention from recovery requirements
-
-Deduplication needs retained evidence. If the inbox entry expires before an old message can be replayed, that replay may run the handler again. A durable operation constraint can still protect the business effect, but the application must state its full recovery contract.
-
-Retain client receipts for the promised retry window. Retain inbox records for the maximum intended redelivery and replay window. Retain operation history long enough to reconcile remote effects and explain decisions. These windows need justified values when the deployment and support expectations are known.
-
-A retained identifier can itself become sensitive when it links users and activity. Store enough context for diagnosis without copying raw tickets, credentials or prompts into every record.
-
-## Inspect an HTTP receipt as business evidence
-
-A retained response is useful only if it identifies the same intended operation. Store the validated-input fingerprint, committed result and scope together. A repeat arriving while the first attempt is still committing may need to wait or retry the lookup; it must not create another case simply because the receipt was absent at the first read.
-
-The uniqueness constraint arbitrates concurrent first attempts. Returning a cached HTTP 201 before the first transaction commits would expose an identity the application might later roll back. Use the final committed receipt as the recovery source.
-
-Retention creates a public boundary. If the key is reused after its documented retention window, the service may no longer have enough evidence to return the old result. Preserve logical case and operation guards where the business requires longer-lived protection.
-
-## Explain duplicates to operators
-
-Separate the number of attempts from the number of logical effects. A healthy recovery drill can contain repeated sends and redeliveries. Its correctness criterion is the intended number of committed effects, together with an explainable record of the attempts.
-
-A duplicate counter rising during a relay restart can therefore be expected. A second provider allocation for O7 is a different event and should be investigated. Metrics that collapse both into “messages handled” obscure whether recovery preserved the business intention.
-
-When a payload differs under the same message identity, do not hide the conflict as an ordinary duplicate. It can indicate an application bug, a manual replay mistake or an integrity problem. Preserve the classification and avoid applying a partially understood change.
-
-## Handle an expired deduplication record
-
-Imagine M9 is replayed after its inbox row has been removed, while O7 still exists. The handler runs again, reaches the job constraint and discovers the original operation. That can still be safe if its result is explicitly handled.
-
-If O7 was also deleted while the provider allocation remains, the application has lost the evidence needed to prevent another effect. Recovery and retention policy must consider the external lifetime, not just database storage costs. The exercise should therefore include an old replay and a documented answer for whether automatic handling, rejection or operator reconciliation is appropriate.
-
-## Specify what it means for two requests to be the same
-
-An idempotency key is useful only when its scope and input comparison are defined. For approval, a meaningful scope includes tenant, authenticated caller, operation name and retry key. The stored request fingerprint should cover the validated intention, including case, expected revision and decision choice.
-
-A **fingerprint** is a reproducible representation or digest used to compare those inputs. Computing it over arbitrary incoming JSON bytes can classify harmless property ordering as a new input. Conversely, excluding the reviewed revision can treat approval of different terms as identical. Choose canonical validated fields and document their encoding.
-
-The retained result should refer to the original accepted decision. It should not rerun the policy and manufacture a new decision under today's clock while claiming to return yesterday's receipt. Current access governs disclosure of the retained result. Historical decision data explains the accepted action.
-
-Two simultaneous first attempts with the same key need a database uniqueness rule and transaction protocol. A process-local dictionary protects only one process and disappears on restart. The losing insert should resolve the committed receipt or produce a documented conflict, rather than leave a second partial decision.
-
-## Work a collision through the consumer boundary
-
-Suppose M9 originally contains O7 for three days. A later delivery also uses M9 but requests seven days. This is more than ordinary duplicate delivery. The same identity has been associated with a different intention.
-
-A consumer must follow its documented payload-mismatch policy. In the pinned Sinew consumer design, retained identity and payload checks can expose that conflict. Do not silently acknowledge it as an ordinary replay while hiding the changed terms. Investigate the publisher, operator replay tooling or envelope construction.
-
-Now give the changed payload a new message identity M10 but retain O7. The inbox correctly sees a new message. The operation's uniqueness and terms comparison must still reject a conflicting second intention. This is why the consumer needs both delivery identity and business identity.
-
-Finally, send a new approved replacement with O8 and a linked case. That can be legitimate new work. Deduplicating only by employee and resource type would incorrectly suppress it. The business decides when a new intention exists.
-
-## Follow the provider's actual contract
-
-Provider idempotency is scoped and time-bounded according to that provider's contract. Ask whether the key covers account, operation and region, how long it is retained, and what happens if arguments differ. Ask whether lookup can establish the result after a timeout.
-
-If the provider has no suitable key or lookup, the application cannot promise exactly one external effect under every ambiguous failure. It can retain Uncertain, stop blind automatic retries and ask an authorised operator to reconcile. That is a useful recovery design when stronger proof is unavailable.
-
-A transactional inbox can still guarantee one committed local job for a message. Keep that claim separate from the unresolved external effect. The operator should be able to see the job, attempts, last known response and original intended terms.
-
-## Use a worked retention boundary
-
-Assume a transport can replay messages older than the consumer's retained inbox entries. Deleting those entries allows an old delivery to look new. A permanent uniqueness rule on O7 may still protect allocation, while an activity table keyed only by a new local identifier could duplicate its entry.
-
-Review retention for each effect rather than choosing one universal number. Store original decision identity on activities. Keep operation constraints for the lifetime of the obligation. Retain enough receipt evidence for the supported client retry period. Where deletion is required, document which replay paths remain safe and which must be refused or migrated.
-
-## Exercise and worked reasoning
-
-An operator exports E9, edits a recipient address and republishes it with the same message ID. What should happen? Under a strict contract the message identity refers to the original payload. A changed payload under the same ID is a conflict. A corrected notification should be a new authorised operation with its own identity and a link to the original decision.
-
-Now delete the inbox but retain the unique O7 job. Redeliver M9. The handler may execute again, but the operation constraint should prevent a second logical job. Record which guarantee survived and which evidence disappeared. This distinction is essential when planning retention and disaster recovery.
+Now inspect the interval where Timeline was paused. D4 existed and Fulfilment had O7, but Maya's activity view contained no approval. Duplicate protection did not make every view current. Chapter 16 follows that discrepancy and decides which records the interface may trust.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](14-reliable-messaging-with-the-transactional-outbox.md) · [Next chapter](16-eventual-consistency-and-distributed-workflows.md)

@@ -1,6 +1,6 @@
 # Chapter 1. The architecture behind a simple request
 
-Before Priya can approve anything, ServiceMind has to decide what to show her. Maya's ticket asks for a development database for seven days and says her manager has already agreed. Alex, who manages development resources, needs both the exact request and an approval he can check later. Which parts of Maya's message should the application carry forward?
+Before Priya can approve anything, ServiceMind has to decide what to show her. The database task in Maya's onboarding request asks for seven days and says her manager has already agreed. Alex, who manages development resources, needs both the exact request and an approval he can check later. Which parts of Maya's message should the application carry forward?
 
 ServiceMind starts by keeping a **case**, the saved record of the request. The **terms** are the details someone can review, such as the type of database and the number of days it will be available. The original ticket stays with the case. If Maya revises her request, Priya can still see which terms she reviewed.
 
@@ -60,7 +60,7 @@ Within ServiceMind, the work falls into understandable responsibilities. Request
 
 A **sequence diagram** follows interactions over time. Each participant has a column. Read messages from top to bottom, following the labelled arrows between columns. An arrow back to the same participant represents work within it. The diagram below describes one successful execution, and the numbered walkthrough explains each step.
 
-Suppose Maya submits complete terms and Priya reviews them through ServiceMind.
+First follow a control history in which the seven-day terms stay unchanged and Priya reviews them through ServiceMind. We will then return to the open review and change one condition. The later worked case carries the three-day revision forward.
 
 ```mermaid
 sequenceDiagram
@@ -110,7 +110,7 @@ These cases reveal two different responsibilities. The application must remember
 
 ## Follow the case through a change of terms
 
-Maya's case keeps its identity when she changes the request from seven days to three. The original ticket and the accepted terms serve different purposes. The ticket explains how the request began. The **review revision** identifies the version of the complete terms presented for a decision.
+Return to the point before approval in the control history. Maya now changes the request from seven days to three. Her case keeps its identity. This changed-terms history is the one we carry into the implementation chapters. The original ticket and the accepted terms serve different purposes. The ticket explains how the request began. The **review revision** identifies the version of the complete terms presented for a decision.
 
 Suppose Priya still has the seven-day page open. She can be the right manager and still be looking at the wrong version. If she clicks **Approve**, ServiceMind can ask her to reopen the case and review the three-day version. It must be possible to tell later whether there was a decision about those three days or merely an attempt to approve an outdated page.
 

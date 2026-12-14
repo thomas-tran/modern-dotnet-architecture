@@ -77,7 +77,7 @@ sequenceDiagram
 
 ## Run the first experiment
 
-Follow the prerequisites above. The address 127.0.0.1 is loopback, meaning this computer. The port number 5080 selects the listening application. Keep the terminal running while using the form. The separate Native AOT exercise requires its compiler prerequisites. [Lab setup and verification](../../guide/01-onboarding-eligibility.md)
+Follow the prerequisites above. The address 127.0.0.1 is loopback, meaning this computer. The port number 5080 selects the listening application. Keep the terminal running while using the form. Chapter 34 introduces the separate native-compilation exercise and its compiler prerequisites. [Lab setup and verification](../../guide/01-onboarding-eligibility.md)
 
 1. **Start the lab.** From the repository root with the .NET 10 SDK, run `dotnet run --project src/ServiceMind.Eligibility`. Open <http://127.0.0.1:5080>. You should see the actor selector and a prefilled seven-day request.
 
@@ -149,7 +149,7 @@ A local model could improve recognition of that wording. It would add model file
 | An employee gets 403 for seven days | Repeat as the manager with exactly the same text. | A permitted duration still requires access to the review query. |
 | Refresh clears the previous result | Repeat the same input and compare the returned body. | The current endpoint computes an advisory answer. Durable submission is a later slice. |
 
-To finish the tour, explain the eight-day response to the developer who filed the report. A useful answer identifies the operation, the actor who invoked it and the rule that supplied the result. That explanation still holds if the result is later displayed in a CLI or served by the Native AOT executable.
+To finish the tour, explain the eight-day response to the developer who filed the report. A useful answer identifies the operation, the actor who invoked it and the rule that supplied the result. That explanation also holds if a different interface displays the same operation's result.
 
 ## Exercise and expected evidence
 

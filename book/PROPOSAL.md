@@ -4,65 +4,75 @@
 
 *Vertical Slices, Event-Driven Architecture and AI Agents*
 
-## Editorial decision
+## Reader and purpose
 
-Write a practical architecture book for developers and technical leads building or evolving a .NET application. The reader should be able to explain what an application decision establishes, who owns the work it creates, what happens when a dependency fails, and how to test the result.
+Write for developers and technical leads who can read basic C# and an HTTP request. Teach architecture, messaging, AI integration and digital trust from their first consequential use. Supply tool prerequisites before the exercise that requires them. Optional language and shell help belongs near the lab or in reference material.
 
-Use ServiceMind, a service desk for development resources, as the recurring application. Begin with Maya’s database request because the reader can understand the work before learning the software vocabulary. Expand to a five-task onboarding plan after showing how a single decision survives competing writes and interrupted delivery. Introduce Daniel’s contractor training evidence as a separate case with a different trust problem.
+The reader should finish able to structure an application around business operations, preserve a human decision through interruption, constrain an assistant and explain which evidence permits an external effect. ServiceMind is the continuing application. The main request prepares a developer for a team assignment, with repository access, a workspace, a temporary database, collaboration tools and training. Its first implemented operation follows the database request from submission to an identifiable allocation. The full [use case](SERVICEMIND-USE-CASE.md) and [Sinew feature coverage](SINEW-FEATURE-COVERAGE.md) define the wider demonstration.
 
-The book’s main design decisions are about code organisation, business ownership and communication across time. AI, selective disclosure, Azure and Native AOT earn their chapters when they solve an explicit problem in the workflow. Each mechanism needs a practical alternative and a reason for the choice.
+The book combines vertical slices, selective Clean Architecture principles and event-driven collaboration because they answer different questions about the same application. Each mechanism must earn its place through a demonstrated problem, a credible alternative and a decision the reader can revisit.
 
-## Why the eight-part sequence works
+## Editorial direction
 
-| Part | New problem introduced | The result the reader can carry forward |
+Retain the eight parts and forty chapter titles below. The [chapter journey review](CHAPTER-JOURNEY-REVIEW.md) assigns a distinct decision, activity and result to every chapter. The [second developmental review](SECOND-DEVELOPMENTAL-REVIEW.md) identifies the remaining practical gaps. Use both as the revision brief.
+
+A chapter starts with a result already established and a changed condition that requires new reasoning. It explains the concept, traces the mechanism, compares alternatives and develops an implementation or a worked decision. Verification returns to the initiating problem. End with the remaining uncertainty that the following chapter addresses.
+
+Each full definition, listing and original experiment has one primary teaching chapter. Later chapters recall the result briefly and apply it under a new condition. Repeated terms are useful when their consequences deepen. Repeated experiments need a different input, failure boundary or decision.
+
+Use word count only to estimate editorial work. Add detail that enables understanding or action. Remove explanations that do the same job twice.
+
+## Canonical ServiceMind history
+
+Maya asks to be ready for her Inventory assignment by her first pairing session. The umbrella request will become plan P12. Develop its database task first, requested for seven days. Her claim that Priya already agreed remains unverified text. Requests saves case R42. Confirmed catalogue terms establish review revision 1. Maya changes the duration to three days, creating review revision 2. Priya's attempt from an old page fails. After reopening the case she approves revision 2, recorded as D4.
+
+That decision creates the allocation instruction M9 for operation O7 and approval fact E9 for independent observers. A confirmed resource is Ref7. Alternate histories must name their branch point. In the cancellation history, release K7 targets Ref7. A replacement uses O8 and has its own authority.
+
+Part IV gives the umbrella request an accepted, separately versioned onboarding plan P12. Its database task references R42 and can count its already accepted resource only after a current permitted check. It cannot silently create another O7. Plan approval covers its stated additional tasks and reuse conditions. Daniel's contractor case remains R84 with O84, Ref84 and replacement O85.
+
+Use the same history in prose, schemas, captions and exercises. A term review revision and a case-state version have different meanings. Define each before comparing them.
+
+## What each part gives the next
+
+| Part | New problem | Result carried forward |
 | --- | --- | --- |
-| I | One request produces several decisions and outcomes | Separate a request, its eligibility, approval and resource availability. |
-| II | Changes to review and submission must remain understandable and safe | Locate the feature, name the owner and preserve the terms that the reviewer actually saw. |
-| III | Confirmed work must survive interrupted delivery and repeated attempts | Trace a committed instruction, one intended effect, delayed views and cleanup. |
-| IV | Ambiguous text makes a rigid form or parser costly for some cases | Compare a simpler baseline, validate proposals, then restrict the assistant’s role and tools. |
-| V | The organisation needs proof from outside its own directory | Establish who presents the evidence, what the issuer proved, and whether it still applies when work starts. |
-| VI | Dependencies and operating identities change across environments | Reproduce a local setup, map it to Azure and investigate an interrupted case from the records. |
-| VII | Startup, queue service and completed onboarding have different bottlenecks | Measure equivalent work, explain the limits of a result and choose a narrowly targeted change. |
-| VIII | A team or business domain may change the reasons for the original design | Test a transition without losing outstanding work and repeat the reasoning in procurement. |
+| I | A request contains claims and creates outcomes at different times. | Business history, observable requirements and a starting architecture decision. |
+| II | Changes cross feature, policy, module and storage boundaries. | Feature contracts, owned writes, generated dispatch and revision-aware approval. |
+| III | Confirmed work meets interrupted delivery and uncertain external effects. | Recoverable instructions, subscriber-scoped effects, truthful views and targeted cleanup. |
+| IV | Natural language and a wider onboarding plan create interpretation and delegation problems. | Evaluated proposals, authorised retrieval, accounted tasks and restricted tools. |
+| V | Contractor evidence comes from an outside issuer and can expire during a workflow. | Minimal verified assertions, one-time acceptance and execution-time policy. |
+| VI | Hosts, identities and retained work must survive environment changes. | Reproducible local dependencies, Azure deployment, diagnosis and restore procedures. |
+| VII | Startup, dispatch and completed work have different costs and bottlenecks. | Equivalent-work comparisons, qualified binaries and defensible capacity decisions. |
+| VIII | Ownership and business requirements change. | Migration and extraction decisions, transfer to procurement and a final contested access case. |
 
-The order serves the dependencies between ideas. Part II can preview events because module boundaries need a name for published facts. Part III teaches the delivery contract. Part IV can discuss a delegated status read after the earlier chapters establish caller identity and access. Part V takes the deeper look at trusted identities and credentials. Chapter 4 chooses a starting deployment. Chapters 37 and 38 deal with migration and ownership only after the reader has operational evidence to work from.
+## Practical centre and implementation commitments
 
-## Where to reduce repetition
+Build the smallest continuous local journey through saved submission, accepted terms, approval, outgoing work, a consumer job and a provider simulator result. Develop and test it before describing it as an implemented reference. Use .NET and Sinew for the application. PostgreSQL and RabbitMQ are the selected durable integration targets.
 
-| Related chapters | Division of responsibility |
+Small Python and SQLite experiments can isolate a mechanism. Their explanations must map the records and constraints back to the .NET application. A connected exercise should pass its actual output to the next exercise. Make a recorded fixture available when executing a model or a cloud deployment is optional.
+
+| Track | Required practical result |
 | --- | --- |
-| 4, 5–8 | Chapter 4 chooses a starting deployment. Chapter 5 locates the cost of a change. Chapter 6 groups operations. Chapter 7 protects business policy through dependency direction. Chapter 8 names capability owners and enforces their boundaries. |
-| 3, 9, 34 | Chapter 3 runs the small application. Chapter 9 explains how its Sinew feature fits together. Chapter 34 proves runtime compatibility under a measured publishing setup. |
-| 11–17 | Move from meaning and compatibility through the HTTP handoff, producer commitment, receiver and provider recovery, delayed views, and finally multi-step coordination. |
-| 18–23 | Establish whether a model improves the task, run one locally, validate its proposal, constrain retrieval, coordinate approved tasks and restrict delegated calls. |
-| 23–27 | Chapter 23 deals with a software actor’s bounded access. Chapter 24 establishes authority across all entry paths. Chapter 25 teaches what can be disclosed. Chapter 26 checks a presentation and saves evidence. Chapter 27 decides what to do when that evidence expires. |
-| 28–32 | Separate startup and connectivity, target cloud mapping, controlled rollout, daily diagnosis and restore behaviour. |
-| 33–36 | Separate dispatch cost, AOT compatibility, measurements of real responses and downstream capacity. |
-| 37–40 | Distinguish keeping an existing deployment, extracting ownership, transferring architecture to another domain and applying the complete reasoning to a failure. |
+| Sinew | Typed dispatch, explicit access, generated registration and a joined business/outbox transaction through normal entry paths. |
+| Durable workflow | One accepted revision, retained obligations, independent consumers and reconciliation of an uncertain provider result. |
+| Local AI | One recorded comparison of a small model and the rules baseline using the same labelled synthetic data, with errors and correction cost. |
+| Agent | One working proposal and clarification interaction plus a restricted status tool, linked to approved task execution. |
+| Advanced Sinew | Task-specific demonstrations of scheduling, bounded sagas, streaming, manifest review and recovery, with optional cohort, ordering, encryption and batch labs qualified against the pinned feature map. |
+| SD-JWT | Pinned .NET issuer, holder and verifier example followed by guarded application acceptance. |
+| Azure | Explained Bicep and pipeline files for the chosen mapping, scoped identities and a recorded recovery exercise. |
+| Performance | Correctness parity, raw startup observations, an equivalent-work comparison and a separately measured workflow. |
 
-Each new walkthrough should examine a decision its neighbouring chapter does not already demonstrate. Where another chapter establishes a guarantee, refer to it and continue with the new condition.
+The existing application verifies the eligibility query. Additional standalone lessons establish smaller storage, validation and accounting properties. Full .NET lifecycle, live messaging, model evaluation, protocol integration and Azure deployment remain implementation milestones. State the boundary before each exercise.
 
-## Depth and example choices
+## Reader edition and diagrams
 
-Use 90,000–120,000 words as a planning range for the full edition. Add depth when it helps readers make a decision or reproduce an outcome. Remove duplicate theory when a worked history already establishes the point. Use a shorter chapter where a rule or lab has one clear job.
+The reader edition contains narrative, concepts, worked decisions, code, exercises and reference material. Editorial milestones and review reports stay in repository planning documents.
 
-Show Sinew’s generated routing and access checks through the running eligibility query. Explain the outbox, inbox, saga and manifest where each solves the business problem at hand. Tie framework claims to its pinned release. Use the five-task onboarding plan to show AI-assisted interpretation alongside human approval and explicit task completion. Compare a small local model against rules before selecting one.
+Use a few meaningful main sections in each chapter. Group related reasoning under them. A diagram must expose a relationship, state transition or ordering that matters to the decision. Show transaction boundaries where atomicity matters, distinguish source references from runtime calls and show actual prerequisites in a task graph. Explain one changed arrow or failure position.
 
-Prefer directory evidence when the organisation already owns the training assertion. Use SD-JWT for the contractor scenario when selective disclosure reduces data collection and the issuer relationship justifies verification. Start the development journey on a laptop, map the same responsibilities to Azure, and qualify another cloud only when the adopter needs it. Compare Native AOT and regular publishing through the same public behaviour before measuring a runtime difference.
+Open each part with a short account of the new difficulty and what the reader already has. Chapter conclusions name the achieved result and a remaining problem. The final chapter asks readers to decide which access can be removed after cancellation when some grants predate the plan. Supply the worked reasoning after the problem.
 
-## Reader edition
-
-The book should be understandable without a repository, cloud account or model download. Start sections with the reader’s problem when it gives the term meaning. Explain specialised terms before requiring them in an example. A small table or a labelled sequence should answer a question that prose alone would take longer to resolve.
-
-Use the following evidence categories in the chapters that need them.
-
-- An executable companion exercise names the tools, commands, inputs, expected output and test scope.
-- A standalone teaching example isolates the rule it demonstrates and explains how to transfer its assertions to an application.
-- A design walkthrough states its assumptions and gives the expected records and outcomes for a future implementation or an adopter’s system.
-
-Reserve implementation milestones, editorial status and publication approvals for repository planning documents. The reader edition contains only the Introduction, chapters, exercises and reference material. Use working examples to show Sinew’s typed dispatch, access declaration and source generation. Treat messaging, agent control, digital trust and cloud integrations as architectural designs until their whole-system evidence exists.
-
-The long-term publication includes a web edition, PDF, EPUB, companion source and figure assets. Books should retain the same figures, section titles and example boundaries across all formats. Maintain primary references where a feature, protocol or tool behaviour can change.
+Preserve the same figures, captions and example boundaries across offline web, PDF and EPUB editions. Primary sources support changing API, protocol and platform claims. The supplied architecture and AI books guide exposition and progression.
 
 ## Chapter outline
 
@@ -148,9 +158,7 @@ The long-term publication includes a web edition, PDF, EPUB, companion source an
 
 ## Release acceptance
 
-Preserve chapter names and order unless a substantive dependency or audience issue warrants a change. Validate all navigation and illustrations after copy edits. Execute the printed lessons and exercise the application through its public interface. Record which results apply to the SQLite models, .NET eligibility host, local infrastructure and startup measurements.
-
-Qualify the complete durable workflow, selected small-model evaluation, protocol-level credential verification and the Azure deployment separately. Require an independent technical and editorial review for a formal edition. The roadmap tracks companion milestones, review and publication metadata.
+Verify the chapter journey, implementation commitments and repeated explanations against the publication plan. Execute the printed lessons and the implemented application through its normal entry paths. Qualify the PostgreSQL, broker, model, protocol and cloud integrations independently. Require independent technical and educational review, corrected proofs and final release metadata before publication.
 
 ## Editorial references
 

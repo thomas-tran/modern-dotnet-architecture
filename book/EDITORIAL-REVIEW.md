@@ -141,3 +141,11 @@ The previous revision established a better opening and cleaner reader editions. 
 | 37–40 | Start with an ownership correction inside the current deployment, make worker cutover authority explicit, distinguish supplier and budget outcomes, and finish with a worked capstone tied to the existing executable lessons. |
 
 The reader editions mark each part at its first chapter. The revised proposal and editorial notes stay outside the book. No integration result has been promoted from an isolated lesson to an end-to-end claim.
+
+## Journey revision on 14 December 2026
+
+The current brief is the [chapter journey review](CHAPTER-JOURNEY-REVIEW.md) and [second developmental review](SECOND-DEVELOPMENTAL-REVIEW.md). The proposal, publication plan and roadmap now prioritise distinct chapter outcomes and connected implementations. The broader [ServiceMind request](SERVICEMIND-USE-CASE.md) motivates the [Sinew feature demonstrations](SINEW-FEATURE-COVERAGE.md). The pinned source identifies workflow-engine, saga-host, stream, batch and ordering limits that the application must not conceal.
+
+Chapters 13–17 were rewritten as a continuous investigation of browser receipt recovery, producer commitment, receiving effects, delayed views and compensation. Chapters 14 and 15 now share saved messages in a disposable SQLite file. Their printed lessons and deliberate failure mutations passed. The revision also corrected the introduction and continuity in Chapters 1, 3, 6, 7, 9, 10, 11, 19, 20, 22 and 40. Full query code remains in 9, conditional approval SQL in 10 and two-runtime publishing in 34.
+
+The remaining chapters retain their draft status. Their detailed future implementation work is listed in the roadmap. This batch does not complete the continuous .NET lifecycle, real transport, local-model evaluation, .NET verifier or Azure deployment.
