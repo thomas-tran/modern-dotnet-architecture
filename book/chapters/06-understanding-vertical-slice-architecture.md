@@ -53,9 +53,9 @@ Separating reading and changing operations is a modest application of **Command 
 
 The contracts expose why one shared mutable request object is awkward. Submission can accept incomplete language. Approval requires complete accepted terms. Their common ticket origin does not give them the same writable fields or authority.
 
-## Establish R42 without inventing approval
+## Save Maya’s database request
 
-The Requests host saves the ticket. This local exchange selects Maya through the synthetic actor header. The adapter establishes her tenant and user identity.
+When Maya submits the database ticket, ServiceMind saves a **case**, the record that keeps the request and its progress together. In this exercise the case identifier is **R42**. Maya can use it to reopen the same request later. The local API recognises her through the synthetic actor header and looks up her tenant and user identity.
 
 ```http
 POST /requests HTTP/1.1
@@ -73,7 +73,7 @@ Content-Type: application/json
 {"id":"R42","ticket":"Development database for 7 days. My manager already approved it.","state":"awaiting-terms","revision":0,"days":null,"decisionId":null,"operationId":null}
 ```
 
-R42 is a short teaching label, not a prescribed identifier format. The sample DTOs may use Guid while the diagrams and contracts abbreviate it for readability. Treat identifiers as opaque references; their numbers do not establish order or permission.
+The case identifier appears in both the response body and the Location header. Use that link to reopen the saved request. ServiceMind still checks who is making the read.
 
 The ticket is preserved even though the bounded eligibility parser would send that wording for manual review. Submission promises intake, not successful interpretation. Requests next asks Maya to confirm the catalogue item database.dev and seven days. Those complete terms establish review revision 1.
 
@@ -126,7 +126,7 @@ The recovered result matters if Maya loses the HTTP reply. This chapter identifi
    Invoke-RestMethod $base -Method Post -Headers $maya -ContentType 'application/json' -Body $ticket
    ```
 
-   The response names R42, shows state awaiting-terms and gives revision 0. At this point SQLite holds the raw intake. No reviewable terms have been accepted.
+   The response gives Maya’s database case its identifier, R42, and shows awaiting-terms at revision 0. At this point SQLite holds the raw intake. No reviewable terms have been accepted.
 
 3. **Repeat the submission.** Send the same ticket with the same case identifier. You recover the existing case. Changing the ticket and reusing R42 returns HTTP 409 because the same intake identity cannot represent two different instructions. The client supplies the case identifier in this lab. Chapter 13 develops a separate receipt where a caller needs to recover a particular accepted decision.
 

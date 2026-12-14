@@ -2,7 +2,7 @@
 
 The local design now names each process, retained record and connection. Sarah asks the team to run the same journey in an Azure sandbox. Alex can replace the RabbitMQ address with another endpoint, but that alone cannot create equivalent subscriptions, permissions or recovery behaviour.
 
-A **cloud mapping** assigns application responsibilities to hosted services and their operating identities. A **managed identity** identifies a workload without embedding a long-lived application secret. A **replica** is a running instance of an application revision. These deployment concepts must not change the meaning of R42, its approved terms or the original O7.
+A **cloud mapping** assigns application responsibilities to hosted services and their operating identities. A **managed identity** identifies a workload without embedding a long-lived application secret. A **replica** is a running instance of an application revision. The cloud deployment must preserve Maya’s approved database terms and continue to track the same allocation if a worker restarts or a message is delivered twice.
 
 This chapter chooses the Azure topology. Chapter 30 turns its messaging and identity foundation into source-controlled declarations.
 
@@ -40,7 +40,7 @@ Use a concrete route table.
 
 The two approval subscriptions are independent. Two replicas of Notifications share notification work. They must not take Timeline's messages or replace its inbox scope.
 
-A queue declaration alone does not determine business order. Repeated delivery and cross-destination ordering still need the application guards from Part III. Broker-level duplicate controls do not replace the lifetime of O7 or its provider reconciliation policy.
+A queue declaration alone does not determine business order. Repeated delivery and cross-destination ordering still need the application guards from Part III. The broker can suppress some duplicate deliveries. Fulfilment still tracks the original allocation (O7) so it can look up what the provider did if a reply goes missing.
 
 ```mermaid
 flowchart TB
@@ -68,7 +68,7 @@ This is a logical hosting view. Several roles may initially share a deployment, 
 
 At 09:00 all broker entities are empty. At 09:01 Priya approves a case. The decision and messages commit in PostgreSQL. If the relay has stopped and only broker depth can wake a worker, nothing observes the pending rows.
 
-Watch three signals after that approval. The oldest unsent outbox row gets older, Service Bus still has zero messages, and the consumer has nothing to receive. Increasing the consumer count cannot move M9 across the first boundary. Keep a relay active, or verify a mechanism that wakes it from pending database work. Once it publishes M9 the queue can wake a consumer. This is why the diagram needs two answers to “what starts the next piece of work?”
+Watch three signals after that approval. The oldest unsent outbox row gets older, Service Bus still has zero messages, and the consumer has nothing to receive. Adding more consumers leaves the allocation command (M9) waiting in the database until the relay sends it. Keep a relay active, or verify a mechanism that wakes it from pending database work. Once it publishes M9 the queue can wake a consumer. This is why the diagram needs two answers to “what starts the next piece of work?”
 
 Container Apps supports declared scaling rules and replica limits. For an always-present role, the configured minimum must retain an active replica. The specific service signal still needs to correspond to that role's actual work. [Container Apps scaling](https://learn.microsoft.com/en-us/azure/container-apps/scale-app)
 

@@ -1,8 +1,8 @@
 # Chapter 27. Integrating verifiable evidence into business workflows
 
-At 09:00 UTC ServiceMind accepts Daniel's training evidence for R84. It remains valid until 10:00. Priya approves the three-day revision at 09:50. The allocation instruction waits while the provider is unavailable.
+At 09:00 UTC, ServiceMind accepts Daniel’s training evidence for his database case (R84). It remains valid until 10:00. Priya approves the three-day revision at 09:50. The allocation instruction waits while the provider is unavailable.
 
-At 10:01 the worker is ready to start O84. The credential was genuine and the approval really happened. The required evidence is no longer current. The application needs to preserve those historical facts while refusing an effect that its current policy does not allow.
+At 10:01 the worker is ready to start Daniel’s original database allocation (O84). The credential was genuine and the approval really happened. The required evidence is no longer current. The application needs to preserve those historical facts while refusing an effect that its current policy does not allow.
 
 **Evidence validity** concerns the assertion and its time or status conditions. **Eligibility** applies business policy to that evidence and the requested resource. **Approval** records the human decision. **Execution authority** determines whether the external effect may proceed now. This chapter places those decisions on a timeline.
 
@@ -25,7 +25,7 @@ A validity boundary is an instant. If expiry is 10:00, evidence is no longer cur
 
 ## Preserve the receipt without treating it as permanent permission
 
-A minimal accepted receipt can retain the following facts.
+After verifying the credential, Requests records an evidence receipt (EV84). The receipt names Daniel’s case and required course, when ServiceMind checked the evidence, and when it expires.
 
 ```json
 {
@@ -43,7 +43,7 @@ A minimal accepted receipt can retain the following facts.
 
 These synthetic UTC instants make the worked history unambiguous. The receipt states what was accepted and for which purpose. It contains no score, private key or raw presentation.
 
-Requests owns the evidence relationship and the current case. Fulfilment owns the job, attempts and provider reference. The worker obtains a narrow current verdict from the owner. It does not update the receipt or substitute fresh evidence from another case.
+Requests keeps the evidence receipt with Daniel’s case. Fulfilment records the database allocation, its attempts and the provider reference. Before calling the provider, the worker asks Requests whether the evidence for this case and revision is still valid.
 
 A result such as PermittedToStart should identify tenant, case, revision, operation and the validity of that verdict. An old cached allow cannot silently implement a current-check promise. If the owner or a required issuer-status source is unavailable, follow the stated pending or blocked policy.
 
@@ -86,7 +86,7 @@ Use `TimeProvider` or an equivalent injected clock in .NET so the expiry boundar
 
 ## Handle expiry after the provider starts
 
-Return to 09:59 with the same evidence. This time the start verdict passes and the provider accepts O84. At 10:01 it returns Ref84.
+Return to 09:59 with the same evidence. This time the evidence is still valid when the worker starts the allocation. At 10:01 the provider returns Ref84, its reference to Daniel’s new database.
 
 Draw a vertical line at 10:00 between the provider’s two observations. On the left, Daniel was eligible when O84 started. On the right, Ref84 exists and the evidence has expired. If the worker discards the reply, it loses the name of the resource it must account for. If it exposes Ref84, it breaks the readiness rule. Save the reference, keep access blocked and record the cleanup owed under the adopted policy. Priya’s 09:50 approval still describes a real historical decision.
 
@@ -109,7 +109,7 @@ The first ServiceMind workflow closes the blocked case and creates a linked repl
 
 That policy costs another review. It keeps the initial model clear while avoiding an unexplained amendment that reactivates an uncertain or compensated operation. A later same-case renewal can be designed, but it must specify what changes, which outcomes can be reused and which decision authorises them.
 
-P84, Daniel's wider onboarding plan, can show useful partial progress. Team tools and training assignment may already be complete while resource access is blocked. A receipt for R84 does not automatically authorise unrelated plan tasks. Each owner checks the required evidence scope and current policy.
+Daniel’s wider onboarding plan (P84) can still show useful progress. Team tools and training assignment may already be complete while resource access is blocked. A receipt for R84 does not automatically authorise unrelated plan tasks. Each owner checks the required evidence scope and current policy.
 
 Do not rerun the entire plan with new identities because one task needs renewal. Link the replacement where the plan policy permits it and retain the original accepted task history. Explain the changed authority to the reviewer.
 

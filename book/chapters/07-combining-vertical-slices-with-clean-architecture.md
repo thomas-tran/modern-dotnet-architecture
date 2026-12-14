@@ -57,7 +57,7 @@ A permitted read can make a simpler choice. A tenant-filtered queue projection n
 | Are these still the reviewed terms? | Expected revision and current stored state | Conditional persistence operation |
 | What work follows the decision? | Accepted decision and retained obligations | Owning transaction |
 
-The synthetic lab evaluator checks a reviewer ID. A real approval needs the relationship between Priya and R42. A global Boolean called isManager cannot express that relationship.
+The synthetic lab evaluator checks a reviewer ID. Before approving Maya’s database request, ServiceMind must check that Priya is assigned to review that case. A global Boolean called isManager cannot express that relationship.
 
 The same distinction applies to an agent acting for Priya. It remains a software actor. An entry adapter that silently converts it into Priya's human identity can defeat a user-only declaration before the resource rule runs.
 
@@ -129,7 +129,7 @@ A passing table leaves a deliberate question. What if one of those facts changes
 
 ## State the guarantee at commitment
 
-Return to the pre-approval branch of R42. The handler reads revision 1 and the policy permits Priya's attempt. Maya's edit then commits revision 2 before the approval write.
+Return to Maya’s database case (R42) before Priya approves it. The handler reads revision 1 and the policy permits Priya's attempt. Maya's edit then commits revision 2 before the approval write.
 
 ```mermaid
 sequenceDiagram

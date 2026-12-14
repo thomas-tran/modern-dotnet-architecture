@@ -10,7 +10,7 @@ This chapter establishes the vocabulary for Part III. Its diagrams describe the 
 
 ## Recognise an intention in the message
 
-Name the messages by their meaning. FulfilRequest is addressed to the owner of resource work. RequestApproved describes the established decision and can interest several subscribers. GetRequestStatus asks for a permitted view and leaves the business state intact. In the continuing history, message M9 carries FulfilRequest for O7. Message E9 carries RequestApproved for D4. The short labels identify envelopes. The names explain what recipients are being told or asked to do.
+ServiceMind sends two messages after Priya approves Maya’s database request. M9 is the fulfilment command, named FulfilRequest. It tells the Fulfilment module to carry out the original database allocation (O7). E9 is the approval event, named RequestApproved. It tells Notifications and Timeline that Priya’s decision (D4) has been recorded. The message identifiers let each recipient recognise a repeated delivery. The command and event names tell the recipient how to respond.
 
 | Message | Meaning | Responsible participant |
 | --- | --- | --- |

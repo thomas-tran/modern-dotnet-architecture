@@ -118,7 +118,7 @@ The result is a more precise read contract. It also gives us evidence for choosi
 
 ## Contrast a policy change
 
-Now run a separate design exercise. The catalogue owner proposes reducing the maximum duration from seven days to five. This hypothetical amendment is not applied to the continuing R42 history or the running seven-day fixture.
+Now run a separate design exercise. The catalogue owner proposes reducing the maximum duration from seven days to five. Use the five-day limit only for this exercise. Maya’s database request and the running eligibility lab still use the seven-day limit.
 
 Eligibility and acceptance of new terms need the revised rule. A display DTO cannot own it. The authoritative calculation belongs to Requests, where operations can call it when their promises require that policy.
 

@@ -1,6 +1,6 @@
 # Chapter 8. Designing a modular monolith
 
-The provider reports that O7 produced database Ref7. Timeline's developer proposes updating the case to Ready while appending the activity entry. It seems economical: both tables are in the same database.
+The provider tells ServiceMind that Maya’s database is ready. The developer working on Timeline, the module that records activity, proposes marking Maya’s request Ready while adding an entry to her activity history. It seems economical: both tables are in the same database.
 
 Requests may already have accepted Maya's cancellation. A real provider result does not decide whether the case can offer that resource for use. The proposed shortcut would give a presentation component authority over the business state.
 
@@ -18,7 +18,7 @@ Use the initial deployment choice from Chapter 4. One team can build and release
 | Notifications | Delivery jobs and attempts | Notification progress |
 | Timeline | Activities and projection positions | Derived history |
 
-Ownership includes recovery. Fulfilment investigates whether Ref7 exists after a lost reply. Requests decides whether current case intent permits availability. Timeline explains the facts it has observed.
+Each module also owns part of recovery. Fulfilment tracks the allocation operation, identified as O7 in the examples. If the provider replies, Ref7 is the provider’s reference to the database it created. If the reply is lost, Fulfilment uses O7 to look up the original allocation. Requests checks whether Maya’s database request still allows access. Timeline shows the recorded activity.
 
 A **schema** can group tables under an owner. Separate assemblies and internal types can restrict code references. Neither a schema name nor a project name automatically prevents a developer from bypassing the public operation.
 

@@ -1,6 +1,6 @@
 # Chapter 32. Reliability, security and production readiness
 
-Oliver resolves the uncertain O7 by finding Ref7 at the simulator. The team then restores an earlier database snapshot as a recovery exercise. In that snapshot O7 is still pending. The provider retains Ref7.
+Oliver looks up Maya’s original allocation (O7) in the provider simulator and finds the database it created (Ref7). The team then restores an earlier snapshot of the application database. The restored job says the allocation is still pending, while the provider still has the database.
 
 Every process can start successfully while the restored application is about to repeat an effect. Restoring files and reopening traffic is therefore only part of recovery. The team must decide which service it can safely resume and what evidence it needs for the uncertain interval.
 

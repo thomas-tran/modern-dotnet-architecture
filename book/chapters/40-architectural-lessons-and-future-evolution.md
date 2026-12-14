@@ -1,6 +1,6 @@
 # Chapter 40. Architectural lessons and future evolution
 
-Maya cancels P12 before the Inventory onboarding is complete. Her screen changes to Cancelled. A few minutes later she can still open the repository.
+Maya cancels her Inventory onboarding plan (P12) while some tasks are still pending. Her screen changes to Cancelled. A few minutes later she can still open the repository.
 
 That might be a defect. It might also be the correct result. Maya already held repository access before P12, and another team still needs it. A plan's status cannot answer who owns each grant or which access the organisation intends to remove.
 
@@ -8,7 +8,7 @@ This final case asks you to extend ServiceMind without losing the distinctions d
 
 ## Start with the evidence, then choose the rule
 
-Use a separate cancellation branch of the P12 journey. In this branch, Maya has confirmed and Priya has approved the five-task plan. Its database task reuses the eligible R42 operation O7. That reuse was explicitly accepted when P12 was reviewed.
+For this exercise, start from the approved five-task plan. Its database task uses the database that was already allocated for Maya’s separate database case (R42). Priya approved that reuse when reviewing the plan. The original allocation is O7. The provider calls the resulting database Ref7. If cancellation requires release, K7 identifies the release instruction.
 
 The repository catalogue item has become more precise. It requests access to two repositories. Inventory access already exists. A new sandbox grant is created for this plan. Another team's grant is independent.
 
@@ -18,9 +18,9 @@ The repository catalogue item has become more precise. It requests access to two
 | G2 | Sandbox contributor grant created by operation OR12 for P12 | This plan has an attributable provider effect |
 | G3 | Separate team grant managed outside P12 | Another owner still requires access |
 | O7 and Ref7 | Database allocated for R42 and explicitly reused by P12 | One original allocation exists, with no other active use in this branch |
-| Workspace task | Assignment exists; no irreversible attendance outcome | Its cancellation follows the workspace contract |
+| Workspace task | A workspace has been assigned | The workspace owner checks its state and applies its own cancellation policy |
 | Tools task | No provider call has started | There is no completed outside effect to reverse |
-| Training task | Course assignment exists | Assignment is not evidence of completion |
+| Training task | The course has been assigned | Course completion still needs its own evidence |
 
 The table intentionally distinguishes a grant from effective access. A provider may combine direct grants, group membership and inherited permissions. Removing G2 may still leave access through G1 or G3.
 
@@ -64,7 +64,7 @@ sequenceDiagram
 
 *Figure 40.1. Cancellation changes intent first. Each owner resolves the effects within its authority, while preserved access and unfinished cleanup remain visible.*
 
-The plan owner does not directly edit every resource table. It retains cancellation obligations and lets each owner interpret its own effects. The repository owner targets G2. Requests and Fulfilment preserve the relationship from R42 and O7 to Ref7 and K7.
+The plan records which tasks require cancellation. The repository module removes only the sandbox grant (G2). Requests checks whether the database case may be cancelled, and Fulfilment uses the provider’s database reference to carry out the release.
 
 A duplicate cancellation must converge on those same counter-actions. It must not create a broad grant removal or a fresh database-release target. A delayed allocation reply still belongs to its original operation.
 
@@ -116,7 +116,7 @@ The following cases form a focused acceptance specification for the combined imp
 
 The executable producer and receiver lessons in [Chapter 14](14-reliable-messaging-with-the-transactional-outbox.md) and [Chapter 15](15-idempotency-inboxes-and-duplicate-delivery.md) exercise local commitment and repeated delivery. They do not by themselves establish these provider and ownership behaviours. Implement the cases against a simulator, then qualify the actual adapter contract.
 
-For Daniel's separate P84, evidence expiry adds another reason work cannot start or become ready. It does not authorise removing unrelated access. The verifier lesson in [Chapter 26](26-verifying-contractor-credentials.md) supplies a protocol check, while the resource owner still decides which current effect is allowed.
+For Daniel’s separate onboarding plan (P84), evidence expiry adds another reason work cannot start or become ready. It does not authorise removing unrelated access. The verifier lesson in [Chapter 26](26-verifying-contractor-credentials.md) supplies a protocol check, while the resource owner still decides which current effect is allowed.
 
 ## Let the architecture earn its place
 

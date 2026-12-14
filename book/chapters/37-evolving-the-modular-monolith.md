@@ -45,7 +45,7 @@ flowchart TB
 
 ## State the acceptance condition before changing code
 
-Today, support can find D4, the intended O7 and a later release K7 through a costly join. Tomorrow, the activity view must show those same related facts even if one arrived twice or later than another.
+Today, support joins several tables to trace Maya’s database from Priya’s approval (D4) to allocation (O7) and eventual release (K7). The new activity view must preserve those relationships even if a message arrives late or twice.
 
 Define a stable activity key from the source owner and source fact identity. Store the original case and operation relationships, occurrence time and observation time. Do not use insertion order as proof of business order. A delayed allocation outcome can be observed after a cancellation that it causally preceded at the provider.
 
@@ -111,7 +111,7 @@ Never enable a second writer merely because its database copy appears current. C
 
 The same discipline applies to adding repository access beside database allocation. Store repository terms with their own validation and provider semantics. Do not add a series of nullable database fields until every combination becomes representable.
 
-A shared approval envelope may identify the resource-specific terms being reviewed. It must still bind the human decision to their exact revision. Changing a task template affects new plans or an explicitly reviewed amendment. A deployment cannot silently add repository administration to an already approved P12.
+A shared approval envelope may identify the resource-specific terms being reviewed. It must still bind the human decision to their exact revision. Changing a task template affects new plans or an explicitly reviewed amendment. A deployment cannot silently add repository administration to Maya’s already approved onboarding plan.
 
 This is where vertical slices help the evolution. The new operation has a clear input, policy and result. Clean dependency rules keep provider mechanisms outside the policy. Neither requires a universal base request that erases the differences between resources.
 

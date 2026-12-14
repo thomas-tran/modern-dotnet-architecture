@@ -24,7 +24,7 @@ An unfamiliar term may appear early with the definition needed there. Its primar
 
 ## Maintain one history
 
-Use the canonical history in the proposal and [reference architecture](REFERENCE-ARCHITECTURE.md). Introduce identifiers with their meanings. Before an alternate outcome, identify the exact point where its history diverges.
+Use the canonical history in the proposal and [reference architecture](REFERENCE-ARCHITECTURE.md). Write the person, record or action in full when a chapter first brings it into the example. Pair it with the identifier if a lab, figure or later step uses that value. Before an alternate outcome, identify the exact point where its history diverges.
 
 The main case is R42. Seven-day review revision 1 becomes three-day review revision 2. D4 approves that revision, M9 directs O7 and E9 reports the decision. Ref7 is the resulting allocation. K7 releases Ref7 after cancellation. O8 is a separately authorised replacement.
 

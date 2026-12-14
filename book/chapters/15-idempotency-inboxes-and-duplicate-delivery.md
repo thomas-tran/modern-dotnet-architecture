@@ -1,6 +1,6 @@
 # Chapter 15. Idempotency, inboxes and duplicate delivery
 
-The relay sends M9 from the outbox created in Chapter 14. Fulfilment saves job O7, then loses its connection before the broker receives its reply. Another worker receives M9.
+The relay sends the database allocation command (M9) from Chapter 14’s outbox. Fulfilment saves the allocation job under its original operation identifier (O7). Before the broker receives the worker’s acknowledgement, the connection drops. The broker delivers the same command to another worker.
 
 Oliver sees two deliveries. Maya asked for one database. Should he stop the second worker, delete the message or let the worker continue? The answer depends on what the first worker committed.
 

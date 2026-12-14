@@ -1,6 +1,6 @@
 # Chapter 14. Reliable messaging with the transactional outbox
 
-Priya's approval now has a precise meaning. Requests must retain decision D4, the browser receipt and the work owed for the three-day revision. Alex writes those records, then tries to send the allocation instruction. The broker is unavailable.
+Priya has approved Maya’s request for three days. Requests needs to save her decision (D4), a receipt for the browser and the work the approval triggered. Alex tries to send the instruction to allocate the database. The broker is unavailable.
 
 It is tempting to catch the error and tell Oliver to retry later. What will Oliver retry after the process stops? A log line is evidence that something happened. It is a poor substitute for the exact instruction the application promised to deliver.
 

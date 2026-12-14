@@ -1,14 +1,14 @@
 # Chapter 31. Observability, diagnostics and operational recovery
 
-The release is recorded and its worker can receive. Maya still sees **Awaiting fulfilment** for R42. The web endpoint answers health probes and the fulfilment queue is empty. Oliver has to decide whether to replay a message, restart a process or investigate the provider.
+The team has recorded the deployment and confirmed that its worker can receive messages. Maya’s database case (R42) still shows **Awaiting fulfilment**. The web endpoint answers health probes and the fulfilment queue is empty. Oliver has to decide whether to replay a message, restart a process or investigate the provider.
 
 Priya offers to approve the request again. Oliver has one lookup to make before he answers her. Choose where you would spend it. This is a worked sandbox scenario with the three-day approval D4 and allocation O7.
 
 | Observation | Available evidence |
 | --- | --- |
-| Requests | D4 exists and R42 is awaiting fulfilment. |
-| Outgoing publisher | M9 is recorded as sent. |
-| Fulfilment consumer | Its inbox entry and job O7 committed. |
+| Requests | Priya’s approval (D4) is recorded. Maya’s database case is awaiting fulfilment. |
+| Outgoing publisher | The allocation command (M9) was sent. |
+| Fulfilment consumer | The inbox entry and original allocation job (O7) were saved. |
 | Provider attempt | The call timed out before a result was saved. |
 | Timeline | The approval activity exists. |
 
@@ -100,7 +100,7 @@ sequenceDiagram
 
 *Figure 31.1. Investigation moves forward from confirmed local work to the uncertain external effect. Reconciliation preserves the original operation instead of starting a replacement.*
 
-If the provider confirms Ref7, record it and let the owner evaluate current case policy. If the provider cannot establish the outcome, retain uncertainty and escalate under its contract. A fast restart is not evidence that another creation is safe.
+If the provider confirms that it created database Ref7, Fulfilment records the reference. Requests then checks whether Maya’s case still permits her to use it. If the provider cannot establish the outcome, retain uncertainty and escalate under its contract. A fast restart is not evidence that another creation is safe.
 
 ## Distinguish retryable, rejected and isolated work
 

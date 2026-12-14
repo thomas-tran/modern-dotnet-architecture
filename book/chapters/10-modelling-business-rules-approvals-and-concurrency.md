@@ -42,7 +42,7 @@ The C# and SQLite exercise below makes conditional writes, rollback and competin
 
 ## Reproduce the stale approval over HTTP
 
-Continue from R42 at seven-day revision 1 in Chapter 6. Run these commands in the same PowerShell terminal while the Requests host is listening.
+Continue from Maya’s database case (R42), where Chapter 6 saved the seven-day terms as revision 1. Run these commands in the same PowerShell terminal while the Requests host is listening.
 
 1. **Open Priya's view.** Inspect the revision she will send back with her decision.
 
@@ -78,7 +78,7 @@ The release test sends two concurrent approval requests and requires one success
 
 A case is the continuing request. Its identity lets Maya find it after an edit. A review revision identifies a complete set of terms. A decision records an authorised reviewer’s acceptance of that revision. An operation identifies an allocation to be performed as a consequence.
 
-These identities answer different questions. R42 identifies Maya’s case. Revision 2 identifies its accepted three-day terms. Decision D4 records Priya’s approval. Operation O7 identifies the requested database allocation. Retrying O7 should still refer to the same intended resource, even when the transport delivers another copy of its instruction.
+Read the records in order. Maya’s database case is R42. Revision 2 contains the three-day terms. D4 is the decision recording that Priya approved those terms. O7 identifies the work owed as a result, allocating one database. If another copy of the instruction arrives, both copies still refer to that same allocation.
 
 The first diagram is an **entity–relationship diagram**, or **ER diagram**. A box names a kind of stored record; its listed fields describe that record. Marks at each line end give the **cardinality**, the permitted number of related records. A circle means zero is allowed, a bar means one, and a fork means many. The paired marks express a minimum and maximum: `||` means exactly one, `o|` zero or one, and `o{` zero or many. Read CASE to REVISION as one case preserving zero or more term revisions. [Relationship notation](https://mermaid.js.org/syntax/entityRelationshipDiagram.html)
 

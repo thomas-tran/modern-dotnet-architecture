@@ -1,6 +1,6 @@
 # Chapter 22. Building an event-driven AI onboarding agent
 
-Return to the main R42 history: Priya approved three-day revision 2 as D4. Chapters 18–21 used an alternative ambiguous intake to test interpretation; they did not replace that accepted decision.
+Return to the original version of Maya’s story. Priya approved the three-day terms for Maya’s database request. The case is R42, the terms are revision 2, and the recorded decision is D4. Chapters 18–21 explored a different version of the ticket to show how ServiceMind handles an unclear duration.
 
 The database request was one part of Maya's larger goal. Before Monday's pairing session she needs repository access, a workspace, team tools, a database and a training assignment. The application now has enough vocabulary to represent those outcomes separately.
 
@@ -10,14 +10,14 @@ Use those responsibilities to build ServiceMind's onboarding assistant. It can d
 
 ## Turn the request into reviewable tasks
 
-P12 is the onboarding plan. It is distinct from database case R42. R42 already has three-day review revision 2 and decision D4. A plan reference to that case cannot authorise a second database.
+ServiceMind groups Maya’s five onboarding tasks into a plan and gives it the identifier **P12**. The database task in that plan can point to the case Priya already approved (R42). Before counting the database task as complete, ServiceMind checks whether the original allocation meets the plan’s profile and remaining duration.
 
-The accepted plan has its own revision. Its review covers additional tasks and the rule for reusing an existing resource. Identical revision numbers on P12 and R42 do not mean they represent the same history.
+Priya reviews the plan as a separate decision. Its revision identifies the set of onboarding tasks she saw. The database case has its own revision for the database terms.
 
 | Task | Terms the reviewer can inspect | Evidence of completion |
 | --- | --- | --- |
 | repository | Inventory repository, contributor role and employee account | Intended entitlement confirmed under current access and training policy. |
-| database | Reference to R42, required profile and remaining duration | Current accepted O7 outcome satisfies the reuse rule. |
+| database | Reference to R42, required profile and remaining duration | The database from the original allocation (O7) is ready and meets the plan’s reuse rule. |
 | tools | Named Inventory collaboration membership | Existing eligible membership or one attributable grant. |
 | workspace | Standard profile and employee association | Usable workspace with current prerequisites. |
 | training | Required starter course and assignee | Assignment recorded, independently of course completion. |
@@ -148,7 +148,7 @@ The ledger is in memory for this lesson. The durable application must commit out
 
 ## Implement the complete plan handoff
 
-Follow P12 from candidate to resource operations.
+Follow Maya’s onboarding plan (P12) from the assistant’s draft to the teams and systems that carry out its tasks.
 
 ```mermaid
 sequenceDiagram

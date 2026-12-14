@@ -1,6 +1,6 @@
 # Chapter 16. Eventual consistency and distributed workflows
 
-At the pause point in Chapter 15, Fulfilment had accepted O7 and Notifications had recorded its work. Timeline had no entry for D4. Every local transaction could be correct while the page still looked incomplete.
+When Chapter 15 paused delivery to Timeline, Fulfilment had saved Maya’s allocation job and Notifications had saved the work needed to tell her. The activity page still lacked an entry for Priya’s approval. Each module had done the work it had received. The page could still show an incomplete history.
 
 Return to that interval. Maya opens the case and sees **Awaiting fulfilment**. The activity panel ends with her edit. She asks whether Priya actually approved. Adding more duplicate protection cannot answer that question. The interface needs to distinguish an authoritative fact from a useful copy that has fallen behind.
 
@@ -8,7 +8,7 @@ A **projection** is a representation built for a particular read, such as an act
 
 ## Separate the answer from its history
 
-Requests owns D4 and the current case state. Fulfilment owns O7 and its provider observations. Timeline owns activities derived from facts it has processed. A case page can combine them, but one section must not silently stand in for another.
+Requests records Priya’s approval (D4) and the current state of Maya’s case. Fulfilment tracks the allocation (O7) and what the provider reports. Timeline builds the activity history from the messages it has received. The case page can display all three. Show which part describes current status and which part may still be catching up.
 
 ```mermaid
 flowchart TB
@@ -31,7 +31,7 @@ A green activity panel cannot establish that the provider result was accepted. A
 
 **Read-your-own-write** means a caller's subsequent read reflects their successful change within the promised scope. Priya's confirmation can display D4 directly from the committed response in Chapter 13, or read it from Requests. Immediately replacing that confirmation with a lagging projection would break the user's expectation even though no decision was lost.
 
-This does not require every report to read the owning tables on every refresh. State which information may lag. Keep commands that change the case behind the owner's current checks.
+This does not require every report to read the owning tables on every refresh. State which information may lag. Have Requests check the current case state and the caller’s permission whenever it receives a command to change the case.
 
 ## Make arrival order part of the contract
 

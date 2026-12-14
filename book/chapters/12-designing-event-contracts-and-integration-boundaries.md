@@ -12,7 +12,7 @@ This chapter designs RequestApproved and follows an older consumer through an ad
 
 The approval event means that Requests committed a human decision about one revision. Its identifiers must preserve that meaning. It does not mean the provider created the resource, that evidence stays valid indefinitely or that every recipient may read the original ticket.
 
-Separate the business payload from its delivery envelope. The payload names R42, revision 2 and D4. The envelope identifies event delivery E9, tenant, contract name and version, and correlation with the wider request. Repeating E9 preserves the envelope identity. Creating an unrelated later decision creates a different fact.
+An event carries both the fact being reported and the information needed to deliver it. The **payload** says that Priya’s decision D4 approved revision 2 of Maya’s database case, R42. The **envelope** identifies the approval event as E9 and includes its tenant, contract name, version and link to the case. If the publisher retries delivery, it sends the same event identity. A new decision produces a new event.
 
 Here is an illustrative decoded envelope with abbreviated identities.
 

@@ -1,10 +1,10 @@
 # Chapter 23. Governing agent identity, capabilities and human approval
 
-The assistant in Chapter 22 stopped when its recorded choices asked for approvePlan. That demonstrated the local tool registry. Sarah now bypasses that registry and sends the proposed call directly to the application.
+The assistant in Chapter 22 stopped when its recorded choices asked for approvePlan. The local tool list excluded approval. Sarah now tests what happens when a caller sends that same approval request directly to the application.
 
 If the server trusts the caller's tool list, it may approve the plan anyway. If the adapter turns the assistant into Priya's human identity, a user-only declaration may also appear satisfied. The boundary must hold on the actual operation, regardless of how the call arrives.
 
-**Agent identity** identifies the software actor. **Delegation** records whom it acts for and for what purpose. A **grant** permits an action over a scope under stated conditions. **Revocation** removes that permission before expiry. This chapter develops a delegated read of P12 and tests the conditions in ordinary C# before mapping them to the application.
+**Agent identity** identifies the software actor. **Delegation** records whom it acts for and for what purpose. A **grant** permits an action over a scope under stated conditions. **Revocation** removes that permission before expiry. In this example, Priya lets the assistant check progress on Maya’s onboarding plan (P12). The C# exercise checks when the server should allow that read.
 
 ## Establish the actor outside the arguments
 

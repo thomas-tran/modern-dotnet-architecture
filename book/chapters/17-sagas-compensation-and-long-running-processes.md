@@ -1,6 +1,6 @@
 # Chapter 17. Sagas, compensation and long-running processes
 
-Maya cancels R42 while the provider is creating her database. Requests records cancellation and stops offering the resource for use. A moment later the provider reports success for O7 and returns Ref7.
+Maya cancels her database request while the provider is still creating it. Requests records the cancellation. Moments later the provider reports that the original allocation (O7) succeeded and returns its reference for the new database (Ref7). Requests now needs to keep the case cancelled and account for the database that exists.
 
 The reply is genuine. It arrived after the business intention changed. Dropping it would lose the information needed to remove the database. Accepting it as readiness would reverse Maya's cancellation. ServiceMind needs to remember both facts and arrange a new action.
 
@@ -100,7 +100,7 @@ Sinew's pinned saga and consumer examples supply durable mechanisms to examine w
 
 ## Move the interruption through cleanup
 
-Oliver sees two records side by side. R42 says Cancelled. O7 now has a provider reference, Ref7. If he deletes the second record to make the screen look tidy, which database will the cleanup worker release? Keep Ref7 and give its release an identity of its own, K7. Follow K7 through the figure twice, first losing the request before it reaches the provider and then losing the reply after release. The user’s cancellation stands in both histories. What Oliver must investigate changes.
+Oliver sees two records side by side. Maya’s database case (R42) says Cancelled. The allocation job (O7) now holds the provider’s database reference (Ref7). If he deletes the second record to make the screen look tidy, which database will the cleanup worker release? Keep Ref7 and give its release an identity of its own, K7. Follow K7 through the figure twice, first losing the request before it reaches the provider and then losing the reply after release. The user’s cancellation stands in both histories. What Oliver must investigate changes.
 
 ```mermaid
 sequenceDiagram

@@ -12,7 +12,7 @@ We will use that relationship to withhold Daniel's score, then carry the selecte
 
 ## Decide which assertion the application needs
 
-Begin with the decision, not the token. Requests needs current completion of the accepted Inventory development course for Daniel's R84. It does not need the marks from which the training provider reached that conclusion.
+Before reviewing Daniel’s database request (R84), the Requests module needs to know whether he completed the required Inventory course and whether that evidence is still valid. The training provider can attest to completion while Daniel keeps his exam score private.
 
 Define the credential agreement.
 

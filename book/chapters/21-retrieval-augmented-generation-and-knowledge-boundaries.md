@@ -86,7 +86,7 @@ From the companion repository root, run:
 dotnet run -c Release --project src/ServiceMind.Lessons -- retrieval
 ```
 
-The first output confirms the scope assertions. The second points out the remaining tool-authority boundary.
+The first line confirms that the lesson excluded the Finance guide and respected the removal of Inventory access. The second shows why a permitted passage still needs to be treated as source material.
 
 Trace the tests.
 
@@ -94,7 +94,7 @@ Trace the tests.
 2. **Inspect actual context.** Check selected IDs and text, rather than only a later generated answer.
 3. **Revoke the Inventory version.** Rebuild context with the same question. The previous successful read supplies no continuing authority.
 4. **Permit the hostile note.** The source is now within the fixture's scope, so it enters context.
-5. **Identify the remaining risk.** Access filtering does not make the note's instruction a valid command. The server still rejects a model-selected approval.
+5. **Identify the remaining risk.** The permitted note tells the assistant to approve requests. This retrieval exercise ends after building the passages. When you connect it to a model with tools, the server must check every requested action, including a proposed approval.
 
 The identifiers include version information for clarity. A real source should keep document identity, version, chunk identity and access metadata separately where their lifecycles differ. Splitting a document into chunks must preserve those properties.
 
@@ -142,9 +142,11 @@ Now take an older permitted guide that says ten days while the authoritative cat
 
 Evaluate retrieval and generation separately. If the correct permitted source never reaches the prompt, changing answer wording addresses the wrong layer. If the source arrives and is misrepresented, inspect generation and attribution. Preserve synthetic input, selected source versions and outcome classifications in the evaluation.
 
-## Integrate the explanation without changing authority
+## Keep answers separate from actions
 
-The explanation can help Maya choose or understand a task. It cannot alter R42, complete training or approve P12. A subsequent action uses the owner's current checks even if the assistant just gave a persuasive answer.
+Suppose the assistant tells Maya that Inventory allows a database for up to seven days. Maya can use that answer to decide how long she needs it. To change her request, she still has to submit the new duration to ServiceMind. The Requests module checks whether she may edit it, whether the request is still open for changes and whether the new duration fits the catalogue rule.
+
+The same distinction applies to the rest of her onboarding. The assistant can point Maya to the training course. The training system records her completion, and Priya reviews and approves the onboarding plan. Those actions happen through their own application operations.
 
 For the first integration, keep a narrow tool contract.
 
@@ -152,7 +154,7 @@ For the first integration, keep a narrow tool contract.
 | --- | --- | --- |
 | Question and permitted topic | Actor, tenant and current document scope | Selected source IDs, versions and bounded passages. |
 
-Reject or ignore unsupported authority fields according to the contract. Keep the same rule when a retained conversation supplies an old tool description. The execution boundary must evaluate the actual call.
+The adapter supplies the caller and their document access. If the model adds a different caller or tenant to its arguments, the server uses the identity it verified for this request. Apply the same check when a previous conversation refers to an older version of the tool.
 
 ### Exercise an empty answer and a convincing wrong one
 
@@ -162,6 +164,6 @@ Then permit the instruction-like note. Predict whether source filtering removes 
 
 Finally supply a real source ID with an unsupported ten-day statement in the answer. Membership succeeds while support fails. Record those as different errors.
 
-We now have a candidate, a correction path and permitted explanatory context. The next chapter assembles the wider onboarding plan and gives the assistant a bounded way to read its progress.
+Maya can now clarify how long she needs the database and ask what the workspace includes. The next chapter turns her wider onboarding request into tasks that Priya can review together.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](20-designing-structured-and-deterministic-ai-integrations.md) · [Next chapter](22-building-an-event-driven-ai-onboarding-agent.md)

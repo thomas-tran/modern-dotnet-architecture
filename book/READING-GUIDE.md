@@ -30,6 +30,8 @@ The first data model in Chapter 10 explains cardinality marks. The state diagram
 
 ## Look up a recurring identifier
 
+Maya’s database request has its own case, R42. Her plan for the full Inventory setup is P12. The plan can use the database from that case if it still meets the plan’s requirements. Priya reviews the plan and the database terms separately.
+
 | Label | What it identifies |
 | --- | --- |
 | R42 | Maya's database case within the wider onboarding request. |

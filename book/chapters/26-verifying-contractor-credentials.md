@@ -1,6 +1,6 @@
 # Chapter 26. Verifying contractor credentials
 
-Daniel selects the course-completion disclosure and withholds his score. ServiceMind now receives a presentation. Before allowing it to support R84, the verifier must establish who issued it, whether its contents are intact and whether it was presented for this interaction.
+Daniel selects the course-completion disclosure and withholds his score. ServiceMind now receives a presentation. Before ServiceMind uses the evidence for Daniel’s database case (R84), its verifier checks who issued it, whether the contents are intact and whether Daniel presented it for this verification session.
 
 Chapter 25 explained why those are separate questions. Here we execute the protocol path in .NET, then connect its result to the application's one-time acceptance transaction.
 

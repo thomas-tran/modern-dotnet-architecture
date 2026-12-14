@@ -1,6 +1,6 @@
 # Chapter 20. Designing structured and deterministic AI integrations
 
-Continue with Chapter 19's authored null-duration fixture. A live runner may return a different object; preserve it and apply the same checks. Before either result can affect R42, Alex needs to explain what validation actually establishes.
+Chapter 19’s saved example leaves the duration empty to illustrate how to handle “until sprint end.” A live model may give a different answer. Save it and apply the same checks. Alex needs to know what those checks establish before ServiceMind can use either answer to update Maya’s database request.
 
 **Structured extraction** turns text into fields. **Validation** checks those fields against a contract and the application's rules. A **deterministic decision** gives the same answer from the same trusted facts and policy version. A language model can propose a candidate while deterministic application code decides how that candidate may proceed.
 

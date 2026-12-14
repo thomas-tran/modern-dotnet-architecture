@@ -12,7 +12,7 @@ A **quote** records proposed supplier terms. An **approval** is an authorised de
 
 A reservation is not a supplier order. An order is not proof of shipment, delivery or payment. Model those as separate facts when the application needs them.
 
-Use independent identities in this domain. Q51 is the quote, B51 its intended budget reservation, and OP51 the intended supplier-order operation. PO51 is the supplier's order reference if it accepts the order. These are not aliases for ServiceMind's R42 and O7.
+Use independent identities in this domain. Q51 is the quote, B51 its intended budget reservation, and OP51 the intended supplier-order operation. PO51 is the supplier's order reference if it accepts the order. Treat these as new records for the purchasing example.
 
 For this example, the quote is ten identical units at AUD 100.00 each, with a total of AUD 1,000.00. Assume no tax, delivery fee or currency conversion in the synthetic quote. Store amounts in integer cents, so the unit amount is 10,000 and the total is 100,000. This convention is part of this example's single-currency contract; do not assume every currency uses two decimal places.
 

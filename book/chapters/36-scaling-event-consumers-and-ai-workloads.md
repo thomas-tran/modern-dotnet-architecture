@@ -10,7 +10,7 @@ This chapter follows that bottleneck through worker admission, ordering and loca
 
 **Concurrency** is the number of operations allowed to overlap. **Parallelism** is simultaneous execution using separate processing resources. **Throughput** is completed work per unit of time. Increasing concurrency can improve throughput while a dependency has spare capacity. Once that dependency is saturated, additional overlap can increase waiting and memory without increasing useful completion.
 
-A **competing consumer** is one of several workers receiving work for the same logical recipient. Fulfilment replicas share allocation instructions. An **independent subscriber** receives its own copy of a fact. Notifications and Timeline each need to observe E9, regardless of how many replicas either runs.
+A **competing consumer** is one of several workers receiving work for the same logical recipient. Fulfilment replicas share allocation instructions. An **independent subscriber** receives its own copy of a fact. Notifications and Timeline each need their own delivery of Priya’s approval event (E9), regardless of how many workers either module runs.
 
 ```mermaid
 flowchart TB

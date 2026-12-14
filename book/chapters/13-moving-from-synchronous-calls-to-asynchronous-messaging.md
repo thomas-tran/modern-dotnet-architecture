@@ -1,6 +1,6 @@
 # Chapter 13. Moving from synchronous calls to asynchronous messaging
 
-Priya has reopened Maya's request and approved the three-day terms in revision 2. Requests records decision D4. Alex's first implementation then calls the database provider and waits for the result before replying to her browser.
+Priya has reopened Maya's request and approved the three-day terms in revision 2. Requests saves that approval as decision D4. Alex's first implementation then calls the database provider and waits for the result before replying to her browser.
 
 On a quiet development machine that sequence seems convenient. The page can show the resource immediately. Now disconnect the provider. Priya waits, the page times out and she does not know whether to approve again. The application has one recorded decision, but the browser has no answer and Maya has no database.
 

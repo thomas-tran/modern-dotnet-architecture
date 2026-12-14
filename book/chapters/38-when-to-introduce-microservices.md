@@ -4,7 +4,7 @@ Fulfilment now has a team that maintains several provider adapters and releases 
 
 The team has a concrete reason to evaluate extraction. It still needs to show that the new boundary preserves outstanding work, supports compatible releases and can be operated during a failure. Moving code into a container proves none of those properties by itself.
 
-This chapter makes that decision and walks a cutover with O7 already uncertain. Treat it as a migration specification until the corresponding service and provider tests exist.
+This chapter makes that decision and walks through moving Fulfilment while Maya’s original database allocation is still unresolved. Treat it as a migration specification until the corresponding service and provider tests exist.
 
 ## Define the service boundary
 
@@ -28,7 +28,7 @@ Change just one assumption from Chapter 4. Suppose the web team still owns every
 
 For ServiceMind's hypothetical new team, choose independent Fulfilment deployment and owned operation data. The reason is a combined release and operational responsibility, not an expectation that distribution will make a quota-bound provider faster.
 
-Retain Requests as owner of approval and visible readiness. Fulfilment accepts a directed instruction naming R42, its accepted revision and O7. It publishes outcomes that retain those relationships. Notifications does not become a dependency of execution.
+Keep Requests responsible for approval and for the status Maya sees. The allocation command tells Fulfilment which database case it serves (R42), which terms Priya approved and which allocation to execute (O7). Fulfilment includes those same identifiers when reporting the provider’s result. Notifications can send its update independently.
 
 ## Make the new availability dependency explicit
 
@@ -65,9 +65,9 @@ Keep old queued instructions and stored jobs in the tests. Upgrading only the me
 
 Independent releases also require an owner for credentials, alerts, patching and uncertain provider outcomes. The web team should know whom to contact when O7 cannot be resolved, rather than needing to edit Fulfilment's database themselves.
 
-## Cut over while O7 is uncertain
+## Move execution while an allocation is unresolved
 
-Use a separate migration run of R42. The old worker sent the O7 allocation call. Its response was lost. Ref7 may already exist. A release instruction K7 may also be owed if cancellation has since been accepted.
+Use a separate run of Maya’s database case (R42). The old worker requested the allocation (O7) and lost the reply. The provider may already have created database Ref7. If Maya has since cancelled the request, the new worker may inherit an instruction to release that database (K7).
 
 Stopping message intake does not prove the worker has stopped acting. It may hold a prefetched delivery, a background job or an in-flight provider call. Revoking an identity may also take time to become effective. A database fencing token cannot retract a request already accepted by the provider.
 
@@ -116,7 +116,7 @@ Keep the extraction decision with its acceptance evidence. A larger service coun
 
 ### Exercise the decision
 
-Requests is unavailable, but Fulfilment has a ten-minute-old approval event and a valid-looking cached training receipt. May it start O84?
+Requests is unavailable, but Fulfilment has a ten-minute-old approval event and a valid-looking cached training receipt. May it start Daniel’s database allocation?
 
 Under this book's strict current-check policy, it waits. The cache cannot establish that no revocation or cancellation occurred. If availability requirements make that choice unacceptable, write a different authority protocol and its residual risks before changing the implementation.
 

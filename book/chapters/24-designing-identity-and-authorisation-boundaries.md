@@ -1,6 +1,6 @@
 # Chapter 24. Designing identity and authorisation boundaries
 
-Priya can read P12 through the delegated assistant, but the assistant cannot approve it. The C# table in Chapter 23 established the decision over trusted facts. Sarah now asks where those facts come from.
+Priya lets the assistant read Maya’s onboarding plan (P12). Approval still requires a human reviewer. In Chapter 23, the C# exercise was given the caller, the grant and Priya’s access. Sarah now asks how the running application verifies those facts.
 
 A browser session identifies Priya. A tool call identifies software acting for her. A background job identifies a worker. Daniel presents a training credential signed by an outside organisation. These inputs may all contain something called a subject or tenant, yet they establish different relationships.
 
@@ -82,7 +82,7 @@ sequenceDiagram
 
 ## Preserve the facts on which a write depends
 
-There are three decisions in approval. May this kind of actor invoke approval? Does the actor have the required relationship to R42? Do the reviewed terms and required local assignment still hold when the decision commits?
+There are three decisions in approval. May this kind of actor invoke approval? Is the caller assigned to review Maya’s database case? Do the reviewed terms and required local assignment still hold when the decision commits?
 
 Follow Priya’s approval backwards from the proposed decision row. The reviewed revision comes from the page she saw. Her account comes from authentication. Her current assignment comes from the application record that controls review. Refreshing her login proves only one of those facts. If the assignment is withdrawn after the handler loads it, the write still needs the grant protocol described in Chapter 10. The SQLite exercise there tests the revision guard. The production adapter must also test a concurrent grant change.
 
@@ -128,7 +128,7 @@ Compare three options.
 | Purpose-specific partner API | One issuer and a live integration can answer the needed question. | Availability and data-sharing depend on that service. |
 | Selectively disclosed credential | The holder needs portable issuer-attested evidence with fewer revealed values. | Adds verification, holder/account association and lifecycle policy. |
 
-Choose the simplest source that establishes the required fact. For Daniel's separate R84, the reference design uses a selectively disclosed completion assertion. It supplies eligibility evidence, while human approval and current execution authority remain independent decisions.
+Choose the simplest source that establishes the required fact. For Daniel’s separate database case (R84), the reference design uses a selectively disclosed completion assertion. It supplies eligibility evidence, while human approval and current execution authority remain independent decisions.
 
 The next chapter constructs that disclosure relationship and shows exactly what ServiceMind receives before the verifier accepts it.
 
