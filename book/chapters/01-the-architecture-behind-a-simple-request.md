@@ -128,7 +128,7 @@ Consider a request for access to a source repository. The ticket says that the p
 
 Write down what the ticket establishes, what the project lead must confirm and what the repository provider must report. Then interrupt the process immediately after approval. Describe what the employee should see and what an operator needs to resume the work.
 
-A workable answer identifies the requested repository and role as candidate terms, records a decision from an authorised reviewer, and treats granted access as a later provider outcome. The pending instruction must survive approval. If the provider times out, the operator needs to investigate the original attempt before granting access again.
+Try writing the employee’s status twice. Immediately after the decision, “Your contributor access was approved and is waiting to be granted” is accurate. “You can push a change now” would need evidence from the repository provider. A day later the employee might be able to push, yet Alex still needs to know which grant enabled it. That distinction matters if Maya already had access when this ticket arrived. Save the requested role, the reviewed terms and the provider’s grant as separately identifiable facts.
 
 Chapter 2 turns these observations into architectural requirements. We will examine how reliability, security and ease of change influence the design, and why improving one property can create work elsewhere.
 

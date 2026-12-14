@@ -105,7 +105,7 @@ The walkthrough separates source structure, runtime communication and write auth
 
 ## Choose calls and messages by their promises
 
-A module boundary does not require a broker for every interaction. A current catalogue lookup can be a direct call whose latency and availability belong to the caller's operation.
+Trace a catalogue lookup from Requests to the catalogue owner. If the answer is unavailable, can Requests honestly tell Maya that her terms fit today’s rule? A direct call makes that dependency visible to the caller. Now ask the same question about a delayed Timeline entry. Priya’s decision can stand while the entry waits. Both operations cross a module boundary. Only the second can be postponed without changing the meaning of the answer.
 
 Expensive analysis can finish later. Requests first saves the input and its version, with an analysis obligation if interpretation is part of the accepted service. Analysis returns a versioned candidate. Requests alone accepts complete terms.
 
@@ -139,6 +139,6 @@ A support screen needs to show whether a database is usable. Fulfilment can esta
 
 Choose an authoritative query to Requests when the screen needs current state. Choose a derived view when visible delay is acceptable. In either case, the support component writes only its own state.
 
-We now have a place for each decision, operation and projection. Chapter 9 implements the invocation path inside one owner: query declaration, access, generated registration and HTTP mapping. The runtime wiring must preserve the boundaries the code structure makes visible.
+The module map tells Alex where the eligibility decision belongs. Now send a request that should be refused. A folder boundary cannot stop that call. Chapter 9 traces the request from the web endpoint to the point where Sinew decides whether to invoke the handler.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](07-combining-vertical-slices-with-clean-architecture.md) · [Next chapter](09-building-the-first-complete-feature-with-sinew.md)

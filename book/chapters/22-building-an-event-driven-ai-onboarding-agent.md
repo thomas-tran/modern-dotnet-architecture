@@ -68,25 +68,11 @@ It uses recorded tool choices to stand in for model output. No live model, provi
 
 The fixture begins after approval. C# records hold snapshots and typed tool proposals; dictionaries index required tasks by task name. A Func parameter is a callable value: AgentTurn asks it for the next proposal, then checks the tool name and arguments before execution. A live model adapter would first need to parse and validate untrusted output into that typed proposal. The dictionary records the original operation for each required task. O7 is reused from R42. Outcome versions are assigned by the corresponding task owner, not by arrival order.
 
+### Which outcome belongs in the plan?
+
+A delayed report arrives for the right employee. Before counting it, the ledger needs the plan revision, task name, original operation and the version assigned by that task’s owner. Follow the two returns in Record. One disposes of a stale plan. The other recognises a repeated or older outcome within the accepted plan.
+
 ```csharp
-namespace ServiceMind.Lessons;
-
-internal static class PlanLesson
-{
-    private sealed record Outcome(int Version, string State);
-    private sealed record ToolCall(string Tool, Dictionary<string, string> Arguments);
-    private sealed record Snapshot(string PlanId, string Status, Dictionary<string,
-        string> Tasks);
-    private static readonly Dictionary<string, string> Required = new(StringComparer.Ordinal)
-    {
-        ["database"] = "O7", ["repository"] = "P12-repository", ["tools"] = "P12-tools",
-        ["workspace"] = "P12-workspace", ["training"] = "P12-training"
-    };
-
-    private sealed class Ledger
-    {
-        private readonly Dictionary<string, Outcome> outcomes = new(StringComparer.Ordinal);
-
         public string Record(string plan, int revision, string task, string operation,
             int version, string state)
         {
@@ -104,7 +90,13 @@ internal static class PlanLesson
             outcomes[task] = new(version, state);
             return "recorded";
         }
+```
 
+### When can Maya be told that the plan is complete?
+
+Read Status with only four ready task records present. The method can see that the recorded tasks are ready, but its count is still short. A missing workspace result therefore leaves the plan pending. If the repository reports a block, that more actionable condition wins.
+
+```csharp
         public string Status()
         {
             if (outcomes.Values.Any(o => o.State == "blocked")) return "needs-intervention";
@@ -113,16 +105,13 @@ internal static class PlanLesson
                 return "complete";
             return "pending";
         }
+```
 
-        public Snapshot ReadStatus(Dictionary<string, string> arguments)
-        {
-            if (arguments.Count != 1 || !arguments.TryGetValue("planId",
-                out var plan) || plan != "P12")
-                throw new UnauthorizedAccessException("Resource outside this fixture.");
-            return new("P12", Status(), outcomes.ToDictionary(o => o.Key, o => o.Value.State));
-        }
-    }
+### Which proposal can reach a tool?
 
+The fixture feeds recorded proposals to this loop. Follow a status read with a finish proposal, then try proposing approval on the first step. Only a permitted status read reaches the ledger. When the budget runs out, the loop returns its accumulated history so the caller can explain where it stopped.
+
+```csharp
     private static (string Reason, List<Snapshot> History) AgentTurn(
         Ledger ledger, Func<IReadOnlyList<Snapshot>, ToolCall> select, int budget = 2)
     {
@@ -138,58 +127,6 @@ internal static class PlanLesson
         }
         return ("budget-exhausted", history);
     }
-
-    private static Func<IReadOnlyList<Snapshot>,
-        ToolCall> RecordedChoices(params ToolCall[] choices)
-    {
-        var next = 0;
-        return _ => choices[next++];
-    }
-
-    public static void Run()
-    {
-        var ledger = new Ledger();
-        foreach (var task in new[] { "database", "tools", "training" })
-            ledger.Record("P12", 2, task, Required[task], 1, "ready");
-        ledger.Record("P12", 2, "repository", Required["repository"], 1, "blocked");
-        Check.That(ledger.Status() == "needs-intervention", "Blocked task was hidden.");
-        Check.That(ledger.Record("P12", 2, "database", "O7", 1, "ready") == "old-or-duplicate",
-            "Duplicate changed progress.");
-        Check.That(ledger.Record("P12", 1, "workspace", Required["workspace"], 1,
-            "ready") == "stale-plan",
-            "Old plan contributed an outcome.");
-        Check.Throws<InvalidDataException>(() => ledger.Record("P12", 2, "database", "O7", 1,
-            "blocked"));
-        Check.Throws<InvalidDataException>(() => ledger.Record("P12", 2, "database",
-            "OtherOperation", 2, "ready"));
-        var read = new ToolCall("readPlanStatus", new() { ["planId"] = "P12" });
-        var finish = new ToolCall("finish", new());
-        var result = AgentTurn(ledger, RecordedChoices(read, finish));
-        Check.That(result.Reason == "finished" && result.History[0].Status == "needs-intervention",
-            "Recorded read did not preserve partial progress.");
-        var forbidden = new ToolCall("approvePlan", new() { ["planId"] = "P12" });
-        Check.That(AgentTurn(ledger, RecordedChoices(forbidden)).Reason == "tool-denied",
-            "Forbidden tool executed.");
-        var outside = new ToolCall("readPlanStatus", new() { ["planId"] = "P99" });
-        Check.That(AgentTurn(ledger, RecordedChoices(outside)).Reason == "resource-denied",
-            "Out-of-scope resource read.");
-        result = AgentTurn(ledger, RecordedChoices(read, read, read));
-        Check.That(result.Reason == "budget-exhausted" && result.History.Count == 2,
-            "Budget not enforced.");
-        ledger.Record("P12", 2, "repository", Required["repository"], 2, "ready");
-        Check.That(ledger.Status() == "pending", "Missing workspace counted as complete.");
-        ledger.Record("P12", 2, "workspace", Required["workspace"], 1, "uncertain");
-        Check.That(ledger.Status() == "reconciling", "Uncertainty counted as ready.");
-        ledger.Record("P12", 2, "workspace", Required["workspace"], 2, "ready");
-        Check.That(ledger.Record("P12", 2, "workspace", Required["workspace"], 1, "uncertain")
-            == "old-or-duplicate", "Older outcome overwrote current progress.");
-        Check.That(ledger.Status() == "complete", "Accepted outcomes did not complete the plan.");
-        Console.WriteLine("P12 accounts for original task identities, " +
-            "stale results and current outcomes.");
-        Console.WriteLine("Recorded agent choices read scoped progress; " +
-            "forbidden calls and budget overrun stop.");
-    }
-}
 ```
 
 Expect two output lines in the terminal, rather than a chat screen. The recorded tool choices make this an executable decision model; the later application handoff explains where a model and persisted coordinator would connect.
@@ -199,15 +136,9 @@ P12 accounts for original task identities, stale results and current outcomes.
 Recorded agent choices read scoped progress; forbidden calls and budget overrun stop.
 ```
 
-Read the two mechanisms separately.
-
-1. **Match each outcome.** Plan, revision, task and operation must identify the accepted intention. A stale plan cannot contribute to the current ledger.
-2. **Compare owner versions.** An older or repeated snapshot cannot overwrite newer progress. A changed state under the same version is a conflict.
-3. **Calculate business completion.** A blocked task is actionable. An uncertain task needs reconciliation. Complete requires all required tasks to be ready.
-4. **Read through the tool boundary.** The fixture permits only P12. Another plan raises a scope failure.
-5. **Execute a proposed tool by name.** Only readPlanStatus reaches the read function. A proposed approvePlan stops before any handler.
-6. **Bound the loop.** Repeated read requests exhaust the two-step test budget. A finish proposal returns the observed history for an explanation.
-7. **Accept later progress from its owner.** The example supplies a new repository result after evidence becomes current, then the workspace result. Completion follows those accepted outcomes.
+1. **Read the first snapshot.** The repository owner reports a block. The permitted tool read returns needs-intervention, which the assistant can explain to Maya.
+2. **Resolve one task.** The repository owner reports a later ready outcome. With no workspace entry, the plan now reads pending. Another status read can observe that change but cannot cause it.
+3. **Resolve the final uncertainty.** An uncertain workspace result brings the plan into reconciliation. Its owner’s newer ready result completes the plan. Delivering the older uncertain result again leaves it complete. Follow both versions in the [complete fixture](../../src/ServiceMind.Lessons/PlanLesson.cs).
 
 The RecordedChoices function makes the tests repeatable. Replacing it with a model adapter adds generation and tool-selection quality questions. It does not remove the registry, argument checks or run budget.
 

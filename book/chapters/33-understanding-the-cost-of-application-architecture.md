@@ -112,7 +112,7 @@ Operating complexity also has cost. A separate host adds deployment and identity
 
 ### Exercise the misleading comparison
 
-Take the three illustrative rows and move DI resolution into only the generated path. Explain what an observed increase could now mean. Then preconstruct input on one side while allocating it on the other. Decide which claim each experiment could support.
+Imagine moving construction of the input object outside the timer for direct calls and leaving it inside for dispatch. A faster direct row would now have two explanations. Change the harness so both paths receive an already constructed input and run both with a denied caller before timing them. If the direct path returns a duration verdict while the dispatched path refuses the call, the benchmark still compares different operations. Only after the results agree does it make sense to ask what the remaining dispatch machinery costs.
 
 Finally retain all required checks and suppose both paths meet the application's budget comfortably. Readability and consistent policy may be more valuable than the small measured difference. The useful result is a decision supported by equivalent work.
 

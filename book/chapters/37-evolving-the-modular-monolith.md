@@ -55,7 +55,7 @@ The migration succeeds when the original history is accounted for, duplicate rep
 
 Chapter 16 distinguished replaying retained delivery from backfilling missing history. Here, a **watermark** identifies a source position used to connect that historical copy with later changes.
 
-A timestamp alone is a weak watermark when several records can share a time or arrive late. Use a source-defined stable position where available. If sources have independent positions, retain one per source instead of inventing a global order.
+Imagine two approval changes both stamped 09:00:00. The copy finishes after the first, and the catch-up query asks only for changes later than 09:00:00. The second change disappears between the two reads. With a stable source position, the copier can say “through position 41” and the next reader can start at 42 even when their timestamps match. If Requests and Fulfilment assign positions independently, keep a position for each. Comparing their numbers would invent an ordering neither owner promised.
 
 Choose how to obtain a consistent history. In a small lab, a controlled write pause and snapshot may be enough. An online system needs a qualified snapshot and change-capture or retained-event procedure. An outbox that deletes delivered rows is not automatically a permanent replay archive.
 

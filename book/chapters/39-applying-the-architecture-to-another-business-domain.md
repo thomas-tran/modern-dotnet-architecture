@@ -112,7 +112,7 @@ These choices preserve the method from the earlier chapters while changing the d
 
 The supplier offers a lower unit price but increases the quantity from ten to twelve. The total remains below AUD 1,000.00. May the old approval be reused?
 
-Under the exact-terms policy, no. Quantity changed, so the buyer establishes Q51 revision 2 and seeks another review. If the organisation instead wants a ceiling policy, define its limits and tests explicitly. Do not infer it from a convenient total comparison.
+The manager agreed to ten units on the reviewed quote. Twelve changes what will arrive at the loading dock, even if the supplier holds the total below AUD 1,000.00. Under the exact-terms policy, the buyer saves Q51 revision 2 and obtains a new review. A spending ceiling would support a different decision only if the original policy also said which quantities, goods and substitutions were authorised.
 
 Now lose the supplier reply for revision 1 before the buyer accepts the new terms. Keep OP51 and B51 unresolved until the original commitment is known. A newly reviewed quote cannot erase an earlier uncertain purchase.
 

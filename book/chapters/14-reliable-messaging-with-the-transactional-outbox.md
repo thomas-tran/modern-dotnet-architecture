@@ -42,56 +42,13 @@ The outbox is not an authoritative history from which every case is rebuilt. **E
 
 Use the .NET 10 console project introduced in Chapter 10. This mechanism lesson uses Microsoft.Data.Sqlite to demonstrate rollback, a receipt and durable outgoing records. It fixes one case, reviewer and tenant. It performs no authentication, PostgreSQL concurrency test or broker call.
 
-The listing is `src/ServiceMind.Lessons/ProducerLesson.cs`. The shared `LabSql` helpers attach each command to the explicitly supplied transaction; `Check` verifies the saved results. Choose a new filename under `artifacts/reader-labs` and preserve the resulting file for Chapter 15. Initialisation refuses an existing file. The optional earlyCommit flag is false in normal runs. It deliberately commits at the wrong point only in the failure exercise, so the checks can expose a partial decision.
+The complete producer is in [ProducerLesson.cs](../../src/ServiceMind.Lessons/ProducerLesson.cs). The following excerpts follow one interrupted approval. Choose a fresh database filename under artifacts/reader-labs and keep it for Chapter 15. The producer refuses an existing file.
+
+### Which terms can Priya approve?
+
+Follow the successful path through the SQLite producer. It opens a write transaction and checks for an existing receipt. If the same caller intention already succeeded, the receipt supplies D4. For a new approval, count the rows changed by the guarded update below. Exactly one must change before the lesson can insert a decision. In this fixture Priya is reviewing revision 2.
 
 ```csharp
-using System.Text.Json.Nodes;
-
-namespace ServiceMind.Lessons;
-
-internal static class ProducerLesson
-{
-    public static void Initialise(string path)
-    {
-        if (File.Exists(path)) throw new IOException("Choose a new disposable lesson file.");
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        using var connection = LabSql.Open(path);
-        LabSql.Execute(connection, null, """
-            CREATE TABLE cases (
-                id TEXT PRIMARY KEY NOT NULL, revision INTEGER NOT NULL,
-                days INTEGER NOT NULL, state TEXT NOT NULL);
-            CREATE TABLE decisions (
-                id TEXT PRIMARY KEY NOT NULL, case_id TEXT NOT NULL,
-                revision INTEGER NOT NULL, reviewer TEXT NOT NULL,
-                UNIQUE (case_id,revision));
-            CREATE TABLE receipts (
-                retry_key TEXT PRIMARY KEY NOT NULL, fingerprint TEXT NOT NULL,
-                decision_id TEXT NOT NULL);
-            CREATE TABLE outbox (
-                id TEXT PRIMARY KEY NOT NULL, kind TEXT NOT NULL,
-                payload TEXT NOT NULL, state TEXT NOT NULL);
-            INSERT INTO cases VALUES ('R42',2,3,'pending-review');
-            """);
-    }
-
-    public static string Approve(string path, string retryKey, int expected = 2,
-        bool interrupt = false, bool earlyCommit = false)
-    {
-        var fingerprint = $"R42|{expected}|approve";
-        using var connection = LabSql.Open(path);
-        using var transaction = connection.BeginTransaction(deferred: false);
-        using (var command = LabSql.Command(connection, transaction,
-            "SELECT fingerprint,decision_id FROM receipts WHERE retry_key=$key", ("$key",
-                retryKey)))
-        using (var reader = command.ExecuteReader())
-        {
-            if (reader.Read())
-            {
-                if (reader.GetString(0) != fingerprint)
-                    throw new InvalidDataException("Retry key used with different terms.");
-                return reader.GetString(1);
-            }
-        }
         var changed = LabSql.Execute(connection, transaction, """
             UPDATE cases SET state='approved'
             WHERE id='R42' AND revision=$revision AND state='pending-review'
@@ -99,14 +56,13 @@ internal static class ProducerLesson
         if (changed != 1) throw new InvalidDataException("Review conflict.");
         LabSql.Execute(connection, transaction,
             "INSERT INTO decisions VALUES ('D4','R42',2,'Priya')");
-        var commandPayload = new JsonObject
-        {
-            ["requestId"] = "R42", ["revision"] = 2, ["operationId"] = "O7", ["days"] = 3
-        };
-        var factPayload = new JsonObject
-        {
-            ["requestId"] = "R42", ["revision"] = 2, ["decisionId"] = "D4"
-        };
+```
+
+### Where can an interruption lose work?
+
+The producer builds two payloads. The command carries the three-day allocation terms and O7. The fact identifies decision D4. Every command below uses the same connection and transaction. Put your finger on the interruption just after M9. In the ordinary run, M9 is visible to this transaction but has yet to become durable. The earlyCommit switch deliberately changes the answer for the failure experiment.
+
+```csharp
         LabSql.Execute(connection, transaction,
             "INSERT INTO outbox VALUES ('M9','FulfilRequest',$payload,'pending')",
             ("$payload", commandPayload.ToJsonString()));
@@ -120,11 +76,13 @@ internal static class ProducerLesson
             ("$key", retryKey), ("$fingerprint", fingerprint));
         transaction.Commit();
         return "D4";
-    }
+```
 
-    public static void Run(string path, bool earlyCommit = false)
-    {
-        Initialise(path);
+### How would you prove rollback?
+
+An exception tells the caller that approval failed. It says little about the rows another connection can see. The Run method stops the first attempt at the interruption, opens a fresh connection and inspects the case, decision, receipt and outbox. If even M9 survived on its own, one of these checks would fail.
+
+```csharp
         Check.Throws<InterruptedLesson>(() =>
             Approve(path, "approve-r42", interrupt: true, earlyCommit: earlyCommit));
         using (var connection = LabSql.Open(path))
@@ -135,25 +93,6 @@ internal static class ProducerLesson
             foreach (var table in new[] { "decisions", "receipts", "outbox" })
                 Check.That(LabSql.Count(connection, table) == 0, $"Rollback left {table}.");
         }
-        Console.WriteLine("Interrupted attempt: pending case, no decision, receipt or messages.");
-        Check.That(Approve(path, "approve-r42") == "D4", "Approval did not return D4.");
-        Check.That(Approve(path, "approve-r42") == "D4", "Receipt did not recover D4.");
-        Check.Throws<InvalidDataException>(() => Approve(path, "approve-r42", expected: 1));
-        using (var connection = LabSql.Open(path))
-        {
-            Check.That(LabSql.Count(connection, "decisions") == 1, "Expected one decision.");
-            Check.That(LabSql.Count(connection, "outbox") == 2,
-                "Expected two outgoing messages.");
-            Check.That(LabSql.Scalar(connection, null,
-                "SELECT id FROM outbox WHERE id='M9'") is not null,
-                "Allocation instruction missing.");
-            Check.That(LabSql.Scalar(connection, null,
-                "SELECT id FROM outbox WHERE id='E9'") is not null,
-                "Approval fact missing.");
-        }
-        Console.WriteLine("Committed D4 once. Receipt recovers D4. M9 and E9 remain pending.");
-    }
-}
 ```
 
 Run from the companion repository root. PowerShell creates the parent directory; the producer creates the new database.
@@ -170,24 +109,11 @@ Interrupted attempt: pending case, no decision, receipt or messages.
 Committed D4 once. Receipt recovers D4. M9 and E9 remain pending.
 ```
 
-Follow the implementation in dependency order.
-
-1. **Create the local records.** The case contains current terms and state. Decisions record accepted reviews. Receipts recover client results. Outbox rows retain the message kind, payload and pending state.
-2. **Open one transaction.** BeginTransaction(deferred: false) makes SQLite acquire its write transaction before the lesson reads the receipt. This simplifies serialised writes in the model. The production PostgreSQL adapter needs its own tested locking and uniqueness protocol.
-3. **Resolve an existing receipt first.** The fixed operation and expected revision form the fingerprint. Returning D4 from a matching receipt recovers an earlier result even though the case is already approved.
-4. **Guard the new decision.** The conditional update must affect one pending row at the expected revision. A different result raises a conflict before outgoing work is inserted.
-5. **Record both obligations.** M9 contains the allocation terms and O7. E9 contains the established decision. Neither is sent while the transaction remains open.
-6. **Insert the receipt and commit.** Commit makes every change durable together. An exception before Commit disposes the uncommitted transaction and rolls it back. The using declarations then dispose the connection, so later inspections use independent connections to the file.
-
 The synthetic D4 and message identifiers are fixed to make the output readable. The real application creates identities once per accepted intention and constrains their scope. Its receipt includes tenant, caller and operation as well as the retry key. Its decision stores the actual reviewed facts and time.
 
-### Explain the interruption
-
-The first call stops after inserting M9 and before E9. At that instant several writes have executed, but none has committed. The exception leaves the transaction context and SQLite rolls back the case update, D4 and M9.
-
-The lesson then reconnects. It checks the case is still pending and all three dependent tables are empty. Looking only at an exception response would be weaker evidence. An application could return an error after having committed part of its work.
-
-The next call commits. A second call with the same key returns D4. A third call reuses the key for revision 1 and must conflict. One decision and both messages remain. The receipt protects recovery of the accepted attempt while the fingerprint detects a changed intention.
+1. **Lose the HTTP reply after commit.** The interrupted transaction has already been tested. Now suppose the next attempt succeeds but its reply never reaches Priya. Her browser retains the retry key.
+2. **Resend the same intention.** The receipt lookup returns D4 even though R42 is already approved. Moving the state guard ahead of that lookup would make recovery of the original result fail.
+3. **Change the expected revision.** Reuse the key for revision 1. Its fingerprint differs, so the producer refuses to associate those terms with D4. The one decision and both pending messages are still available for inspection.
 
 ## Map the local transaction to Sinew
 

@@ -56,7 +56,7 @@ Start with bounded handler concurrency and prefetch, then inspect the chosen Sin
 
 **Per-key ordering** serialises related work while allowing other keys to proceed. A case identifier is one possible key. A single global lock would instead let a slow operation for R42 delay unrelated onboarding.
 
-Ordering is a useful execution constraint, but the database still needs state and revision guards. A provider reply may arrive after cancellation through another path. Processing broker deliveries in order does not order that external reply with a human action.
+Give R42 its own ordered queue and follow two inputs. The provider is preparing a success reply while Maya cancels through the web host. The queue can preserve the order of the messages it observes. It cannot force the provider reply to arrive before the web transaction commits. When the reply finally arrives, check the current state, record the reference and follow the cancellation branch. Meanwhile a different employee’s allocation can proceed under its own key.
 
 Transport features also differ in scope. RabbitMQ's single-active-consumer configuration concerns a queue. Service Bus sessions can group related deliveries under a session identifier when the client and receiver are configured accordingly. Neither establishes that every path changing the same case has joined one global ordering mechanism.
 
@@ -111,6 +111,6 @@ One Fulfilment replica and the web host compete for memory with local inference.
 
 First separate the hypotheses. Is memory pressure delaying the web path, or is the provider limiting completion? A separate inference host may protect request latency without increasing allocation throughput. A provider quota change may improve completion without fixing memory pressure. These require different measurements and different changes.
 
-Chapter 37 uses that distinction to evolve the modular monolith. The next boundary should address the pressure the experiment actually found.
+If a second worker moves waiting jobs from the broker into the provider table, splitting Fulfilment into another service would move the same wait again. If inference bursts exhaust the web host’s memory, moving the model process could protect intake immediately. Chapter 37 uses those two findings to choose the smallest change that addresses each pressure.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](35-measuring-application-and-workflow-performance.md) · [Next chapter](37-evolving-the-modular-monolith.md)

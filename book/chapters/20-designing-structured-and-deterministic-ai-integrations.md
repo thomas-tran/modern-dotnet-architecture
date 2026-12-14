@@ -34,39 +34,11 @@ Null duration represents missing information. Replacing it with the catalogue ma
 
 Use `src/ServiceMind.Lessons/CandidateLesson.cs` in the .NET 10 companion. It tests a small fixture catalogue and a phrase-presence rule. The deliberate counterexamples show why that rule is insufficient for semantic acceptance.
 
+### Give an untrusted object a narrow entrance
+
+Start with the saved response from Chapter 19. After parsing and rejecting duplicate member names, the validator checks the exact set of fields and the catalogue code. Try adding an approved field. The set comparison rejects that entire shape before the model can supply a writable approval value.
+
 ```csharp
-using System.Text.Json;
-using System.Text.Json.Nodes;
-
-namespace ServiceMind.Lessons;
-
-internal static class CandidateLesson
-{
-    public static JsonElement Parse(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        RejectDuplicates(document.RootElement);
-        return document.RootElement.Clone();
-    }
-
-    private static void RejectDuplicates(JsonElement element)
-    {
-        if (element.ValueKind == JsonValueKind.Object)
-        {
-            var names = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var property in element.EnumerateObject())
-            {
-                if (!names.Add(property.Name))
-                    throw new InvalidDataException("Duplicate JSON member.");
-                RejectDuplicates(property.Value);
-            }
-        }
-        else if (element.ValueKind == JsonValueKind.Array)
-            foreach (var item in element.EnumerateArray()) RejectDuplicates(item);
-    }
-
-    public static string Validate(string ticket, JsonElement candidate)
-    {
         if (candidate.ValueKind != JsonValueKind.Object) return "shape";
         var fields = candidate.EnumerateObject().Select(p =>
             p.Name).ToHashSet(StringComparer.Ordinal);
@@ -74,6 +46,13 @@ internal static class CandidateLesson
         var service = candidate.GetProperty("serviceCode");
         if (service.ValueKind != JsonValueKind.String || service.GetString() != "database.dev")
             return "catalogue";
+```
+
+### What does the supporting phrase prove?
+
+Read these last checks with Maya’s words “until sprint end” in front of you. The allowed duration is either a positive integer or null. The phrase must occur in the ticket. Ask whether either check connects the *meaning* of that phrase to a particular number of days.
+
+```csharp
         var days = candidate.GetProperty("durationDays");
         if (days.ValueKind != JsonValueKind.Null &&
             (days.ValueKind != JsonValueKind.Number || !days.TryGetInt32(out var number) || number < 1))
@@ -84,37 +63,13 @@ internal static class CandidateLesson
             !ticket.Contains(evidence.GetString()!, StringComparison.Ordinal))
             return "evidence";
         return days.ValueKind == JsonValueKind.Null ? "clarify" : "candidate";
-    }
+```
 
-    public static void Run(string? savedPath = null)
-    {
-        const string ticket = "Development database for 7 days";
-        var good = new JsonObject
-        {
-            ["serviceCode"] = "database.dev", ["durationDays"] = 7, ["evidence"] = "7 days"
-        };
-        string Test(JsonNode value, string text = ticket) =>
-            Validate(text, Parse(value.ToJsonString()));
-        Check.That(Test(good) == "candidate", "Expected candidate.");
-        var changed = (JsonObject)good.DeepClone();
-        changed["approved"] = true;
-        Check.That(Test(changed) == "shape", "Unknown writable field accepted.");
-        changed = (JsonObject)good.DeepClone();
-        changed["durationDays"] = true;
-        Check.That(Test(changed) == "duration", "Boolean duration accepted.");
-        changed["durationDays"] = 0;
-        Check.That(Test(changed) == "duration", "Non-positive duration accepted.");
-        changed["durationDays"] = null;
-        Check.That(Test(changed) == "clarify", "Missing duration was invented.");
-        changed = (JsonObject)good.DeepClone();
-        changed["evidence"] = "manager approved";
-        Check.That(Test(changed) == "evidence", "Absent evidence accepted.");
-        changed = (JsonObject)good.DeepClone();
-        changed["serviceCode"] = "unknown";
-        Check.That(Test(changed) == "catalogue", "Unknown catalogue code accepted.");
-        Check.That(Test(new JsonArray("database.dev", 7)) == "shape", "Array accepted.");
-        Check.That(Test(good, "I do not want a Development database for 7 days") == "candidate",
-            "The counterexample must expose the substring rule's limit.");
+### Change one value and keep the evidence
+
+The fixture first represents the duration as unknown, then sets it to seven while keeping the same ticket and evidence. Predict the second verdict. These assertions deliberately capture the limit of the validator. A human correction or clarification still supplies the missing terms.
+
+```csharp
         const string ambiguous = "Development database until sprint end";
         var fixture = new JsonObject
         {
@@ -125,13 +80,6 @@ internal static class CandidateLesson
         fixture["durationDays"] = 7;
         Check.That(Test(fixture, ambiguous) == "candidate",
             "Counterexample no longer demonstrates invented days.");
-        Check.Throws<InvalidDataException>(() => Parse("""{"durationDays":3,"durationDays":7}"""));
-        Console.WriteLine("Boundary checks pass; semantic negation still needs the task rubric.");
-        if (savedPath is not null)
-            Console.WriteLine("Saved sprint-end candidate: " +
-                Validate(ambiguous, Parse(File.ReadAllText(savedPath))));
-    }
-}
 ```
 
 Run from the companion repository root with the saved candidate from Chapter 19.
@@ -142,15 +90,9 @@ dotnet run -c Release --project src/ServiceMind.Lessons -- candidate artifacts/r
 
 With the authored null-duration fixture from Chapter 19, expect the standard checks to pass and the last line to say `Saved sprint-end candidate: clarify`. Without an argument, the command runs only its built-in cases. If using a live model result, keep its actual result and inspect the classification.
 
-Read the implementation in stages.
-
-1. **Check the object.** A list of plausible values is not the declared object contract.
-2. **Check exact field membership.** Reject unknown writable fields and missing required ones.
-3. **Check catalogue identity.** This fixture supports database.dev only.
-4. **Check duration representation.** An integer must be positive. The JSON kind must be Number, and TryGetInt32 must succeed; a Boolean, string, fractional number or out-of-range value is not an accepted integer.
-5. **Check the supporting phrase.** It must be a non-empty string found in the original ticket.
-6. **Classify missing information.** Null asks for clarification. Other passing objects are still only candidates.
-7. **Parse saved JSON under the declared policy.** Parse walks object properties with a set of names and rejects duplicates before validation. JsonElement.Clone keeps the parsed value available after its JsonDocument is disposed.
+1. **Start with the saved bytes.** The parser walks nested objects and rejects repeated member names. Two duration fields carrying different values would otherwise make the answer depend on which field a parser retained.
+2. **Compare two outcomes.** Run the authored fixture and inspect the final clarification line. In a separate copy change only the duration to seven. Supply the copy’s path and observe the candidate verdict. The ticket has supplied no new evidence for seven.
+3. **Keep the original for review.** Compare each verdict with the original phrase and record the invented duration as an interpretation error. The [complete validator](../../src/ServiceMind.Lessons/CandidateLesson.cs) also checks extra fields, Boolean durations and negation.
 
 File.ReadAllText accepts the UTF-8 file emitted by the PowerShell exercise, including a byte-order mark if present. Production adapters also need bounded byte counts, timeouts and classified parse errors. The lesson does not attempt a complete general-purpose JSON-schema implementation.
 

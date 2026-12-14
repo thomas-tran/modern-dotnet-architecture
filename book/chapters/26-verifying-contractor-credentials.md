@@ -161,7 +161,7 @@ The programme records no reusable credential or key outside its process. Its exa
 
 ## Trace what the verification actually establishes
 
-Read the code in construction order.
+Imagine Daniel sends the same presentation to two screens. One screen initiated the challenge named in the holder proof. The other has issued a fresh challenge. The issuer’s signature on the course assertion is identical in both submissions. To explain the different outcomes, follow the code from key creation to the comparison against the verifier’s expected challenge. Keep the account question open until the next exercise binds acceptance to R84.
 
 1. **Create separate keys.** The issuer signs the assertion. The holder signs presentation proof. Only the holder's exported public parameters enter the credential binding material.
 2. **Issue the intended assertions.** Course and validity are visible metadata. Completion and score are selectively disclosable under this example's issuance structure.

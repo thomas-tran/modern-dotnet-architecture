@@ -102,7 +102,7 @@ If the provider confirms Ref7, record it and let the owner evaluate current case
 
 ## Distinguish retryable, rejected and isolated work
 
-A transient connection error may clear. An unsupported contract will remain unsupported until a compatible reader or mapping is supplied. Classify them before selecting retry.
+Compare two deliveries waiting for attention. M9 lost its connection while the broker acknowledgement was in flight. The other delivery uses a contract version the worker cannot read. A reconnect can make progress on M9 because the receiver can recognise a duplicate. Reconnecting a hundred times will deliver the same unreadable bytes to the second handler. Keep the payload and failure classification available to the owner who can supply a compatible reader. A retry count by itself gives Oliver no basis for choosing the repair.
 
 A **dead-letter queue** retains deliveries that normal broker handling could not complete under its policy. **Quarantine** is application-controlled isolation of rejected work with a reason and recovery path. Neither is equivalent to successful business completion.
 

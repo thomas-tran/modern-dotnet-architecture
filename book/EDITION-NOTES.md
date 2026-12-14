@@ -16,7 +16,7 @@ Use the [companion source](https://github.com/thomas-tran/modern-dotnet-architec
 
 ## Find the right exercise
 
-Run the console lessons from the companion repository root using `dotnet run -c Release --project src/ServiceMind.Lessons -- <command>`. Chapter 10 explains the shared helpers and initial build. Each printed class is already supplied in that project; do not paste it into the web application.
+Run the console lessons from the companion repository root using `dotnet run -c Release --project src/ServiceMind.Lessons -- <command>`. Chapter 10 explains the shared helpers and initial build. The project supplies each full class. Chapters 14, 20 and 22 print selected passages beside the decisions they explain. Run the project command to exercise the whole lesson.
 
 | Ch. | Lesson command or source | Tools or input |
 | --- | --- | --- |

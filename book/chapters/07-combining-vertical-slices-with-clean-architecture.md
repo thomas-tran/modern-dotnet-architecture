@@ -65,7 +65,7 @@ The local policy below begins after identity and resource facts have been establ
 
 Save the complete listing as ApprovalLesson.cs outside another project. With .NET 10, run `dotnet run --file ApprovalLesson.cs`.
 
-The three local verdicts have distinct meanings. Allow permits a guarded write attempt. Hidden withholds review details through this operation. Refresh tells an authorised reviewer to reopen the terms. They are application results, not HTTP status codes; the adapter maps them to the chosen public contract.
+Predict two verdicts before running the listing. Priya is assigned to Maya’s case but has yesterday’s revision open. Another manager knows today’s revision number but has no assignment. Priya can be told to reopen the terms (Refresh). Telling the second manager to refresh would reveal that the case exists (Hidden). The third verdict, Allow, lets an authorised reviewer attempt the guarded write. The HTTP adapter translates these application results for its caller.
 
 The caller and case tenant values come from separate trusted sources. Assignment represents a trusted relationship lookup. Short names and integer revisions keep the decision table readable.
 

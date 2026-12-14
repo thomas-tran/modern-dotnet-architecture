@@ -82,7 +82,7 @@ sequenceDiagram
 
 There are three decisions in approval. May this kind of actor invoke approval? Does the actor have the required relationship to R42? Do the reviewed terms and required local assignment still hold when the decision commits?
 
-Chapter 10 implements the last relationship. Reuse that conditional-write and grant protocol. Repeating an authentication check alone cannot protect an edit or local grant change after a handler loaded its facts.
+Follow Priya’s approval backwards from the proposed decision row. The reviewed revision comes from the page she saw. Her account comes from authentication. Her current assignment comes from the application record that controls review. Refreshing her login proves only one of those facts. If the assignment is withdrawn after the handler loads it, the write still needs the grant protocol described in Chapter 10. The SQLite exercise there tests the revision guard. The production adapter must also test a concurrent grant change.
 
 An external directory introduces a separate freshness boundary. The local transaction cannot lock an outside provider's membership service. Choose the accepted freshness or authority protocol and explain its availability cost. A cached allow must not silently represent a stronger promise of immediate revocation.
 

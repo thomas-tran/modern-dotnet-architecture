@@ -71,9 +71,9 @@ A vertically organised feature gives a developer a place to make one application
 
 ## Preserve work before introducing another host
 
-Saving an approval and calling a provider are separate steps. The first changes ServiceMind’s database. The second changes an external system. Running both in one process does not make them atomic.
+Draw one line after Priya’s approval reaches the database and another after the provider creates Maya’s database. Stop the process between the lines. Even on one laptop, the first system remembers a decision and the second may never have heard of Maya. Moving the provider call into a separate host changes who can hold its credentials. It leaves Alex with exactly the same missing instruction after a crash. Code ownership, deployment and recovery each answer a different part of his original question.
 
-For the target workflow, record the accepted decision and its outgoing instruction together. A worker can then discover the instruction after restart. A **transactional outbox** stores an outgoing instruction in the same database transaction as the business change. A **broker** accepts messages for delivery to configured recipients. The messaging chapters implement and verify both mechanisms. This introduces infrastructure for a specific reason: approved work must remain discoverable across failure.
+Record the accepted decision and its outgoing instruction together. A worker can then discover the instruction after restart. A **transactional outbox** stores an outgoing message in the same database transaction as the change that created it. A **broker** accepts messages for delivery to their recipients. Chapter 14 lets you interrupt the local write and inspect what survives. Publishing through a real broker adds a separate delivery boundary.
 
 ```mermaid
 sequenceDiagram

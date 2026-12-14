@@ -201,8 +201,6 @@ Inspect one permitted request against the generated route and one denied request
 
 The reviewer restriction is a teaching contract for this query. A later employee-facing query would need its own declared access and resource policy.
 
-## Carry the verified path forward
-
 The browser observations from Chapter 3 now have implementation locations. Input validation belongs to the endpoint. Caller-kind and named-policy denial belong to dispatch. The duration verdict belongs to the handler's shared rule.
 
 Run the normal entry-path cases after changing registration or caller construction. A passing direct rule test cannot establish that the dispatcher enforced access. Chapter 34 publishes this same host in two forms and checks their public behaviour before measuring startup. Keep native-compilation commands and prerequisites with that runtime decision.
@@ -231,9 +229,7 @@ Inspect caller handling, failure mapping and route-manifest changes before chang
 
 ## Exercise the generated boundary
 
-Find CheckEligibility in the emitted source, then follow its registration back to the host. Explain which declaration selects the result type, which limits caller kinds and which names the reviewer policy.
-
-Now propose a second status query for an assistant. Give it a separate contract and resource rule rather than widening every existing query. Review the resulting manifest difference and test both an allowed and an out-of-scope call.
+Return to the breakpoint from the opening. For the manager, trace from the HTTP adapter to CheckEligibility, the generated registration, the handler and finally the duration rule. For the assistant, stop at the caller-kind check. For an employee, continue past that check to the reviewer policy. Both denied requests can end at HTTP 403 through different decisions. In the emitted source and declarations, identify the type that selects the handler and the declaration that restricts its callers. Then explain why editing the duration limit cannot make an assistant eligible to invoke the query.
 
 The executable feature now has an inspectable path from declaration to public result. Chapter 10 changes the outcome from a calculated answer to a saved human decision, where competing writers must be handled at commitment.
 

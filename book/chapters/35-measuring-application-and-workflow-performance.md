@@ -65,7 +65,7 @@ Keep that warmed experiment separate from the first-response record. The existin
 
 For the wider ServiceMind journey, use a cohort of independent plans based on P12's required-task template. Give every plan, task and operation its own identity. Reusing the template does not reuse another employee's O7.
 
-Start at the committed plan approval when measuring approval-to-completion. The finish is the accepted completion of every required task under that plan. Human review wait and interpretation time belong to separately named intervals.
+For a worked timing example, suppose a plan is submitted at 08:00, approved at 09:00 and its last required resource becomes usable at 09:12. Maya waited 72 minutes from submission. A measure starting at committed approval reports 12 minutes. An optional notification arriving at 09:15 changes neither result. Put the name of the starting event and the completion condition beside each number before comparing two deployments. These times illustrate the measurement rule.
 
 Use deterministic candidate fixtures, automated review actors and a provider simulator to isolate application processing. Add live inference and human timing in separate experiments before combining their effects.
 

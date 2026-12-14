@@ -102,7 +102,7 @@ The identifiers include version information for clarity. A real source should ke
 
 A **cache** reuses earlier results. Its key describes which result is reusable and its freshness policy states how long that reuse is acceptable. A query-text-only cache can accidentally reuse another tenant's passages.
 
-Consider a source that Maya could read yesterday. Sarah revokes access today. The source service, search index and answer cache may update at different times. A generated answer from an old cache is still a disclosure if it is returned to a caller no longer permitted to read it.
+Try a cache hit by hand. Yesterday Maya asked about the Inventory workspace and received a paragraph from a team guide. Today Sarah removes Maya’s access to that guide. Maya asks the same question in the same words. A cache keyed only by the question will return yesterday’s paragraph without asking the source anything. Even adding Maya’s account to that key leaves this example broken. It is the permission that changed. Record the source versions used and apply the chosen freshness check before releasing a cached passage or an answer derived from it.
 
 Choose the promise explicitly. For current-call revocation, recheck authoritative source access before supplying cached content, or use an update protocol that meets that same promise. This creates an availability dependency. If the authority service is unavailable, the adapter cannot silently claim it just established permission.
 

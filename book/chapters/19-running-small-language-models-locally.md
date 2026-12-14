@@ -148,7 +148,7 @@ Implement the adapter in stages.
 
 Separate **cold inference**, which can include model loading, from a **warm** call using an already loaded artifact. Also distinguish adapter queue wait from the actual runner call. A fast warm result can coexist with a long employee wait when too many requests compete for memory or compute.
 
-Run the held-out inputs from Chapter 18 without changing the prompt between difficult examples. Include unsuccessful calls in the result. Report artifact, machine, settings, raw output, outcome class and measured duration together.
+For the sprint-end ticket, keep the literal output the runner returned and the classification the reviewer assigned. If the candidate says seven days, preserve the seven even when you know it is wrong. If the runner timed out, record the timeout and leave the output absent. Silently substituting the authored example for either outcome would make a broken model look competent. Repeat the held-out inputs from Chapter 18 with the same prompt and record model artifact, machine, settings and elapsed time alongside each result.
 
 Do not choose a model because it returns 7 quickly for the easiest sentence. The important cases include unknown duration, corrections and negation. A smaller candidate wins only if it meets the actual quality and resource needs.
 

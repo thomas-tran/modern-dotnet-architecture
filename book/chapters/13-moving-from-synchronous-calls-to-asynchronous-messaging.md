@@ -78,7 +78,7 @@ Polling this address is a reasonable first interface. A notification can later r
 
 ## Recover a reply that never reached Priya
 
-Saving the decision before responding introduces a familiar ambiguity. The database commits, but the browser connection disappears. Priya retries. The server must distinguish recovery of her first decision from a new decision.
+Priya clicks Approve and loses Wi-Fi. She has the same blank screen whether Requests committed one millisecond before the disconnect or never received her click. Reopening the page helps her see current state, but the browser also needs a precise answer to “What happened to my attempt?” Give that attempt an identity before sending it. A retry can then ask Requests for the outcome of the same intention. A second click with changed terms is a different question.
 
 An **idempotency key** identifies one intended client operation within a defined scope. A **receipt** stores its committed result. Bind the receipt to the tenant, authenticated caller, operation and key. Also retain a **fingerprint**, a stable representation of the validated input. For approval that input includes the case and expected revision.
 

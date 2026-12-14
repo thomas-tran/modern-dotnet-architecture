@@ -12,7 +12,21 @@
   {
     "chapter": "book/chapters/14-reliable-messaging-with-the-transactional-outbox.md",
     "block": 0,
-    "source": "src/ServiceMind.Lessons/ProducerLesson.cs"
+    "source": "src/ServiceMind.Lessons/ProducerLesson.cs",
+    "ranges": [
+      [
+        48,
+        54
+      ],
+      [
+        63,
+        75
+      ],
+      [
+        81,
+        90
+      ]
+    ]
   },
   {
     "chapter": "book/chapters/15-idempotency-inboxes-and-duplicate-delivery.md",
@@ -22,7 +36,21 @@
   {
     "chapter": "book/chapters/20-designing-structured-and-deterministic-ai-integrations.md",
     "block": 0,
-    "source": "src/ServiceMind.Lessons/CandidateLesson.cs"
+    "source": "src/ServiceMind.Lessons/CandidateLesson.cs",
+    "ranges": [
+      [
+        33,
+        39
+      ],
+      [
+        40,
+        49
+      ],
+      [
+        81,
+        90
+      ]
+    ]
   },
   {
     "chapter": "book/chapters/21-retrieval-augmented-generation-and-knowledge-boundaries.md",
@@ -32,7 +60,21 @@
   {
     "chapter": "book/chapters/22-building-an-event-driven-ai-onboarding-agent.md",
     "block": 0,
-    "source": "src/ServiceMind.Lessons/PlanLesson.cs"
+    "source": "src/ServiceMind.Lessons/PlanLesson.cs",
+    "ranges": [
+      [
+        19,
+        35
+      ],
+      [
+        37,
+        44
+      ],
+      [
+        55,
+        69
+      ]
+    ]
   },
   {
     "chapter": "book/chapters/25-understanding-selective-disclosure-with-sd-jwt.md",

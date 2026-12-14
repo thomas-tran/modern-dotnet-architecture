@@ -93,7 +93,7 @@ The first three choices serve different needs within one application. A local ca
 
 A local domain event can express a change within one module. Its handlers might update related in-memory state before the owning transaction completes. Its lifetime and transaction policy belong to the module.
 
-An integration event crosses an ownership boundary. Its consumer may run later, deploy separately or use a different schema. That contract needs a stable wire identity, version and chosen fields. Publishing a mutable entity lets internal changes leak into every consumer.
+Suppose Requests renames its internal approval property tomorrow. A local handler can change in the same build. An E9 already waiting for Timeline still contains yesterday’s bytes. An **integration event** crosses that ownership and release boundary. Give it a stable wire name and chosen fields so Timeline can interpret the queued copy after Requests has shipped. A serialised mutable entity would quietly turn each internal rename into a migration for another team.
 
 Sinew 1.0.0-rc.2 distinguishes in-process IEvent publication from IIntegrationEvent publication configured through messaging. Local command SendAsync invokes a local handler. It does not send a remote command to a broker. The outbox and explicit message staging provide the durable handoff. Verify which API matches the promise before writing a handler. [Pinned sending and publishing guide](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/messaging/sending-and-publishing.md)
 

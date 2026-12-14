@@ -132,7 +132,7 @@ The revision is evidence of what the browser displayed. It supplies no authority
 
 ## Put the condition inside the update
 
-A read followed by an unconditional update is still unsafe inside a handler. Another connection can edit the row between those statements. The final write must include its preconditions.
+Run the stale-tab example with two connections on paper. Connection A reads revision 1. Connection B saves revision 2. A then executes an update that checks only the case ID. Both statements can succeed, leaving the case approved even though nobody reviewed the three-day terms. Put the displayed revision in the update itself and trace the same order again. This time A changes zero rows. That row count is the point where the program learns that Priya needs to reopen the case.
 
 **SQL**, Structured Query Language, expresses operations over relational records. A **conditional update** changes only rows satisfying its predicates. A **unique constraint** rejects a second record with the same constrained key.
 
@@ -374,6 +374,6 @@ The persistence adapter must pass stale-revision, competing-approval and rollbac
 
 Inspect the winner as well as the loser: one decision must identify the exact accepted revision, and a rejected attempt must leave no partial record. Chapter 14 adds outgoing work to that same acceptance boundary.
 
-At the end of Part II, the application has a clear owner for its case, a cohesive operation for each intention and a way to preserve decisions under competing changes. The next part gives those decisions durable consequences outside their owning module.
+Priya has reopened R42 and approved the three-day revision. The next person to need that fact is in a different part of the system. Fulfilment needs an instruction it can act on, while Timeline needs enough information to explain what happened. Chapter 11 asks what each recipient may infer from the message it receives.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](09-building-the-first-complete-feature-with-sinew.md) · [Next chapter](11-thinking-in-commands-queries-and-events.md)

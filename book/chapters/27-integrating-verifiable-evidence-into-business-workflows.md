@@ -86,7 +86,7 @@ Use `TimeProvider` or an equivalent injected clock in .NET so the expiry boundar
 
 Return to 09:59 with the same evidence. This time the start verdict passes and the provider accepts O84. At 10:01 it returns Ref84.
 
-Now a real resource exists. The second check cannot make that creation disappear. It can prevent availability and create a targeted release obligation.
+Draw a vertical line at 10:00 between the provider’s two observations. On the left, Daniel was eligible when O84 started. On the right, Ref84 exists and the evidence has expired. If the worker discards the reply, it loses the name of the resource it must account for. If it exposes Ref84, it breaks the readiness rule. Save the reference, keep access blocked and record the cleanup owed under the adopted policy. Priya’s 09:50 approval still describes a real historical decision.
 
 Two further cases require reconciliation beyond the timed comparison.
 
@@ -140,6 +140,6 @@ These are integration walkthroughs for the clock, owner and simulator adapters. 
 
 If Daniel's course is revoked after readiness, this pre-readiness policy alone does not remove access. A continuing entitlement design needs a reliable change source or polling schedule, current revocation authority and a targeted action for each resource. Preserve the original approval while recording the later decision.
 
-The workflow now has a reasoned answer for evidence that expires while work waits. To repeat those histories on another machine, the team needs a controlled environment with persistent dependencies and discoverable configuration. Chapter 28 builds that local foundation.
+Ask a colleague to reproduce the 10:01 result. They need the same clock, evidence and case revision, and they need to know whether yesterday’s provider attempt survived a restart. An empty database and a restored one can produce different outcomes from the same commands. That is Oliver’s first problem when he shares the lab in Chapter 28.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](26-verifying-contractor-credentials.md) · [Next chapter](28-building-a-reproducible-local-development-environment.md)

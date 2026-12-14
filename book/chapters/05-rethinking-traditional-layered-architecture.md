@@ -72,7 +72,7 @@ That persistence question has its full treatment in Chapter 10. The maintenance 
 
 ## Give the queue its own read contract
 
-Priya's queue needs the requester, duration and review revision. It does not need a writable approval identity.
+Sketch Priya’s review row on paper. She needs to see who asked, for how long and which revision is waiting. Now turn the paper over and write what Maya may submit. The duration can appear on both sides for different reasons. The identity of the person who approved belongs on neither input form. Giving the queue its own read contract lets Alex add a display field without silently offering a new way to change the case.
 
 ```csharp
 public sealed record ReviewQueueItem(

@@ -55,7 +55,13 @@ Use a development set to revise the parser and prompt. Keep a **held-out set** f
 
 **Field accuracy** counts correct individual values. **Case accuracy** evaluates the whole result under the rubric. **Abstention** means declining to assert an unsupported answer. **Coverage** describes how often the system returns an answer under the stated definition.
 
-Imagine 100 tickets with 70 correct answered cases, 10 incorrect answered cases and 20 abstentions. Answered-case accuracy is 70/80, or 87.5%. Answer coverage is 80%. Correct complete answers across all tickets account for 70%. Those are illustrative quantities. Report the denominator of every rate.
+Consider this illustrative evaluation sheet for 100 tickets.
+
+| Correct answers | Incorrect answers | Abstentions |
+| ---: | ---: | ---: |
+| 70 | 10 | 20 |
+
+The developer reports 87.5% correct among the 80 answered tickets. The service desk sees 70 correct answers across its full intake. Both numbers describe the same run. To decide whether the assistant helped, inspect the 20 abstentions next. Asking Maya when her sprint ends is a useful outcome. Asking her to repeat “three days” when the ticket already says it adds needless work. The decision depends on which tickets fell into each column.
 
 Appropriate clarification is useful behaviour on an ambiguous case. It should not be counted as a complete extraction or silently grouped with a timeout. Retain separate outcome classes for correct interpretation, justified clarification, unsupported assertion, malformed response and unavailable inference.
 

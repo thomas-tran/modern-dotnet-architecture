@@ -208,7 +208,15 @@ Sinew's pinned consumer uses tenant, consumer and message identity for the defau
 
 ## Separate a repeated delivery from a changed intention
 
-The final tests introduce two collisions.
+Cover the expected outcome and predict how many Fulfilment jobs survive each delivery. Start with one job for O7 and its original three-day terms.
+
+| Incoming envelope | Question the receiver must answer |
+| --- | --- |
+| M9 again, now asking for seven days | Can the same message identity describe a changed payload? |
+| M11, a new message asking for seven days under O7 | Can a new envelope change an existing allocation? |
+| M10, a new message repeating O7’s three-day terms | Is another provider job owed? |
+
+The count stays at one in all three cases. Only M10 is an equivalent request. Inspecting the count alone would hide the difference between a repeat the consumer may accept and a conflict it must report.
 
 First reuse M9 with seven days. The inbox finds the earlier payload for three days and refuses the change. A message ID names the original envelope. Silently treating the changed payload as a harmless duplicate would hide a publishing or replay error.
 

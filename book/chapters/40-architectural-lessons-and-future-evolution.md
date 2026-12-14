@@ -66,6 +66,8 @@ The plan owner does not directly edit every resource table. It retains cancellat
 
 A duplicate cancellation must converge on those same counter-actions. It must not create a broad grant removal or a fresh database-release target. A delayed allocation reply still belongs to its original operation.
 
+Before running the walkthrough, try the counterfactual that makes G2 difficult. Suppose another active plan now depends on that very same sandbox grant. OR12 still proves who created it. Would removing G2 still be correct? Under the accepted policy the dependency keeps the grant in use. Record that P12 no longer requires it and leave the grant in place for the remaining owner. Return to the stated branch for the walkthrough below, where no other active use needs G2. Changing this one fact changes the cleanup decision while Maya’s cancellation stays accepted.
+
 ## Implement the contested cancellation
 
 1. **Load current scope and authority.** Resolve the caller's tenant and plan permission. Check the current plan version and its accepted task relationships.

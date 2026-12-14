@@ -103,7 +103,14 @@ A running durable application needs further checks. It must connect from its act
 
 A loopback address means the machine or network namespace of the calling process. A host application can use the published localhost ports. An application container normally uses service names such as postgres and rabbitmq on its Compose network.
 
-Putting localhost:5432 into an application container points back to that application container. It does not identify the database container. Likewise, a model runner on the host needs a deliberately configured path from a container. Host-gateway conventions differ by platform, so record the actual configuration tested.
+Read the address as if you were the process opening the connection.
+
+| Caller | PostgreSQL address in this Compose example | Why it works |
+| --- | --- | --- |
+| Lab running on the host | 127.0.0.1:5432 | The published host port forwards to the database container. |
+| Application on the same Compose network | postgres:5432 | The service name resolves to the database on that network. |
+
+Moving the application into a container changes the meaning of its loopback address even when the database is healthy. First identify the caller and correct its address. Restarting the database cannot change where the client looks. A model runner left on the host needs its own reachable address from the container.
 
 A **configuration source** supplies settings to the host, such as environment variables or a development settings file. Record the selected database, broker, provider endpoint, model endpoint and enabled background roles. Keep secrets out of ordinary startup output. Safe diagnostics can show the environment name and configured destination names.
 

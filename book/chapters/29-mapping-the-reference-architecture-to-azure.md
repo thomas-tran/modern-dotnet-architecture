@@ -66,7 +66,7 @@ This is a logical hosting view. Several roles may initially share a deployment, 
 
 At 09:00 all broker entities are empty. At 09:01 Priya approves a case. The decision and messages commit in PostgreSQL. If the relay has stopped and only broker depth can wake a worker, nothing observes the pending rows.
 
-Start the reference deployment with an active relay, or a separately verified mechanism that polls the database and wakes it. A queue-based consumer scaler becomes useful after publication. It cannot discover work that has not reached the broker.
+Watch three signals after that approval. The oldest unsent outbox row gets older, Service Bus still has zero messages, and the consumer has nothing to receive. Increasing the consumer count cannot move M9 across the first boundary. Keep a relay active, or verify a mechanism that wakes it from pending database work. Once it publishes M9 the queue can wake a consumer. This is why the diagram needs two answers to “what starts the next piece of work?”
 
 Container Apps supports declared scaling rules and replica limits. For an always-present role, the configured minimum must retain an active replica. The specific service signal still needs to correspond to that role's actual work. [Container Apps scaling](https://learn.microsoft.com/en-us/azure/container-apps/scale-app)
 

@@ -12,11 +12,24 @@ try {
     foreach ($entry in $manifest) {
         $chapter = [IO.File]::ReadAllText((Join-Path $repo $entry.chapter)).Replace("`r`n", "`n")
         $blocks = [regex]::Matches($chapter, '(?ms)^§§§csharp\r?\n(.*?)^§§§\s*$'.Replace('§',[char]96))
-        $actual = $blocks[$entry.block].Groups[1].Value.TrimEnd()
         $source = [IO.File]::ReadAllText((Join-Path $repo $entry.source)).Replace("`r`n", "`n").TrimEnd()
-        if ($actual -cne $source) { throw "Printed source drift: $($entry.chapter) / $($entry.source)" }
+        if ($entry.PSObject.Properties['ranges']) {
+            $lines = $source.Split("`n")
+            for ($index = 0; $index -lt $entry.ranges.Count; $index++) {
+                $first, $last = $entry.ranges[$index]
+                if ($first -lt 1 -or $last -lt $first -or $last -gt $lines.Count) {
+                    throw "Invalid excerpt range in $($entry.source)"
+                }
+                $expected = $lines[($first - 1)..($last - 1)] -join "`n"
+                $actual = $blocks[$entry.block + $index].Groups[1].Value.TrimEnd()
+                if ($actual -cne $expected) { throw "Printed excerpt drift in $($entry.chapter), excerpt $($index + 1)" }
+            }
+        }
+        elseif ($blocks[$entry.block].Groups[1].Value.TrimEnd() -cne $source) {
+            throw "Printed source drift in $($entry.chapter)"
+        }
     }
-    Write-Host "$($manifest.Count) printed C# listings match companion source."
+    Write-Host "Printed C# listings and excerpts match all $($manifest.Count) mapped lesson sources."
     dotnet run --no-build -c Release --project src/ServiceMind.Lessons -- verify
     if ($LASTEXITCODE -ne 0) { throw '.NET mechanism verification failed.' }
 

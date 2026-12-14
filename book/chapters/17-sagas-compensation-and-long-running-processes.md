@@ -98,7 +98,7 @@ Sinew's pinned saga and consumer examples supply durable mechanisms to examine w
 
 ## Move the interruption through cleanup
 
-A compensation is work owed, so use the same sender and receiver discipline learned earlier.
+Oliver sees two records side by side. R42 says Cancelled. O7 now has a provider reference, Ref7. If he deletes the second record to make the screen look tidy, which database will the cleanup worker release? Keep Ref7 and give its release an identity of its own, K7. Follow K7 through the figure twice, first losing the request before it reaches the provider and then losing the reply after release. The user’s cancellation stands in both histories. What Oliver must investigate changes.
 
 ```mermaid
 sequenceDiagram
@@ -161,6 +161,6 @@ Use independent histories with the same transition table.
 
 These are integration acceptance cases until the durable simulator and process adapter exist. Evaluate actual records and provider state when implementing them, rather than treating an HTTP response as the complete result.
 
-The design now accounts for one human decision, its outgoing work, independent local effects, a truthful view and cleanup of an unwanted external result. The next part changes the input problem. Maya may describe what she needs without a catalogue code or an exact duration. Before giving an assistant tools, we must decide which interpretation task it can improve and how to measure its mistakes.
+We can now follow an exact request through approval, interruption and cleanup. But Alex was able to do all that because someone had established what Maya wanted. Rewind to intake and change just the last three words of the ticket to “until sprint end”. Before ServiceMind can repeat any of this work, it needs to decide what it knows about the duration. That is the opening problem in Chapter 18.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](16-eventual-consistency-and-distributed-workflows.md) · [Next chapter](18-where-artificial-intelligence-belongs-in-an-application.md)

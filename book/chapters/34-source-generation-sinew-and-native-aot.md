@@ -62,7 +62,7 @@ This test establishes the selected public contract. It does not establish startu
 
 ## Trace a failure response through metadata
 
-A manager-only test can conceal a rare serialisation failure. In the current endpoint, the denied branch explicitly supplies Decision metadata. Inspect it alongside the successful response path.
+Publish the host and give it two calls before measuring a single startup. A manager’s seven-day query exercises the ordinary result. An assistant’s request exercises the denied path, which still has to write a JSON body. A native process that starts and returns one eligible answer has exercised only the first of those paths. Inspect how the endpoint supplies Decision metadata on denial, then run the parity checks across both binaries.
 
 ```csharp
 return result.Failure == FailureKind.Denied

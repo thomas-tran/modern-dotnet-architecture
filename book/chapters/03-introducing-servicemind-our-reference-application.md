@@ -34,6 +34,8 @@ Use `dotnet --version` in that directory to see the SDK selected for the project
 
 ## Follow the request
 
+Read Figure 3.1 as three possible replies to one call. The frame labelled **alt** introduces alternatives and **else** marks another possible branch. Follow one arrow back to the browser, then read its status and reason together. An eight-day request from a manager takes the completed-query branch even though the duration exceeds policy.
+
 ```mermaid
 sequenceDiagram
     participant B as Browser
@@ -50,8 +52,6 @@ sequenceDiagram
 ```
 
 *Figure 3.1. The browser contract distinguishes access, input and business answers. Chapter 9 locates those decisions inside the implementation.*
-
-The frame labelled **alt** groups alternative outcomes. Each **else** section is another possible branch; one request follows only its matching branch. The diagram does not mean the browser receives all three responses.
 
 ## Run the first experiment
 
@@ -129,6 +129,6 @@ When you have finished, stop the server with Ctrl+C. The exercise creates no dur
 
 ## Carry the decision forward
 
-The lab now gives us an observable contract. Chapter 4 chooses the initial code, ownership and deployment boundaries for adding saved decisions and provider work.
+Suppose Maya asks for a case number after the manager sees “eligible”. Look again at the response body. It gives a status and a reason. There is no saved request for Priya to open tomorrow. That is a useful limit to discover in a five-minute lab. To give Maya a case number with a meaning that survives restart, Alex now has to choose who saves it and who may change it. Those are the first two design decisions in Chapter 4.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](02-understanding-the-forces-that-shape-software-architecture.md) · [Next chapter](04-choosing-an-architecture-for-a-greenfield-dotnet-application.md)

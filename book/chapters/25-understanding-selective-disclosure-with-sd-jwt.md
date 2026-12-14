@@ -63,7 +63,7 @@ Selective disclosure also does not make the presentation anonymous. Issuer infor
 
 ## Calculate one disclosure relationship
 
-Use `src/ServiceMind.Lessons/DisclosureLesson.cs` in the .NET 10 companion. It illustrates a digest relationship for one object claim. It creates no issuer signature or holder proof. Its fixed salt makes the calculation repeatable; actual issuance needs the protocol's unpredictable disclosure salts, supplied by the issuer library in Chapter 26.
+Take just one assertion, trainingPassed. Keep its name and demonstration salt fixed, flip the value from true to false, and predict what a verifier comparing the result to the original digest should see. The C# calculation below makes that one relationship visible. Its fixed salt is for repeatability. Chapter 26 uses the issuer library for actual issuance and verifies the signed material that makes the expected digest trustworthy. Run the complete source from the companion project.
 
 ```csharp
 using System.Security.Cryptography;

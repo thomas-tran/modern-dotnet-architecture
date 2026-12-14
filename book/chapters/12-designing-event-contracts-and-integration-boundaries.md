@@ -169,7 +169,7 @@ Decide how long rejected messages and inbox entries remain available. Retention 
 
 ## Distinguish event time from receipt time
 
-A message can arrive long after the decision it describes. Keep the producer's decision time as part of the business fact and the consumer's receipt time as operational evidence. Substituting the current clock when rebuilding an old activity would make historical approval appear to have happened today.
+Priya approves on Friday. Timeline is paused until Monday. When Maya opens the activity list, on which day should she find the decision? Friday belongs to the approval fact. Monday belongs to Timeline’s processing record and helps Oliver explain the delay. Preserve both values. If a rebuild uses its current clock for the approval, replaying an unchanged message moves a historical business decision to a different day.
 
 Clock values across machines can differ, so time alone is a weak ordering token. A producer-owned revision or sequence can establish a stronger relation for one case. That sequence still needs a defined meaning. It might order all case changes, only accepted revisions or only published integration facts.
 

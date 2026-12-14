@@ -80,6 +80,8 @@ An incomplete sentence such as “until sprint end” follows the same intake co
 
 For the proposed write contract, reject unknown fields that attempt to supply tenant, owner or approved status. Other APIs can choose a different field-evolution policy, but they still must prevent client input from assigning authority.
 
+A practical way to name a slice is to finish the sentence “When this succeeds, I can …” in Maya’s own words. For eligibility she can read an answer about a duration. For submission she can close her laptop and reopen the same request. Those two sentences tell the developer what to test at the edge of each slice. A single test that merely checks for a successful HTTP response would miss the most important difference.
+
 ## Trace the two outcomes
 
 ```mermaid

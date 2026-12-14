@@ -69,7 +69,7 @@ sequenceDiagram
     N->>N: Retry when the dependency recovers
 ```
 
-*Figure 2.1. The design records accepted work before acknowledging it. Notification recovery happens after the reviewer has received confirmation. The later messaging chapters implement this durable handoff.*
+*Figure 2.1. The design records accepted work before acknowledging it. Notification recovery happens after the reviewer has received confirmation. The outbox exercise in Chapter 14 tests the local commit that makes later delivery possible.*
 
 This arrangement introduces more state and operational responsibility than a direct email call. Someone must monitor pending work and investigate persistent failures. The trade-off is worthwhile here because a notification outage should not require a manager to repeat a business decision.
 
@@ -79,7 +79,7 @@ A different application can reasonably choose another policy. If an emergency wo
 
 **Availability** concerns whether an operation can be used when it is needed. Discuss it for a particular operation and its required dependencies. Reading an existing case, recording approval and allocating a resource can have different availability during the same outage.
 
-A system can remain available for one operation while another waits. During a resource-provider outage, Maya can still read her case, and Priya can still record approval if the application can preserve the work owed. Provisioning remains delayed.
+Disconnect the resource provider and leave the case database online. Give Maya, Priya and Oliver one action each. Maya can read her existing case. Priya can approve its current terms if the system can commit the decision and retain the allocation instruction. Oliver can see the instruction waiting. Now disconnect the case database as well. Priya’s browser can still draw the Approve button, but the service can no longer promise a saved decision. These two outages need different replies and different availability measurements.
 
 This is more informative than declaring the entire service healthy or unhealthy. Oliver needs to observe the approval path, pending allocations and provider outcomes separately. A **health probe**, a request that checks whether a service is running or ready, gives limited information about work that has waited for an hour.
 

@@ -134,7 +134,7 @@ A route manifest can make an added Agent caller kind visible in review. It does 
 
 At 09:00 the assistant reads P12. At 09:05 Sarah revokes its grant. At 09:06 the same conversation asks for another update.
 
-The old tool description and remembered answer supply no current authority. Under the reference promise, the next read checks current grant state and denies fresh protected data. Change `Revoked` in the C# fixture to observe that policy decision.
+Give the second turn exactly the same arguments as the first. The text, plan ID and authenticated user can all match, yet the verdict changes because the server reads the current grant. Set Revoked in the C# fixture and follow that failed condition to the denied result. The first interaction already disclosed its answer at 09:00. Revocation governs the next protected read. An assistant that simply repeats a cached answer would need its own disclosure checks as well.
 
 A cache can improve latency under a different freshness promise, but state its exposure. Immediate revocation cannot be established by an unexamined cached allow. If the current authority store is unavailable, the system refuses the read or follows an explicitly adopted freshness policy.
 
@@ -177,6 +177,6 @@ Use the same actor and vary one condition per call.
 
 The real-adapter tests must inspect effects as well as HTTP status. An endpoint that returns a denial after writing a decision still violates the policy. The plain C# program verifies the local grant calculation, while the existing eligibility host verifies its narrower synthetic caller-kind denial.
 
-The assistant now has a defined role in ServiceMind. It can help interpret a request and explain permitted progress. The next part asks where trusted identity and external claims come from, beginning with why a signed-in account and a contractor's training credential establish different facts.
+Sarah’s direct call leaves one assumption exposed. The delegated-read policy behaves correctly when given a trusted user, tenant and grant. Who is allowed to supply those facts? Chapter 24 follows them from the entry adapter to the owner that can establish each relationship.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](22-building-an-event-driven-ai-onboarding-agent.md) · [Next chapter](24-designing-identity-and-authorisation-boundaries.md)

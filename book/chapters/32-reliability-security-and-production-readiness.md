@@ -73,7 +73,7 @@ flowchart TB
 
 ## Implement a staged resumption procedure
 
-A restore should make the service usable in controlled stages, with external writes paused where their outcomes are ambiguous.
+Place the restored job beside the provider’s current record. The job says O7 is pending. The provider says O7 already produced Ref7. Each is a plausible account of its own system at a different instant. If workers resume immediately, the first action after a technically successful restore could be a second allocation. Resume reads under the stated recovery policy, keep ambiguous external writes paused, and have Oliver reconcile O7 with the provider before deciding which work can run.
 
 ```mermaid
 sequenceDiagram
@@ -135,6 +135,6 @@ Restore the snapshot before Ref7 was recorded while retaining the simulator reso
 
 Then repeat with a cancellation in the surviving history and a restored old challenge. Explain which actions may resume first, which authority must be refreshed and what evidence could still be lost.
 
-The operating model now says what successful recovery means. The next part asks how much its mechanisms cost and which measurements can support a change without discarding the guarantees that make recovery possible.
+Once Oliver can account for Ref7 after a restore, Alex proposes a faster path through the application. Sarah has one condition for a fair comparison. The faster path must still refuse the callers the original path refused. Chapter 33 puts that condition into the benchmark itself.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](31-observability-diagnostics-and-operational-recovery.md) · [Next chapter](33-understanding-the-cost-of-application-architecture.md)

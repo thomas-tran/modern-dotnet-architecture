@@ -311,7 +311,7 @@ If old code cannot read the new state, an image rollback is not a valid recovery
 
 ### Exercise the rollback boundary
 
-A previous worker reads only job format 1. The web host has already committed format-2 jobs. Would switching the image restore service? It may strand precisely the work the system owes. Choose a compatible reader, controlled translation or forward repair, then account for every retained operation.
+A previous worker reads only job format 1. The outgoing worker has already saved a format-2 job. On paper, roll back the image and leave the database exactly as it was. The old process can start, report healthy and still fail on the first owed job. Before reopening intake, identify a compatible reader or an explicit translation for that job. Preserve its operation identity through the repair so Oliver can reconcile it with any attempt already made.
 
 Next compare the namespace deployment output with a real allowed and denied receive test. Explain what each proves. Chapter 31 starts with those release records and asks Oliver to diagnose one stalled case.
 

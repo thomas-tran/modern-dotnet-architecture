@@ -74,7 +74,7 @@ An activity history has another requirement. A latest snapshot can repair the cu
 
 ## Investigate the missing activity
 
-The following sequence starts from the saved D4 and O7 in the previous chapter, then describes the target application receiving a provider outcome. It is a design walkthrough. The SQLite file establishes the earlier local effects and does not contain a provider or state-message publisher.
+Read the next sequence from Maya’s chair. Stop just before Timeline resumes. Could she truthfully see a newer case status beside an activity list whose last entry is still her edit? Identify the record that supplies each panel. Then follow E9 to the paused subscriber and decide whether replaying the allocation command would repair the display. The saved SQLite lesson provides D4 and the receiving job O7. The provider outcome and its publication in this sequence are the next steps in the target design.
 
 ```mermaid
 sequenceDiagram
