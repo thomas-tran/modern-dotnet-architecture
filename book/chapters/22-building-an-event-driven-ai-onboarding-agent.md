@@ -30,6 +30,8 @@ A **dependency graph** describes which task needs which prior condition. Reposit
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 22.1
+    accDescr: The approved plan ledger tracks five tasks. It checks R42 reuse, team tools and training assignment independently. Repository and workspace tasks also require completed-training evidence. The plan combines accepted outcomes to report partial, blocked or complete progress.
     Input[Versioned onboarding request] --> Candidate[Propose catalogue tasks]
     Candidate --> Review[Confirm and review P12]
     Review --> Ledger[Approved required-task ledger]
@@ -150,6 +152,8 @@ Follow P12 from candidate to resource operations.
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 22.2
+    accDescr: Maya confirms the assistant's proposed plan terms. Priya approves a specific P12 revision. Requests commits the decision and obligation to launch. The coordinator checks reuse, dispatches eligible tasks and retains owner-reported results. The assistant reads the progress Requests permits.
     participant M as Maya
     participant A as Assistant
     participant R as Requests

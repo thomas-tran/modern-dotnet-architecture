@@ -14,6 +14,8 @@ A **competing consumer** is one of several workers receiving work for the same l
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 36.1
+    accDescr: Two Fulfilment replicas compete for one queue and share an inbox and operation store. Both consume the same provider account capacity. Approval events still reach Notifications and Timeline independently.
     Q[Fulfilment queue] --> F1[Replica one]
     Q --> F2[Replica two]
     F1 --> S[(Shared inbox and operation records)]
@@ -78,6 +80,8 @@ Use the provider simulator and a fixed set of intended operations when the durab
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 36.2
+    accDescr: Submit fixed independent operations plus a busy case. Each worker requests admission for its original operation and records provider results including cleanup. Change one replica or concurrency setting and compare reconciled outcomes under the same admission rule.
     participant H as Experiment harness
     participant W as Fulfilment replicas
     participant G as Shared admission boundary

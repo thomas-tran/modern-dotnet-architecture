@@ -80,6 +80,8 @@ The view combines information without giving it permission to write every owner'
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 31.1
+    accDescr: Oliver finds D4 approved, M9 sent and O7 unresolved. Fulfilment checks recovery authority and looks up O7, finding Ref7. It commits that reference and reports the result. Requests uses current case intent to accept readiness or record cleanup.
     participant O as Oliver
     participant R as Requests view
     participant F as Fulfilment operation

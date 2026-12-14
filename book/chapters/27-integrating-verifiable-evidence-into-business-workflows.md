@@ -53,6 +53,8 @@ At 10:01 the evidence interval is over. No provider call should occur.
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 27.1
+    accDescr: Daniel's evidence is accepted at 09:00 and Priya approves at 09:50. Fulfilment starts its check at 10:01 after evidence expired. The worker records a block and reports it to Requests without contacting the provider.
     participant D as Daniel
     participant R as Requests
     participant P as Priya
@@ -113,6 +115,8 @@ Do not rerun the entire plan with new identities because one task needs renewal.
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 27.2
+    accDescr: With EV84 expiring at 10:00 UTC, a 10:01 start is blocked before allocation. With a 09:59 start, the provider can accept O84 before expiry and return Ref84 at 10:01. Requests withholds readiness and the exact Ref84 allocation must be released.
     E[EV84 valid until 10:00 UTC] --> A[Branch A: attempt start at 10:01]
     E --> B[Branch B: start at 09:59]
     A --> Block[Evidence expired: no provider call]

@@ -12,6 +12,8 @@ The eligibility application runs without a database or broker. The durable refer
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 28.1
+    accDescr: The browser connects to the web process. PostgreSQL and RabbitMQ each have retained volumes. The relay moves work from PostgreSQL to RabbitMQ. A consumer uses those dependencies and an independently controlled provider simulator. Optional Analysis uses a local inference runner.
     Browser[Host browser] --> Web[ServiceMind web process]
     Web --> PG[PostgreSQL with retained volume]
     Relay[Relay component] --> PG
@@ -141,6 +143,8 @@ Use Chapters 14 and 15 to observe the smaller storage relationship before this i
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 28.2
+    accDescr: Start the named project and check dependencies. Apply and verify the schema before starting the selected roles. Check their actual connections and messaging entities, then interrupt delivery in an approved case and inspect the retained work and reconciled outcome.
     participant D as Developer
     participant I as Infrastructure
     participant M as Migration step

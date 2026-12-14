@@ -42,6 +42,8 @@ These concepts prevent a tempting but unsafe implementation that removes all of 
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 40.1
+    accDescr: The plan owner commits cancellation and issues scoped tasks. Owners preserve G1 and G3, remove only G2 by its grant reference and attempt Ref7 release under K7. History can explain the preserved access and any release still outstanding.
     participant M as Maya
     participant P as Plan owner
     participant R as Resource owners
@@ -85,6 +87,8 @@ Likewise, the active-dependant check needs a consistency rule. A check followed 
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 40.2
+    accDescr: Test whether the effect is within accepted cancellation scope, then whether another owner still needs it. Preserve effects outside scope or still in use. For the remaining effects, require a verified target to retain cleanup, or reconcile the target before acting.
     Task[Cancelled task under current authority] --> Own{Effect within accepted cancellation scope?}
     Own -->|No| Preserve[Preserve and explain]
     Own -->|Yes| Needed{Another active owner still needs it?}

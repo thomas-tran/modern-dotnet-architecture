@@ -26,6 +26,8 @@ Suppose the approval handler directly constructs database-driver commands. Its s
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 7.1
+    accDescr: The host composes the HTTP adapter and PostgreSQL adapter. HTTP calls ApproveRequest, which references its policy and storage contract. The PostgreSQL adapter references that application contract and the Npgsql driver.
     Host[Host composition] --> Web[HTTP adapter]
     Host --> Db[PostgreSQL adapter]
     Web --> Use[ApproveRequest use case]
@@ -131,6 +133,8 @@ Return to the pre-approval branch of R42. The handler reads revision 1 and the p
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 7.2
+    accDescr: The approval handler loads pending revision 1 and policy permits an attempt. Maya's edit commits revision 2 first. The handler's conditional update changes zero rows. After rollback and a visibility check, Priya is told to reopen the current terms.
     participant P as Priya
     participant H as Approval handler
     participant R as Approval policy

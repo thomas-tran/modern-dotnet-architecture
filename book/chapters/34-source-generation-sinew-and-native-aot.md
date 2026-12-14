@@ -22,6 +22,8 @@ A generated dispatcher can run in a JIT application. Source generation does not 
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 34.1
+    accDescr: The build generates routes, regular expressions and JSON metadata from known types. It publishes self-contained JIT and Native AOT executables. The same HTTP fixtures check status, reason and advisory result for both.
     Source[Messages, handlers and payload types] --> Generation[Generate routes, regex and JSON metadata]
     Generation --> Jit[Self-contained JIT publication]
     Generation --> Native[Native AOT publication for win-x64]
@@ -77,6 +79,8 @@ Suppose a new endpoint returns AdditionalReviewDetail. Add that type to the appr
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 34.2
+    accDescr: Add a response type and its metadata and publish both control and native builds. The contract runner invokes the new result path and denial paths on each, then reports any mismatched public response with its triggering input.
     participant D as Developer
     participant B as Build
     participant J as JIT executable

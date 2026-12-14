@@ -40,6 +40,40 @@ Chapter 7 examined a narrower race: the handler loaded and permitted revision 1 
 
 The C# and SQLite exercise below makes conditional writes, rollback and competing decisions reproducible. The target PostgreSQL adapter requires the same acceptance cases on its own isolation and locking behaviour.
 
+## Reproduce the stale approval over HTTP
+
+Continue from R42 at seven-day revision 1 in Chapter 6. Run these commands in the same PowerShell terminal while the Requests host is listening.
+
+1. **Open Priya's view.** Inspect the revision she will send back with her decision.
+
+   ```powershell
+   $priya = @{ 'X-Lab-Actor' = 'priya' }
+   Invoke-RestMethod "$base/R42" -Headers $priya
+   ```
+
+2. **Change the reviewed terms as Maya.** Submit three days with expected revision 1. Keep Priya's earlier review value at 1.
+
+   ```powershell
+   $threeDays = @{ expectedRevision = 1; days = 3 } | ConvertTo-Json
+   Invoke-RestMethod "$base/R42/terms" -Method Put -Headers $maya -ContentType 'application/json' -Body $threeDays
+   ```
+
+3. **Send the stale approval.** The response is HTTP 409. Read R42 again and check that revision 2 is pending and that its decision identifier is empty.
+
+   ```powershell
+   $oldReview = @{ expectedRevision = 1 } | ConvertTo-Json
+   Invoke-RestMethod "$base/R42/approval" -Method Post -Headers $priya -ContentType 'application/json' -Body $oldReview
+   ```
+
+4. **Approve the revision Priya now sees.** Read the terms before changing the command to expected revision 2. The response shows state approved and includes the new decision and operation identities. Another attempt to create an approval for revision 2 returns a conflict. The current case can be read independently.
+
+   ```powershell
+   $currentReview = @{ expectedRevision = 2 } | ConvertTo-Json
+   Invoke-RestMethod "$base/R42/approval" -Method Post -Headers $priya -ContentType 'application/json' -Body $currentReview
+   ```
+
+The release test sends two concurrent approval requests and requires one success and one conflict. It also cancels the case and restarts the app to verify that cancellation and the original decision survive together. The console exercise below lets you stop inside the write and inspect which changes SQLite rolled back. [Requests acceptance test](../../scripts/Test-Requests.ps1)
+
 ## Give each business fact a stable meaning
 
 A case is the continuing request. Its identity lets Maya find it after an edit. A review revision identifies a complete set of terms. A decision records an authorised reviewer’s acceptance of that revision. An operation identifies an allocation to be performed as a consequence.
@@ -52,6 +86,8 @@ The raw input has its own version. Maya may change an ambiguous sentence before 
 
 ```mermaid
 erDiagram
+    accTitle: Figure 10.1
+    accDescr: Each case preserves zero or more revisions. Each revision refers to one case and can receive at most one decision. One decision can initiate several operations. A revision holds service and duration, and its decision records the exact revision and reviewer.
     CASE ||--o{ REVISION : preserves
     REVISION ||--o| DECISION : receives
     DECISION ||--o{ OPERATION : initiates
@@ -111,6 +147,8 @@ ServiceMind instead sends an expected revision with approval. The database accep
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 10.2
+    accDescr: Priya opens seven-day revision 1. Maya commits three-day revision 2 while Priya's page remains open. The approval attempt still names revision 1, so the guarded update changes no row and the API asks Priya to reopen the review.
     participant P as Priya
     participant A as Requests API
     participant M as Maya
@@ -302,6 +340,8 @@ The database experiment returns conflict on a repeat because it models only the 
 
 ```mermaid
 stateDiagram-v2
+    accTitle: Figure 10.3
+    accDescr: A case starts AwaitingTerms. Accepting complete terms moves it into PendingReview, where another material revision can replace the current terms. An authorised decision moves it to Approved and a current provider outcome moves it to Ready. Cancellation can leave PendingReview, Approved or Ready.
     [*] --> AwaitingTerms
     AwaitingTerms --> PendingReview: Accept complete terms
     PendingReview --> PendingReview: New material revision
@@ -340,6 +380,8 @@ A spelling correction can invalidate an analysis attempt while leaving agreed te
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 10.4
+    accDescr: A source-text change invalidates earlier analysis through the input version. A change to accepted terms invalidates an earlier review through the review revision. An accepted progress change makes an older status snapshot stale through the case-state version.
     subgraph Input[Source text changes]
         direction LR
         I[Input version] --> IS[Older analysis becomes stale]

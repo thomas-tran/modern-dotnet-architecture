@@ -30,6 +30,8 @@ For the worked migration, Timeline will own an activity table populated from acc
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 37.1
+    accDescr: Retained Requests decisions and Fulfilment outcomes feed an owned Timeline view used by support. A separate current-authority query goes to Requests before anyone acts on the history.
     R[Requests decisions] --> E[Retained facts]
     F[Fulfilment outcomes] --> E
     E --> T[Timeline projector]
@@ -67,6 +69,8 @@ The activity upsert must be idempotent because historical export and live delive
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 37.2
+    accDescr: Export history with corresponding source positions and build the new view. Replay retained changes, accepting overlap by fact identity. Reconcile identities and lag before switching a portion of support reads to the view.
     participant O as Operator
     participant S as Source owners
     participant T as New Timeline projector

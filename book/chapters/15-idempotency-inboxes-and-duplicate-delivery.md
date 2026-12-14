@@ -14,6 +14,8 @@ These ideas are related but answer different questions. The inbox can establish 
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 15.1
+    accDescr: Fulfilment commits inbox M9 and job O7 before acknowledging delivery. When the acknowledgement disappears, the broker redelivers M9. The consumer finds the committed inbox and matching payload and completes delivery without inserting another job.
     participant B as Broker
     participant W as Fulfilment consumer
     participant D as Fulfilment database
@@ -226,6 +228,8 @@ M10 is different. It carries O7 with equivalent terms, and the model accepts the
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 15.2
+    accDescr: Locate the lost reply. For a browser response, use a scoped retry key and decision receipt. For an acknowledgement, use consumer identity and message ID to recover the local effect. For a provider reply, use the original operation to find the resource or record that its outcome is still uncertain.
     Lost[Where was the reply lost?] --> HTTP[Browser interaction]
     Lost --> Message[Consumer acknowledgement]
     Lost --> Remote[Provider call]

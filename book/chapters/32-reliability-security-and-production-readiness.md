@@ -22,6 +22,8 @@ For P12, define plan readiness independently of a database task's readiness. Req
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 32.1
+    accDescr: Web, relay and fulfilment share a database failure domain. The relay and worker also share a messaging dependency. The provider holds separate state and current authority comes from its own source. Restoring one dependency leaves the others with their own histories.
     Web[Requests host] --> DB[Shared database failure domain]
     Relay[Relay role] --> DB
     Worker[Fulfilment role] --> DB
@@ -60,6 +62,8 @@ If operations accepted after the restore point are absent locally, the applicati
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 32.2
+    accDescr: The old snapshot can return O7 to Pending while the provider still holds Ref7 and current grants have changed. Pause ambiguous effects, check each source, then resume permitted work and retain the unresolved cases.
     Backup[Restore the application snapshot] --> Local[Local O7 pending again]
     Backup -. does not rewind .-> Provider[Provider still holds Ref7]
     Backup -. does not rewind .-> Authority[Current grants may differ]
@@ -77,6 +81,8 @@ Place the restored job beside the provider’s current record. The job says O7 i
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 32.3
+    accDescr: The operator records the restored interval and pauses ambiguous writes. After checking current grants, challenges and original provider operations, they retain confirmed outcomes and cleanup. Compatible roles then resume in stages and account for the original obligations.
     participant O as Recovery operator
     participant D as Restored database
     participant A as Authority review

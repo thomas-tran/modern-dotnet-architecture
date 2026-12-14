@@ -36,6 +36,8 @@ A topology view shows logical delivery paths. An arrow labelled with a message i
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 11.1
+    accDescr: Committed decision D4 creates M9 and E9. M9 directs Fulfilment through its queue. E9 reports an approval to two independent subscriptions, one for Notifications and one for Timeline.
     D[Decision D4 committed] --> C[FulfilRequest M9]
     D --> E[RequestApproved E9]
     C --> F[Fulfilment queue]
@@ -51,6 +53,8 @@ Adding a subscriber also adds operational responsibilities. It needs a queue or 
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 11.2
+    accDescr: Priya approves revision 2. Requests commits the decision and outgoing records before replying. Fulfilment receives an instruction about O7 and later reports its result. Notifications and Timeline independently receive the fact about D4.
     participant P as Priya
     participant R as Requests
     participant F as Fulfilment

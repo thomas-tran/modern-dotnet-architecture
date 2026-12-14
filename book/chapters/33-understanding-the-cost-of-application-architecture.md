@@ -24,6 +24,8 @@ Keep input construction, scope creation, service resolution and access work cons
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 33.1
+    accDescr: Define the shared result and the work included in the clock before comparing implementations. Preparation occurs outside the interval and the equivalent operation inside it. Changing which side of that boundary does the work changes the interpretation of the measurement.
     Setup[Declared setup outside timing] --> Input[Same input and caller facts]
     Input --> Direct[Timed direct path with stated checks]
     Input --> Generated[Timed generated path with equivalent checks]
@@ -90,6 +92,8 @@ Do not add independent p95 measurements to claim an end-to-end p95. The slow obs
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 33.2
+    accDescr: The developer checks behaviour first, gathers baseline samples and changes one suspected cost. They check the same public behaviour again and repeat the same measurement. The decision records the measured effect and remaining trade-off.
     participant D as Developer
     participant H as Harness
     participant C as Correctness checks

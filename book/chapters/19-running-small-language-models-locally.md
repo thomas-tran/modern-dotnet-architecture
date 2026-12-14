@@ -33,6 +33,8 @@ An **adapter** translates the application's request and response contract into t
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 19.1
+    accDescr: A trusted job supplies its input version to the inference adapter. The adapter calls the configured runner. It extracts the generated text from the transport response and passes it to validation, which returns a candidate or a classified failure.
     Job[Trusted analysis job and input version] --> Adapter[Application inference adapter]
     Adapter --> Runner[Configured local runner]
     Runner --> Outer[Transport response]
@@ -116,6 +118,8 @@ A timeout may leave inference work running depending on the runner and cancellat
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 19.2
+    accDescr: The adapter sends a bounded request to the local runner. A transport failure leaves the ticket retained. With a complete response, the adapter decodes the transport envelope and generated JSON, then sends the candidate with its original job identity to the validator.
     participant J as Analysis job
     participant A as Inference adapter
     participant R as Local runner

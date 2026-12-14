@@ -2,11 +2,13 @@
 Set-StrictMode -Version Latest
 
 function Start-LabHost {
-    param([Parameter(Mandatory)][string]$Binary, [int]$TimeoutSeconds = 15)
+    param([Parameter(Mandatory)][string]$Binary, [int]$TimeoutSeconds = 15,
+        [string[]]$HostArguments = @())
     $info = [Diagnostics.ProcessStartInfo]::new()
     $info.FileName = (Resolve-Path -LiteralPath $Binary).Path
     $info.ArgumentList.Add('--urls')
     $info.ArgumentList.Add('http://127.0.0.1:0')
+    foreach ($argument in $HostArguments) { $info.ArgumentList.Add($argument) }
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
     $info.RedirectStandardOutput = $true

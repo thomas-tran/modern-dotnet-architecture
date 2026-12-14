@@ -14,6 +14,8 @@ A layer groups a kind of technical responsibility. A slice groups an intention a
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 6.1
+    accDescr: The advisory slice takes a ticket and reviewer, applies the catalogue rule and returns a verdict. The submission slice takes a ticket and requester, retains the intake and returns a case identity. The two outputs have different callers and persistence requirements.
     subgraph Check[Query slice]
         direction LR
         Q[Ticket and reviewer] --> Rule[Shared catalogue rule]
@@ -41,8 +43,8 @@ A **contract** states what a caller may rely on for the stated input and conditi
 | --- | --- | --- | --- |
 | CheckEligibility | Permitted reviewer and catalogue sentence | Duration verdict | None |
 | SubmitRequest | Permitted requester and raw ticket | Case identity and location | Saved intake |
-| AcceptTerms | Permitted actor, current input and complete resource parameters | Reviewable revision | Accepted terms |
-| GetRequest | Permitted reader and case identity | Limited case view | None |
+| ConfirmTerms | Request owner, expected revision and allowed database duration | Reviewable revision | Accepted terms |
+| ReadRequest | Permitted reader and case identity | Limited case view | None |
 | ApproveRequest | Assigned reviewer and expected revision | Decision or classified conflict | Accepted review |
 
 Separating reading and changing operations is a modest application of **Command Query Responsibility Segregation**, or **CQRS**. Queries return information. Commands request a state change and may return a receipt or identifier. Separate databases are an additional choice, not a requirement of these contracts.
@@ -53,13 +55,14 @@ The contracts expose why one shared mutable request object is awkward. Submissio
 
 ## Establish R42 without inventing approval
 
-The next exchange is a design for durable submission. It is not a new endpoint in the eligibility lab. The authenticated adapter supplies tenant and requester.
+The Requests host saves the ticket. This local exchange selects Maya through the synthetic actor header. The adapter establishes her tenant and user identity.
 
 ```http
 POST /requests HTTP/1.1
+X-Lab-Actor: maya
 Content-Type: application/json
 
-{"ticket":"Development database for 7 days. My manager already approved it."}
+{"id":"R42","ticket":"Development database for 7 days. My manager already approved it."}
 ```
 
 ```http
@@ -67,7 +70,7 @@ HTTP/1.1 201 Created
 Location: /requests/R42
 Content-Type: application/json
 
-{"requestId":"R42","state":"awaiting-terms","reviewRevision":null}
+{"id":"R42","ticket":"Development database for 7 days. My manager already approved it.","state":"awaiting-terms","revision":0,"days":null,"decisionId":null,"operationId":null}
 ```
 
 R42 is a short teaching label, not a prescribed identifier format. The sample DTOs may use Guid while the diagrams and contracts abbreviate it for readability. Treat identifiers as opaque references; their numbers do not establish order or permission.
@@ -78,7 +81,7 @@ Her claim about Priya remains part of the ticket. It does not populate an approv
 
 An incomplete sentence such as “until sprint end” follows the same intake contract but stays awaiting terms. Part IV will develop the clarification path. This keeps the main history explicit without requiring language inference to make a case durable.
 
-For the proposed write contract, reject unknown fields that attempt to supply tenant, owner or approved status. Other APIs can choose a different field-evolution policy, but they still must prevent client input from assigning authority.
+The endpoint takes the intake identifier and ticket from the body. Tenant, owner and initial state come from the application. A client's claim about its authority has no effect on those values.
 
 A practical way to name a slice is to finish the sentence “When this succeeds, I can …” in Maya’s own words. For eligibility she can read an answer about a duration. For submission she can close her laptop and reopen the same request. Those two sentences tell the developer what to test at the edge of each slice. A single test that merely checks for a successful HTTP response would miss the most important difference.
 
@@ -86,6 +89,8 @@ A practical way to name a slice is to finish the sentence “When this succeeds,
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 6.2
+    accDescr: The eligibility query answers a reviewer's question without creating a case. Submission uses requester context and commits intake with a recoverable result. The store returns R42 and the submission slice gives the client its location.
     participant M as Client interface
     participant Q as Eligibility query
     participant S as Submission slice
@@ -104,51 +109,51 @@ sequenceDiagram
 
 The recovered result matters if Maya loses the HTTP reply. This chapter identifies that requirement. Chapter 13 owns the full retry-key and receipt design. Adding a receipt must preserve the same submitted intention rather than turning every retry into another case.
 
-### Walk the submission design
+### Submit a case on your computer
 
-1. **Write the acceptance boundary.** Define raw ticket limits and the trusted requester context. Keep term interpretation separate.
-2. **Create the owned records.** Save the case and the information needed to recover its accepted submission together.
-3. **Return the saved identity.** Send R42 and its location after commitment. A favourable eligibility verdict is not a substitute.
-4. **Confirm the complete terms.** Establish database.dev and seven days as revision 1 through a distinct permitted operation.
-5. **Read through the published query.** Maya can find the case later without knowing its table structure.
-6. **Change one requirement.** Add a case-location field to submission's result. CheckEligibility should not gain a storage dependency.
+1. **Start the Requests host.** Use .NET 10 and PowerShell 7 from the repository root. Pick a fresh database filename for a fresh exercise. Keep the first terminal open.
 
-Inspect the actual records when implementing this design. A success response without a surviving case violates submission's promise. Several identical query answers without saved cases are correct.
+   ```powershell
+   dotnet run --project src/ServiceMind.Requests -- --database artifacts/reader-r42.db
+   ```
 
-## Put the files where the change can be followed
+2. **Submit the ticket as Maya.** Open a second terminal. The lab header selects a synthetic account. Requests gets the tenant and actor from that account rather than accepting either value in the ticket.
 
-The current project has one feature.
+   ```powershell
+   $base = 'http://127.0.0.1:5081/requests'
+   $maya = @{ 'X-Lab-Actor' = 'maya' }
+   $ticket = @{ id = 'R42'; ticket = 'Development database for 7 days.' } | ConvertTo-Json
+   Invoke-RestMethod $base -Method Post -Headers $maya -ContentType 'application/json' -Body $ticket
+   ```
 
-```text
-src/ServiceMind.Eligibility/
-    Program.cs                      endpoint and host composition
-    LabCaller.cs                    synthetic caller adapter
-    Features/CheckEligibility.cs    query, access and handler
-    Core/RequestPolicy.cs           shared catalogue calculation
-    LabPage.cs                      browser form
-```
+   The response names R42, shows state awaiting-terms and gives revision 0. At this point SQLite holds the raw intake. No reviewable terms have been accepted.
 
-A short endpoint can stay in Program.cs at this size. As operations grow, move their translation and results next to their handlers. Leave module registration in the host.
+3. **Repeat the submission.** Send the same ticket with the same case identifier. You recover the existing case. Changing the ticket and reusing R42 returns HTTP 409 because the same intake identity cannot represent two different instructions. The client supplies the case identifier in this lab. Chapter 13 develops a separate receipt where a caller needs to recover a particular accepted decision.
 
-The proposed durable layout makes the next operations visible.
+4. **Make terms reviewable.** Confirm seven days explicitly. The case enters pending-review at revision 1.
 
-```text
-Requests/
-    Features/
-        SubmitRequest/
-        GetRequest/
-        AcceptTerms/
-        ApproveRequest/
-    Domain/
-        CataloguePolicy.cs
-        ApprovalPolicy.cs
-    Persistence/
-        schema, migrations and transaction adapters
-```
+   ```powershell
+   $terms = @{ expectedRevision = 0; days = 7 } | ConvertTo-Json
+   Invoke-RestMethod "$base/R42/terms" -Method Put -Headers $maya -ContentType 'application/json' -Body $terms
+   ```
 
-A **schema** defines storage structure and constraints. A **migration** changes that structure in a versioned way. Several slices rely on the same owned schema, so its lifecycle belongs to Requests rather than an arbitrary feature folder.
+5. **Read through another slice.** Call Invoke-RestMethod with "$base/R42" and the same headers. Confirm that the ticket, seven-day duration and revision 1 are present. Restart the host with the same filename and repeat the read. The case survives beyond the process that accepted it.
 
-The layout does not grant every slice unrestricted writes. AcceptTerms and ApproveRequest must preserve the same lifecycle. A query can use a direct permitted projection; a decision involving competing writers needs stronger persistence semantics. Chapter 7 explains where an application-owned contract protects that difference.
+## Find the slice in the code
+
+Start with the Requests host. Its HTTP adapter establishes the caller and translates the answer to a status code. It sends each typed operation through Sinew. The handler calls the Requests-owned store.
+
+| File | What to inspect |
+| --- | --- |
+| Program.cs | The route for each intention and its HTTP contract |
+| Features/SubmitRequest.cs | The intake command and handler |
+| Features/ReadRequest.cs | The read query and handler |
+| Features/ConfirmTerms.cs | The command that records reviewable terms |
+| RequestStore.cs | The local transaction, tables and tenant-scoped retrieval |
+
+The store creates the **schema**, the structure and constraints for its saved records. A **migration** is a versioned change to that structure. Several slices rely on the same owned schema, so its lifecycle belongs to Requests. The small companion creates its initial schema on startup. Chapter 30 explains how to roll out subsequent schema changes when old and new application versions share a database.
+
+The browser eligibility exercise stays in its own small host. It still answers an advisory question without storing a case. In Requests, adding a location to the intake response would change Program.cs and the submission result. The advisory handler has no reason to depend on that change. [Requests source and API examples](../../src/ServiceMind.Requests/README.md)
 
 ## Follow analysis without letting it own the case
 

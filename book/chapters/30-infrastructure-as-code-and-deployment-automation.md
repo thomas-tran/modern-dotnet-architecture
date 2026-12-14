@@ -261,6 +261,8 @@ An **expand-and-contract migration** introduces a compatible representation, mov
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 30.1
+    accDescr: Add the optional reason field first. Update readers to handle an unknown value, then deploy writers that supply a reason. Backfill only supported historical facts. Check the running versions and stored jobs before removing the old representation.
     Expand[Add optional classified reason] --> Readers[Deploy readers that understand unknown]
     Readers --> Writers[Deploy writers that record a reason]
     Writers --> Backfill[Backfill only supported historical facts]
@@ -282,6 +284,8 @@ The infrastructure and migration succeed. The new worker fails to receive becaus
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 30.2
+    accDescr: A release creates infrastructure and grants, expands the schema and starts a worker. The worker's real identity receives a denial. The operator keeps that evidence, corrects access or uses a compatible image, and resumes the retained operations.
     participant O as Operator
     participant P as Release pipeline
     participant I as Infrastructure

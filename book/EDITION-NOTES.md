@@ -7,7 +7,8 @@ Start with the [eligibility lab](../guide/01-onboarding-eligibility.md) to run S
 | Area | Exercise | What it covers |
 | --- | --- | --- |
 | .NET and Sinew | Advisory eligibility over HTTP, including synthetic caller denials | .NET 10, Sinew 1.0.0-rc.2 and the documented Windows x64 publishing toolchain |
-| Decisions and delivery | C# policy, transactions and duplicate handling | Microsoft.Data.Sqlite 10.0.16 in the JIT console lessons |
+| Requests | HTTP intake, confirmed terms, stale review, approval and cancellation across restart | .NET 10, Sinew 1.0.0-rc.2 and Microsoft.Data.Sqlite 10.0.16 |
+| Decisions and delivery | C# policy, transaction faults and duplicate handling | JIT console lessons with a disposable SQLite database |
 | AI and onboarding | Candidate validation, permitted retrieval and task accounting | Synthetic fixtures and a separate optional local runner setup |
 | Digital trust | Issuer, holder, verifier, disclosure digest and local acceptance | SdJwt.Net 1.0.10 in the JIT protocol lesson; RFC 9901 with key binding required by ServiceMind |
 | Cloud and performance | Local dependency recipe, Bicep messaging foundation, HTTP parity and recorded startup | Complete cloud and durable-workflow integrations remain design walkthroughs |
@@ -20,6 +21,7 @@ Run the console lessons from the companion repository root using `dotnet run -c 
 
 | Ch. | Lesson command or source | Tools or input |
 | --- | --- | --- |
+| 6 | Persistent Requests API | .NET 10 and PowerShell 7 with a disposable SQLite database |
 | 7 | ApprovalLesson.cs | File-based .NET 10 lesson in a separate directory |
 | 10 | race | .NET 10; temporary SQLite file |
 | 12 | contracts | .NET 10 |

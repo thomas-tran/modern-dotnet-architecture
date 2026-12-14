@@ -16,6 +16,8 @@ Follow the first implementation from top to bottom.
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 13.1
+    accDescr: The database first commits D4. Interruption A happens before Requests calls the provider. Interruption B happens after the provider allocates, before Requests records the reply. In both histories the browser can lose its response.
     participant P as Priya's browser
     participant R as Requests endpoint
     participant D as Requests database
@@ -86,6 +88,8 @@ The fingerprint should describe the accepted fields. Raw JSON whitespace and pro
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 13.2
+    accDescr: Requests commits D4, a receipt and the allocation obligation. The browser misses the response and repeats the original key and revision. Requests checks current access and compares the saved receipt's fingerprint before returning D4.
     participant P as Priya's browser
     participant R as Requests
     participant D as Requests database

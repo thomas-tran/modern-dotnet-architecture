@@ -4,7 +4,7 @@
 
 When ServiceMind tells Priya that she approved Maya’s database, Requests has committed a decision about specific terms and recorded the work owed. Maya can read that decision while the broker is offline. She can use the resource only after the provider has returned an identifiable allocation and Requests has accepted that outcome against the current case.
 
-This reference design traces the full workflow. The executable companion demonstrates the eligibility query. [Chapter 6](chapters/06-understanding-vertical-slice-architecture.md) defines the proposed durable submission. The executable policy in [Chapter 7](chapters/07-combining-vertical-slices-with-clean-architecture.md) and connected producer in [Chapter 14](chapters/14-reliable-messaging-with-the-transactional-outbox.md) exercise narrower local boundaries.
+The reference design traces the full workflow from intake to a reconciled provider outcome. The local Requests API implements intake, review, approval and cancellation with SQLite. It saves the outgoing work for later delivery. Chapter 6 runs the API and Chapter 14 opens the transaction to show which records must commit together. [Submission walkthrough](chapters/06-understanding-vertical-slice-architecture.md) · [Outbox exercise](chapters/14-reliable-messaging-with-the-transactional-outbox.md)
 
 The wider product request prepares Maya for an Inventory assignment, including repository access, a workspace, collaboration tools, a temporary database and training. R42 is the first resource case developed in the implementation. The separately reviewed plan P12 coordinates the remaining outcomes and checks whether R42's current allocation can satisfy its database task. A plan reference never authorises a duplicate O7.
 
@@ -12,6 +12,8 @@ The wider product request prepares Maya for an Inventory assignment, including r
 
 ```mermaid
 flowchart TB
+    accTitle: Figure R.1
+    accDescr: Requests receives verified callers, credential outcomes and versioned AI candidates. It retains decisions and outgoing work. The relay sends that work to the broker for Fulfilment and independent observers. Fulfilment retains provider outcomes and sends them back to Requests.
     Actor[Human or delegated agent] -->|Validated entry| R[Requests]
     Holder[Credential holder] --> V[Evidence verifier]
     V -->|Verified assertion| R
@@ -44,6 +46,8 @@ The catalogue is a versioned input to Requests policy in this edition. Analysis 
 
 ```mermaid
 erDiagram
+    accTitle: Figure R.2
+    accDescr: One case can hold multiple terms revisions and suggestions. Each revision can have evidence receipts and at most one approval. An approval can initiate multiple operations. Each operation retains its provider attempts and at most one release.
     CASE ||--o{ REVISION : contains
     CASE ||--o{ SUGGESTION : receives
     REVISION ||--o| APPROVAL : authorises
@@ -67,6 +71,8 @@ P12 has its own review revision, task identities and accepted outcomes. Its data
 
 ```mermaid
 stateDiagram-v2
+    accTitle: Figure R.3
+    accDescr: AwaitingTerms becomes PendingReview when terms are accepted. Invalidated terms can move it back while material changes can replace a pending revision. Approval can lead to Ready on a permitted matching outcome or Blocked on evidence expiry. Cancellation remains visible even with a release outstanding.
     [*] --> AwaitingTerms
     AwaitingTerms --> PendingReview: Complete terms accepted
     PendingReview --> AwaitingTerms: Input invalidates terms

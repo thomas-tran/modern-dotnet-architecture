@@ -38,6 +38,8 @@ Read Figure 3.1 as three possible replies to one call. The frame labelled **alt*
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 3.1
+    accDescr: The browser sends a synthetic actor and a ticket to eligibility. It receives 403 for denied access, 400 for invalid input, or 200 with one of three advisory verdicts. The browser displays the reason with the status.
     participant B as Browser
     participant E as Eligibility endpoint
     B->>E: Selected synthetic actor and ticket
@@ -77,6 +79,8 @@ Compare the assistant and employee denials with the manager's eight-day answer. 
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 3.2
+    accDescr: Start with the HTTP status. For 400, correct the input. For 403, read the denial reason. For 200, inspect the verdict to distinguish an eligible request, a recognised request outside policy and a ticket needing manual review.
     Response[Read HTTP status and body] --> OK[200: inspect business verdict]
     Response --> Denied[403: inspect denial reason]
     Response --> Invalid[400: correct input]

@@ -80,6 +80,8 @@ The `userMayRead` parameter is a trusted policy result supplied by the applicati
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 23.1
+    accDescr: A status read requires a verified software identity, active delegation, the represented user's current access, and a matching tenant and plan. A missing or revoked grant, lost access or an out-of-scope plan stops the operation before a protected read.
     Call[Proposed status read] --> Software[Trusted software identity]
     Software --> Grant[Current delegated scope]
     Grant --> User[Represented user's current access]
@@ -98,6 +100,8 @@ The C# table proves a decision over supplied facts. The adapter must now obtain 
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 23.2
+    accDescr: The tool adapter fixes the software caller and its delegation before dispatching ReadPlanStatus. Authority checks grant, user access and plan scope before returning permitted fields. A later ApprovePlan call still has that software caller and is denied before the approval handler.
     participant M as Model or direct caller
     participant A as Trusted tool adapter
     participant S as Sinew operation

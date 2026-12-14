@@ -4,6 +4,8 @@ An employee asks for a seven-day development database. Their assistant says a ma
 
 ```mermaid
 flowchart TB
+    accTitle: Figure L.1
+    accDescr: The local browser sends a synthetic caller and ticket to the HTTP adapter. Sinew evaluates access. Denied callers receive 403 and allowed callers reach the duration rule, which returns an advisory verdict.
     A[Local browser] --> B[Minimal API and synthetic caller adapter]
     B --> C[Sinew caller and reviewer checks]
     C -->|Allowed| D[Duration policy]

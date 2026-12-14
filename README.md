@@ -14,12 +14,13 @@ The forty chapters follow the request through feature design, durable delivery, 
 
 - Read the three exemplary chapters on [vertical slices](book/chapters/06-understanding-vertical-slice-architecture.md), [Clean Architecture and approval](book/chapters/07-combining-vertical-slices-with-clean-architecture.md) and [reliable event-driven processing](book/chapters/14-reliable-messaging-with-the-transactional-outbox.md).
 - [Run the onboarding eligibility lab](guide/01-onboarding-eligibility.md)
+- [Run the persistent Requests workflow](src/ServiceMind.Requests/README.md)
 - [Run the C# mechanism lessons](src/ServiceMind.Lessons/README.md) and [PowerShell verification](scripts/Test-Companion.ps1)
 - [Read the publication plan](book/PLAN.md) and [annotated contents](book/CONTENTS.md)
 - [Read the book proposal](PLAN.md) and the [ServiceMind reference architecture](book/REFERENCE-ARCHITECTURE.md)
 - [Follow the implementation and chapter roadmap](ROADMAP.md)
 - [Build the web, PDF and EPUB reader editions](publishing/README.md)
 
-The current implementation is a stateless local exercise with synthetic callers. It has no real authentication, approval state, AI inference or provisioning. Use synthetic tickets and a loopback address. Later chapters design durable workflows, local model evaluation, selective disclosure and an Azure qualification path.
+The local companion includes an advisory eligibility lab and a persistent Requests API. The API saves confirmed terms, approval, cancellation and outgoing work in SQLite. The lab uses synthetic identities on loopback. Later chapters develop messaging delivery, local model evaluation, selective disclosure and Azure deployment.
 
 Licensed under [Apache 2.0](LICENSE). ServiceMind is an independent educational reference. Qualify the design for your own workload before production use.

@@ -134,7 +134,10 @@ mermaid.run({querySelector:'.mermaid'}).then(() => {
         element = ET.fromstring(svg)
         if not element.get("viewBox"):
             raise ValueError(f"Missing SVG dimensions in {name}")
-        assets[name] = (svg, caption)
+        description = element.findtext("{http://www.w3.org/2000/svg}desc", "").strip()
+        if not description or description == caption:
+            raise ValueError(f"Missing distinct diagram description in {name}")
+        assets[name] = (svg, caption, description)
     return assets
 
 
@@ -183,13 +186,13 @@ def render_section(section, keys, figures, medium, source_ref, part_title=None):
     html = re.sub(r'<p>(?=<a href="[^"]+">Book contents</a>)', '<p class="chapter-navigation">', html)
     for index in range(1, count + 1):
         name = f"{key}-{index}"
-        svg, caption = figures[name]
+        svg, caption, description = figures[name]
         if medium == "web":
             encoded = b64encode(svg.encode("utf-8")).decode("ascii")
             address = "data:image/svg+xml;base64," + encoded
         else:
             address = f"figures/{name}.svg"
-        block = (f'<figure><img src="{address}" alt="{escape(caption, quote=True)}" />'
+        block = (f'<figure role="group"><img src="{address}" alt="{escape(description, quote=True)}" />'
                  f'<figcaption>{escape(caption)}</figcaption></figure>')
         html = html.replace(f"<p>EDITIONFIGUREPLACEHOLDER{index}</p>", block, 1)
     assert "EDITIONFIGUREPLACEHOLDER" not in html
@@ -246,7 +249,7 @@ def write_epub(path, sections, nav, cover, figures, css, author, edition, modifi
              "EPUB/cover.xhtml": xhtml(TITLE, cover), "EPUB/nav.xhtml": xhtml("Contents", nav),
              "EPUB/book.css": css}
     files.update({f"EPUB/{key}.xhtml": xhtml(title, body) for key, title, body in sections})
-    files.update({f"EPUB/figures/{name}.svg": svg for name, (svg, _) in figures.items()})
+    files.update({f"EPUB/figures/{name}.svg": svg for name, (svg, _, _) in figures.items()})
     for name, contents in files.items():
         if name.endswith((".xhtml", ".opf", ".svg", ".xml")):
             ET.fromstring(contents)

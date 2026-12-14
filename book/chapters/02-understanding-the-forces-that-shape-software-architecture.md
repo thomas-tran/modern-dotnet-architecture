@@ -55,6 +55,8 @@ ServiceMind treats the recorded decision as durable. Email delivery can catch up
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 2.1
+    accDescr: The approval operation receives confirmation that both the decision and the notification obligation committed, then answers Priya. A worker later discovers the pending notification. Delivery can fail and be attempted again while the recorded approval stands.
     participant P as Priya
     participant A as Approval operation
     participant D as Durable store

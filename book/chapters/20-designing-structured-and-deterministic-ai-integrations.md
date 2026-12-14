@@ -12,6 +12,8 @@ A JSON parser can establish that text has a readable structure. A schema can req
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 20.1
+    accDescr: Validation parses a bounded, unambiguous object, checks fields and types, looks up the service and examines supporting evidence. When the employee confirms complete terms, Requests guards their input version before making them reviewable. Approval is a separate human decision.
     Bytes[Bounded generated text] --> Parse[Parse one unambiguous JSON object]
     Parse --> Shape[Check exact fields and types]
     Shape --> Catalogue[Check known service]
@@ -110,6 +112,8 @@ Stay in the alternative intake history introduced in Chapter 18. The assistant a
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 20.2
+    accDescr: Analysis proposes an unknown duration from version 1. Maya confirms three days and Requests saves input version 2. A later seven-day answer still belongs to version 1 and fails the acceptance guard. The current confirmed terms become a review revision.
     participant A as Analysis
     participant R as Requests
     participant M as Maya

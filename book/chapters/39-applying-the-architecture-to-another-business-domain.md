@@ -30,6 +30,8 @@ AI supplies candidate extracted fields. The buyer compares them with the quote a
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 39.1
+    accDescr: Approval of a confirmed quote starts budget reservation B51. A refusal blocks without a supplier call. Acceptance permits order OP51, whose supplier outcome must be reconciled. Activity history updates separately.
     Q[Confirmed quote revision] --> A[Manager approval]
     A --> B[Request budget reservation B51]
     B --> D{Finance accepts}
@@ -51,6 +53,8 @@ The approval owner retains the obligation to request B51. The ordering owner sta
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 39.2
+    accDescr: The quote owner commits the approved revision and reservation obligation. Finance guards and commits B51. Ordering saves original OP51 and supplier terms, places the order under that identity and records the returned PO51.
     participant M as Manager
     participant Q as Quote owner
     participant F as Finance

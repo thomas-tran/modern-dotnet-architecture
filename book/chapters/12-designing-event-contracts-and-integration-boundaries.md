@@ -40,6 +40,8 @@ The producer owns its internal request entity. Consumers own their records and d
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 12.1
+    accDescr: An explicit mapping projects the internal Requests entity into the RequestApproved wire format. Notifications interprets those fields as a notification job. Timeline interprets the same public fields as an activity entry.
     Entity[Internal Requests entity] --> Map[Explicit mapping]
     Map --> Event[RequestApproved wire contract]
     Event --> N[Notifications contract reader]
@@ -138,6 +140,8 @@ Never make the relay rewrite historical payloads in place merely to satisfy a ne
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 12.2
+    accDescr: An old and a new consumer both process the baseline event. The new one interprets a missing reason using its documented default. With an optional reason present, the old reader ignores it and the new one uses it for display.
     participant P as Producer
     participant O as Old consumer
     participant N as New consumer

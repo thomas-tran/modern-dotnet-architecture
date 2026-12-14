@@ -47,6 +47,8 @@ ServiceMind is the reference application we will develop. It sits between the pe
 
 ```mermaid
 flowchart LR
+    accTitle: Figure 1.1
+    accDescr: The employee sends a resource request to ServiceMind and receives status and next actions. The manager reviews and decides in ServiceMind. The assistant returns proposed terms. Only an authorised allocation request goes to the provider, which returns its outcome.
     Maya[Employee] -->|Requests a resource| Desk[ServiceMind]
     Priya[Manager] -->|Reviews and decides| Desk
     Desk -->|Ticket for interpretation| Assistant[Assistant]
@@ -70,6 +72,8 @@ First follow a control history in which the seven-day terms stay unchanged and P
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 1.2
+    accDescr: Maya requests a seven-day database. ServiceMind checks the catalogue and reports that approval is pending. Priya sees the terms and approves them. ServiceMind records the approval and pending allocation, then calls the provider. Maya sees Ready only after the provider returns a resource reference.
     participant M as Maya
     participant S as ServiceMind
     participant P as Priya

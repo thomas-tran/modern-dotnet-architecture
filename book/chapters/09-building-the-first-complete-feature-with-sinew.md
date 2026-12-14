@@ -62,6 +62,8 @@ Registration and execution happen at different times. During compilation the gen
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 9.1
+    accDescr: Compilation turns query and handler declarations into generated registration. Startup uses that registration to configure the dispatcher. Later, the HTTP request and caller context enter that dispatcher and reach EligibilityHandler when permitted.
     Source[Query and handler source] --> Compiler[Compilation and generators]
     Compiler --> Module[Generated module registration]
     Module --> Host[Host startup]
@@ -109,6 +111,8 @@ This mapping is part of the public contract. A client should inspect status and 
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 9.2
+    accDescr: The endpoint validates input and establishes the caller before sending CheckEligibility. Sinew checks caller kind and policy. Denial returns from dispatch without running the handler. An allowed call runs RequestPolicy and returns its advisory answer through the endpoint.
     participant B as Browser
     participant E as HTTP endpoint
     participant D as Sinew dispatch

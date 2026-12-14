@@ -14,6 +14,8 @@ A listening message ends an earlier interval. A response accepted by Azure after
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 35.1
+    accDescr: Start the clock before launching the executable. After the host listens, send the fixed manager request and decode its eligible result. Stop the clock only after validation. Reverse the build order in the next paired run.
     Clock[Start clock before process creation] --> Launch[Launch selected executable]
     Launch --> Listen[Observe host listening]
     Listen --> Http[Send fixed manager request]
@@ -121,6 +123,8 @@ This is arithmetic, not a measured broker or provider capacity. It assumes const
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 35.2
+    accDescr: Record each accepted plan, pause downstream work and then resume the selected worker capacity. Reconcile all original task identities against the ledger to account for completions, blocks, uncertainty and cleanup along with elapsed time.
     participant H as Cohort harness
     participant A as Approval path
     participant W as Worker and simulator

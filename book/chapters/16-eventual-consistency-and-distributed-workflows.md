@@ -12,6 +12,8 @@ Requests owns D4 and the current case state. Fulfilment owns O7 and its provider
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 16.1
+    accDescr: Requests receives provider outcomes from Fulfilment and writes authoritative case status. It publishes committed approval and status facts to Timeline. The page reads current status from Requests and the history processed to date from Timeline.
     subgraph Owners[Records written by their responsible modules]
         R[Requests · D4 and current case]
         F[Fulfilment · O7 and provider result]
@@ -78,6 +80,8 @@ Read the next sequence from Maya’s chair. Stop just before Timeline resumes. C
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 16.2
+    accDescr: While the Timeline subscriber is paused, Fulfilment reports Ref7 for O7. Requests accepts readiness and a subscription retains that fact. Maya can see Ready with incomplete activity. After delivery resumes, Timeline applies the facts and checks their versions.
     participant M as Maya
     participant R as Requests
     participant F as Fulfilment

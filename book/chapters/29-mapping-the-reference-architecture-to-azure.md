@@ -44,6 +44,8 @@ A queue declaration alone does not determine business order. Repeated delivery a
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 29.1
+    accDescr: The web role records changes in PostgreSQL and a relay sends committed work to Service Bus. Fulfilment uses its command queue and the provider. Notifications and Timeline each receive approvals from their own subscription. The outcome topic carries the provider result back to Requests.
     Client[Employee and reviewer] --> Web[Requests web and outcome role]
     Web --> DB[Owned PostgreSQL records]
     DB --> Relay[Active outbox relay]
@@ -102,6 +104,8 @@ Use a unique environment and run identity for the sandbox so its synthetic O7 ca
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 29.2
+    accDescr: The web role replies after its PostgreSQL commit. Later the relay sends the original command to Service Bus. Fulfilment commits its inbox and job before completing the delivery. Provider execution still follows that local work.
     participant P as Priya
     participant W as Requests role
     participant D as PostgreSQL

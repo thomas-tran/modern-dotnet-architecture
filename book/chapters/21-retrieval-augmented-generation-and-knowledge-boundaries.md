@@ -16,6 +16,8 @@ Relevance and permission are different properties. Similarity cannot establish w
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 21.1
+    accDescr: A verified caller establishes the permitted source scope for Maya's question. Search results are checked for membership and version before assembling the bounded context. The resulting explanation is checked against the sources it cites.
     User[Verified caller] --> Scope[Current permitted source scope]
     Question[Maya's question] --> Search[Search within permitted scope]
     Scope --> Search
@@ -116,6 +118,8 @@ The model may cite a real supplied source and still state something the passage 
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 21.2
+    accDescr: The adapter searches using Maya's current permitted scope, verifies the returned passages and sends the bounded context to the model. It checks that cited material was allowed and supports the answer before returning an explanation or a limitation.
     participant M as Maya
     participant A as Retrieval adapter
     participant S as Source service

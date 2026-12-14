@@ -55,6 +55,8 @@ Microsoft's resource-based authorisation guidance distinguishes an entry declara
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 24.1
+    accDescr: An adapter verifies entry evidence and establishes the caller. Requests loads facts within the trusted tenant and checks the requested action and relationship. A permitted read returns limited fields. A permitted write goes through the commit guard. Hidden or forbidden resources receive a non-disclosing response.
     participant C as Browser, agent or worker
     participant A as Trusted entry adapter
     participant O as Requests operation

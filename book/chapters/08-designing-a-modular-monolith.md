@@ -24,6 +24,8 @@ A **schema** can group tables under an owner. Separate assemblies and internal t
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 8.1
+    accDescr: Within one deployment, Analysis offers candidates to Requests. Requests directs Fulfilment and publishes accepted facts separately to Notifications and Timeline. Fulfilment reports its provider outcome to Requests.
     subgraph App[One ServiceMind deployment]
         R[Requests]
         A[Analysis]
@@ -48,6 +50,8 @@ The host composes modules. Each module exposes selected operations and contracts
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 8.2
+    accDescr: The host references the public entry points of Requests, Fulfilment and Timeline. Each entry point references its own private implementation and published integration contracts. No arrow crosses into another module's private implementation.
     H[Composition host] --> R[Requests public entry]
     H --> F[Fulfilment public entry]
     H --> T[Timeline public entry]
@@ -73,6 +77,8 @@ Use a separate run in which O7 has started and Maya cancels before its result re
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 8.3
+    accDescr: Fulfilment retains the provider's Ref7 outcome and reports it under O7. Requests compares it with the current case. Active work can become Ready, while cancelled work stays cancelled with cleanup retained. Timeline appends an activity from the accepted case fact.
     participant F as Fulfilment
     participant P as Provider
     participant R as Requests

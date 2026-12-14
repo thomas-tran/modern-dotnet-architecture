@@ -48,6 +48,8 @@ The **issuer** signs training assertions. The **holder** receives the issuance a
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 25.1
+    accDescr: The training provider issues the credential and disclosures to Daniel. Daniel presents completion and the required holder proof to ServiceMind. The verifier passes the minimal verified outcome to the Requests policy.
     Issuer[Training provider as issuer] -->|Full issuance and disclosures| Holder[Daniel as holder]
     Holder -->|Selected completion and required proof| Verifier[ServiceMind verifier]
     Verifier -->|Minimal verified outcome| Policy[Requests evidence policy]
@@ -139,6 +141,8 @@ A fresh **challenge**, also called a nonce, ties the interaction to a server exp
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 25.2
+    accDescr: The issuer gives Daniel training assertions and disclosure material. ServiceMind asks for completion in a fresh session. Daniel selects completion and withholds his score. ServiceMind verifies origin, integrity, presentation context and the holder's association with the account and case.
     participant I as Training issuer
     participant H as Daniel's holder
     participant V as ServiceMind

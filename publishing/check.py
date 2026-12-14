@@ -1,5 +1,6 @@
 """Check the generated reader formats for complete chapter and figure coverage."""
 from argparse import ArgumentParser
+from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
 import re
@@ -8,6 +9,7 @@ from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZIP_STORED
 
 from pypdf import PdfReader
+from pypdf.generic import ArrayObject
 
 
 class WebProof(HTMLParser):
@@ -15,7 +17,7 @@ class WebProof(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.ids = set()
         self.links = set()
-        self.figures = 0
+        self.descriptions = Counter()
         self.part_labels = 0
 
     def handle_starttag(self, tag, attributes):
@@ -31,7 +33,19 @@ class WebProof(HTMLParser):
             self.part_labels += 1
         if tag == "img":
             assert attrs.get("alt") and attrs["src"].startswith("data:image/svg+xml;base64,")
-            self.figures += 1
+            self.descriptions[attrs["alt"]] += 1
+
+
+def pdf_figure_descriptions(node):
+    entry = node.get_object()
+    if isinstance(entry, ArrayObject):
+        for child in entry:
+            yield from pdf_figure_descriptions(child)
+    elif isinstance(entry, dict):
+        if entry.get("/S") == "/Figure":
+            yield str(entry.get("/Alt", ""))
+        if "/K" in entry:
+            yield from pdf_figure_descriptions(entry["/K"])
 
 
 def main():
@@ -44,7 +58,8 @@ def main():
     html.feed(base.with_suffix(".html").read_text(encoding="utf-8"))
     assert chapters <= html.ids and not html.links - html.ids
     assert chapters <= html.links
-    assert html.figures >= 78
+    figure_count = sum(html.descriptions.values())
+    assert figure_count >= 78
     assert html.part_labels == 8
     with ZipFile(base.with_suffix(".epub")) as archive:
         mimetype = archive.infolist()[0]
@@ -58,14 +73,22 @@ def main():
         labels = sum(len(ET.fromstring(archive.read(f"EPUB/{key}.xhtml")).findall(
             ".//html:p[@class='part-label']", xhtml)) for key in chapters)
         assert labels == 8
-        assert len([p for p in archive.namelist() if p.endswith(".svg")]) == html.figures
+        descriptions = Counter(
+            image.get("alt")
+            for name in archive.namelist() if name.endswith(".xhtml")
+            for image in ET.fromstring(archive.read(name)).findall(".//html:img", xhtml)
+        )
+        assert descriptions == html.descriptions, "EPUB figure descriptions differ from HTML"
+        assert len([p for p in archive.namelist() if p.endswith(".svg")]) == figure_count
     pdf = PdfReader(base.with_suffix(".pdf"))
     bookmarks = {int(match[1]) for node in pdf.outline if hasattr(node, "title")
                  if (match := re.match(r"Chapter\s*(\d+)\.", node.title))}
     assert bookmarks == set(range(1, 41)), bookmarks
-    assert pdf.trailer["/Root"].get("/StructTreeRoot"), "PDF lacks structural tags"
+    structure = pdf.trailer["/Root"].get("/StructTreeRoot")
+    assert structure, "PDF lacks structural tags"
+    assert Counter(pdf_figure_descriptions(structure)) == html.descriptions, "PDF figure descriptions differ from HTML"
     assert all(page.extract_text().strip() for page in pdf.pages), "Empty page in print proof"
-    print(f"40 chapters in all formats, {html.figures} figures, {len(pdf.pages)} tagged PDF pages")
+    print(f"40 chapters in all formats, {figure_count} described figures, {len(pdf.pages)} tagged PDF pages")
 
 
 if __name__ == "__main__":

@@ -185,6 +185,8 @@ A **replay** repeats a previously received presentation. A fresh challenge helps
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 26.1
+    accDescr: The evidence adapter loads the expected challenge and case context and passes the selected proof to the verifier. On success, the adapter checks course and account association. One guarded transaction consumes the unused challenge and commits the receipt or rejects changed conditions.
     participant D as Daniel
     participant A as Evidence adapter
     participant V as Protocol verifier

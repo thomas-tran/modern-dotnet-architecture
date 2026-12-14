@@ -47,6 +47,8 @@ The reference design uses explicit coordination where completion and cancellatio
 
 ```mermaid
 stateDiagram-v2
+    accTitle: Figure 17.1
+    accDescr: An allocation can move from Pending to OutcomeKnown when Ref7 arrives. Cancellation while pending retains the need to learn the outcome. Either late success or cancellation of a known allocation leads to ReleasePending. Matching confirmation of K7 and Ref7 moves it to Released.
     [*] --> Pending
     Pending --> OutcomeKnown: Provider confirms Ref7
     Pending --> CancelledAwaitingOutcome: Cancellation while result unknown
@@ -102,6 +104,8 @@ Oliver sees two records side by side. R42 says Cancelled. O7 now has a provider 
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 17.2
+    accDescr: After Requests commits cancellation, Fulfilment remembers it while O7 is still in flight. The provider returns Ref7. Fulfilment commits Ref7 and release K7 together. After a restart it finds K7, sends the release and reconciles the same K7 if the reply disappears.
     participant M as Maya
     participant R as Requests
     participant F as Fulfilment process

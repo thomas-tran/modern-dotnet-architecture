@@ -20,6 +20,8 @@ The other tasks enter the plan later. Keeping the first extraction small lets us
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 18.1
+    accDescr: Interpret the saved ticket at a known input version to get candidate terms. Application checks and employee confirmation resolve what can be used. Incomplete facts lead to questions. Complete terms can proceed to a separate human review.
     Ticket[Saved ticket and input version] --> Interpret[Rules, explicit fields or model]
     Interpret --> Candidate[Candidate resource and duration]
     Candidate --> Check[Application checks and employee confirmation]
@@ -77,6 +79,8 @@ A **prompt** is the instruction and context supplied for generation. Freeze it w
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 18.2
+    accDescr: The team labels a frozen set of synthetic inputs and agrees what counts as a critical error. A baseline and a model get the same inputs. The evaluator applies the same rubric to both sets of answers and failures.
     participant T as ServiceMind team
     participant D as Labelled synthetic inputs
     participant B as Baseline

@@ -31,6 +31,8 @@ The layout helps developers find web translation and database implementation. Pr
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 5.1
+    accDescr: Web code references the application operation. The operation references domain policy and its own storage contract. The database adapter and driver implement that contract, so the application has no source reference to the database adapter.
     W[Web translation] --> A[Application operation]
     A --> D[Domain policy]
     A --> P[Application-owned storage contract]
@@ -47,6 +49,8 @@ In the proposed durable workflow, a controller accepts a case identifier and the
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 5.2
+    accDescr: The controller passes Priya's expected revision and trusted identity to the application operation. The operation loads review facts and checks policy. The adapter then attempts a conditional write. The result is a committed decision, a conflict, or a classified refusal returned to Priya.
     participant P as Priya
     participant C as Controller
     participant A as Application operation

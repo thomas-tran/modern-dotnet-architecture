@@ -36,6 +36,8 @@ Before starting a contractor allocation, the execution path still requires a cur
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 38.1
+    accDescr: Requests publishes committed instructions through a broker to an independent Fulfilment service. Fulfilment owns operations and inbox records, queries Requests for current prerequisites and reports committed provider outcomes back through the broker.
     R[Requests and current prerequisites] -->|Committed instruction| B[Broker]
     B --> F[Fulfilment service]
     F --> S[(Owned operations and inbox)]
@@ -73,6 +75,8 @@ For this worked procedure, choose a controlled execution pause. Drain or termina
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 38.2
+    accDescr: Pause the old worker, look up original O7 and transfer the retained ledger with execution stopped. After the old owner is fenced, enable the new one. If the case is currently cancelled, it releases the original Ref7 under K7.
     participant O as Migration operator
     participant W as Old worker
     participant P as Provider

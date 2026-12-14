@@ -16,7 +16,7 @@ The [expanded use case](book/SERVICEMIND-USE-CASE.md) follows a deadline-bound t
 | --- | --- | --- | --- |
 | 1 | Editorial direction | Proposal and plans revised for distinct chapter outcomes, canonical history and cumulative lessons. | Outcomes assigned to all forty chapters. Practical gaps retained explicitly. |
 | 2 | First narrative batch | Chapters 13–17 rewritten, with continuity and duplicate-listing corrections in eleven other chapters. | Receipt, producer, consumer, projection and cleanup chapters each add a new decision. Connected printed lessons and their deliberate failures pass. |
-| 3 | Persistent .NET lifecycle | Eligibility host exists. Durable lifecycle is designed. | Submit R42, confirm and edit terms, reject stale approval, accept current review, persist cancellation and maintain tenant and self-approval rules. |
+| 3 | Persistent .NET lifecycle | The loopback Requests API now persists the SQLite lifecycle and stages outgoing work. HTTP acceptance covers stale and competing reviews, denial, cancellation and a restart. | Submit R42, confirm and edit terms, reject stale approval, accept current review, persist cancellation and maintain tenant and self-approval rules. |
 | 4 | Local durable journey | PostgreSQL and RabbitMQ dependency recipe verified separately. Application integration remains open. | Joined transaction, relay, separate subscriber effects and a provider simulator. Recover approval during outage and reconcile cancellation with late success. |
 | 5 | Remaining core manuscript | Parts I–III have full drafts. Repeated tours and code need consolidation against the application. | One home for each full listing, consistent state and identifiers, normal-entry walkthroughs and interpreted failure observations. |
 | 5a | AI chapter journey | Chapters 18–23 revised around one candidate, clarification, scoped sources, P12 and delegated reads. | Printed lessons, saved-response handoff, nine-case C# grant table and bounded recorded tool loop. Live-model and durable-agent integration remain milestones 6–7. |
@@ -28,9 +28,17 @@ The [expanded use case](book/SERVICEMIND-USE-CASE.md) follows a deadline-bound t
 | 10 | Operational chapters | Diagnostic and restore histories are drafted. | One real release record carried through a sandbox incident and recovery. Preserve original outstanding effects after restore. |
 | 11 | Performance | Eligibility JIT/AOT parity and first-response samples recorded. Dispatch and complete workflow experiments are open. | Equivalent-work comparison, raw samples, correct success accounting and a provider-limited scaling experiment. |
 | 12 | Closing chapters | Chapters 37–40 revised around projection migration, O7 ownership transfer, budget-before-order and shared-access cancellation. | Test original decision triggers, preserve pending and cleanup state during cutover, and solve a new access-cancellation case. |
-| 13 | Publication | Offline HTML, tagged PDF and EPUB builds exist. Independent review and final publication decisions remain. | Reviewed manuscript, reproducible companion, checked layouts and navigation, final metadata and resolved findings. |
+| 13 | Publication | Offline HTML, tagged PDF and EPUB builds include authored descriptions for every figure. Independent review and final publication decisions remain. | Reviewed manuscript, reproducible companion, checked layouts and navigation, final metadata and resolved findings. |
 
 Milestones state dependencies and evidence, with no invented delivery dates. Design the next feature and its expected outcomes before implementation. Revise the corresponding chapter against what actually runs.
+
+## First Requests implementation
+
+Build the loopback Requests API as a separate .NET host so the existing eligibility benchmark retains its stateless workload. Use Sinew commands and queries at the entry boundary and one SQLite database owned by Requests. The synthetic actor header has a closed set of accounts and tenants. It exists for local exercises.
+
+Implement intake, scoped read, confirmation of complete database terms, approval and cancellation. A caller supplies a stable case ID for intake and reuses that ID on a retry. Preserve the original ticket and store each accepted set of terms separately. Approval compares the requested revision with the current one inside the transaction that records the decision. Commit the allocation instruction and approval fact with the decision, leaving them available for a later relay. Cancellation retains the approval and writes a cancellation instruction when there is an existing allocation obligation.
+
+Exercise an initial seven-day request, three-day revision, rejection of an old revision, denied agent and cross-tenant calls, and a restart before rereading approval and cancellation. Use simultaneous approvals to establish that only one decision commits. Exact broker delivery and provider recovery belong to the next milestone.
 
 ## First batch scope
 

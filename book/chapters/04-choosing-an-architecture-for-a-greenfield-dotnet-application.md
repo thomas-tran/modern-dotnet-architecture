@@ -50,6 +50,8 @@ This module view groups responsibilities inside the application boundary. A labe
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 4.1
+    accDescr: HTTP enters the Requests module, which applies request and approval rules. Analysis sends candidate terms to Requests. Requests directs allocation to Fulfilment and publishes approval to Notifications and Timeline. Fulfilment exchanges operations and outcomes with the external provider.
     subgraph App[ServiceMind application]
         E[HTTP entry points] --> R[Requests features]
         R --> P[Request and approval rules]
@@ -77,6 +79,8 @@ Record the accepted decision and its outgoing instruction together. A worker can
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 4.2
+    accDescr: Requests commits the decision and pending instruction even if Fulfilment is stopped. Priya receives the recorded approval after the commit. When the worker resumes, it discovers the instruction, executes the original operation with the provider and reports that outcome to Requests.
     participant P as Priya
     participant R as Requests
     participant D as Durable store
@@ -103,6 +107,8 @@ The opening lab starts one web process. The local workflow design adds PostgreSQ
 
 ```mermaid
 flowchart LR
+    accTitle: Figure 4.3
+    accDescr: The browser connects to the ServiceMind host. The host uses PostgreSQL, exchanges relay and consumer messages with RabbitMQ, and calls a provider simulator. An optional separate runner supplies local inference.
     Browser[Browser] --> Host[ServiceMind host]
     Host --> DB[(PostgreSQL)]
     Host <-->|Relay and consumer deliveries| Broker[RabbitMQ]

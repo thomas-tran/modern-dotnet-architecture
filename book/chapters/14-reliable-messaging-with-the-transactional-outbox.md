@@ -18,6 +18,8 @@ Store the intended messages locally instead.
 
 ```mermaid
 flowchart TB
+    accTitle: Figure 14.1
+    accDescr: The guarded update of R42, decision D4, browser receipt, command M9 for O7 and event E9 share one commit. After it succeeds, a relay can read the stored rows and hand messages to the broker.
     subgraph TX[One Requests database transaction]
         direction TB
         Case[Guard and update R42 revision 2]
@@ -153,6 +155,8 @@ A relay can now discover work without the browser or original handler. It reads 
 
 ```mermaid
 sequenceDiagram
+    accTitle: Figure 14.2
+    accDescr: Requests commits D4, the receipt, M9 and E9. The relay tries M9 while RabbitMQ is unavailable and retains it for retry. RabbitMQ later accepts M9, but the relay stops before saving that acceptance. Its successor finds the abandoned claim and sends M9 again.
     participant R as Requests
     participant D as Requests database
     participant L as Relay
