@@ -16,7 +16,7 @@ A **source generator** produces C# during compilation from declarations in the p
 
 ## Understand the HTTP boundary
 
-An HTTP request supplies a body and metadata to an endpoint. **Binding** turns that body into the input object. **Serialization** turns the returned object into response bytes. The application must define both the shape it accepts and the meaning of the answer it returns.
+An HTTP request supplies a body and metadata to an endpoint. **Binding** turns that body into the input object. **Serialisation** turns the returned object into response bytes. The application must define both the shape it accepts and the meaning of the answer it returns.
 
 For the eligibility query, HTTP 200 means the application returned a business answer. That answer can be eligible, outside-policy or manual-review. HTTP 403 means the caller was denied access to the operation. HTTP 400 identifies the invalid-input paths the endpoint handles. Reading both the status and body tells us which boundary produced the result.
 
@@ -157,7 +157,7 @@ The generated regex recognises a format. It does not understand a conversation. 
 
 Later, a local model can propose a structured interpretation. The application still validates the selected catalogue item and duration, and it binds the suggestion to the input version. Keeping the rule separate from the extractor makes it possible to change language recognition without changing resource policy. [Catalogue rule source](../../src/ServiceMind.Eligibility/Core/RequestPolicy.cs)
 
-## Keep serialization explicit
+## Keep serialisation explicit
 
 The HTTP contract uses a Scenario input and a Decision result. The application declares them to System.Text.Json through a generated context.
 
@@ -168,9 +168,9 @@ The HTTP contract uses a Scenario input and a Decision result. The application d
 internal partial class LabJson : JsonSerializerContext;
 ```
 
-The metadata gives the serializer known types at build time. Registering it with the HTTP JSON options covers normal binding and results that use those options. The explicit 403 response also receives LabJson.Default.Decision when it writes the body.
+The metadata gives the serialiser known types at build time. Registering it with the HTTP JSON options covers normal binding and results that use those options. The explicit 403 response also receives LabJson.Default.Decision when it writes the body.
 
-That extra branch is worth inspecting. A handler-only test never serializes a denied response. A test that sends only a manager’s valid request can miss a serialization error in the 403 path. The published-executable checks therefore include denials and invalid input as well as the favourable result.
+That extra branch is worth inspecting. A handler-only test never serializes a denied response. A test that sends only a manager’s valid request can miss a serialisation error in the 403 path. The published-executable checks therefore include denials and invalid input as well as the favourable result.
 
 Generated JSON metadata and generated dispatch support different responsibilities. The first describes payloads crossing the HTTP boundary. The second connects application messages to handlers. Native AOT increases the importance of identifying both paths, and Chapter 34 examines their compatibility and runtime trade-offs. [System.Text.Json source generation](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/source-generation)
 
@@ -185,7 +185,7 @@ The companion source lets you reconstruct this feature in a scratch directory or
 5. **Compose and map.** In Program.cs register the module, policy evaluator and JSON context. Map the endpoint, validate the input and set context before dispatch. Verify both the success and denial response branches.
 6. **Add the browser and run the contract.** LabPage presents the scenarios using the same endpoint an HTTP client can invoke. Once the form is available, exercise the public route through the browser and the executable runner.
 
-If reconstructing the example, use the complete linked files together. Their shared namespace and generated registration name are part of the working project. A project or namespace rename requires checking the generated module name and its registration. Copying only the handler cannot supply the host, identity adapter or serializer metadata.
+If reconstructing the example, use the complete linked files together. Their shared namespace and generated registration name are part of the working project. A project or namespace rename requires checking the generated module name and its registration. Copying only the handler cannot supply the host, identity adapter or serialiser metadata.
 
 ### Inspect what compilation produced
 
@@ -199,7 +199,7 @@ Get-ChildItem -LiteralPath $generated -Recurse -Filter '*.cs' | Select-Object -E
 
 Open the generated Sinew files and locate CheckEligibility or EligibilityHandler. Follow the connection between the message and handler, then return to AddEligibilityModule in Program.cs. Generated code is an implementation aid to inspect when diagnosing registration. Keep the hand-authored declaration as the place to change the operation.
 
-The same output directory contains generated JSON and regular-expression code where the relevant generators emit it. Identify each generator’s responsibility. A serializer context describes payloads. The regex implements matching. Sinew connects application operations. Seeing them in one build helps explain how a small .NET feature can use source generation without making all generated code serve the same purpose.
+The same output directory contains generated JSON and regular-expression code where the relevant generators emit it. Identify each generator’s responsibility. A serialiser context describes payloads. The regex implements matching. Sinew connects application operations. Seeing them in one build helps explain how a small .NET feature can use source generation without making all generated code serve the same purpose.
 
 
 ## Run the feature from its normal entry point
@@ -233,13 +233,13 @@ python tests/eligibility.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/
 
 The runner starts each binary on an ephemeral loopback port, checks the home page and sends ten HTTP scenarios. It compares returned decision bodies across builds. A passing run establishes parity for those inputs and that target. Performance measurements require a separate workload and timing method.
 
-If publication fails, inspect the build diagnostics before changing the example. If the server starts but a case fails, use the status and reason to locate input validation, dispatch or rule evaluation. If only one published form fails, retain the exact request and compare the serialization and generated code paths. Reproducing the smallest failing input is more useful than changing several registrations at once.
+If publication fails, inspect the build diagnostics before changing the example. If the server starts but a case fails, use the status and reason to locate input validation, dispatch or rule evaluation. If only one published form fails, retain the exact request and compare the serialisation and generated code paths. Reproducing the smallest failing input is more useful than changing several registrations at once.
 
 ## Review a change to access
 
 A product owner now asks the assistant to read status for Maya’s case. Avoid simply adding Agent to every query’s caller kinds. Define a status operation with its own narrow projection and resource rule. The assistant may read only the allowed case on behalf of a currently authorised user.
 
-A route manifest can make changes to declarations visible in review. It cannot establish that an arbitrary resource policy is correct. Pair the declaration review with direct calls attempting another case, another tenant and the same call after revocation. The pinned manifest tooling documents the route subset it can inspect. [Manifest and CI gate](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/security/manifest.md)
+A **route manifest** is a generated inventory of supported routes and their declared access settings. A continuous integration (CI) check can compare that inventory between revisions to make changes visible in review. It cannot establish that an arbitrary resource policy is correct. Pair the declaration review with direct calls attempting another case, another tenant and the same call after revocation. The pinned manifest tooling documents the route subset it can inspect. [Manifest and CI gate](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/security/manifest.md)
 
 ## Add a boundary failure without changing the policy
 
@@ -288,6 +288,10 @@ The access declaration answers whether this caller may enter the eligibility ope
 Explain that distinction when reviewing response codes. A successful HTTP response can contain an ineligible verdict because the query itself completed correctly. A denied invocation must produce no handler effect. Neither case should be described as a failed database allocation because the feature performs none.
 
 This distinction also guides extension. Adding a real approval operation requires its own authority, revision guard, durable receipt and follow-up obligation. Reusing the eligibility result as approval would give a calculation responsibility it never claimed. The small feature is complete within its stated boundary, and its limits make the next architectural step visible.
+
+> **Inside Sinew**
+>
+> Inspect the manifest alongside the generated registrations. When a route moves from human-only to a wider caller set, the declaration shows the scope change. A direct request with the newly eligible caller establishes what the evaluator and handler actually do.
 
 ## Exercise and worked reasoning
 

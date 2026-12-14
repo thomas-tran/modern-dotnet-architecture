@@ -122,7 +122,7 @@ The linked replacement keeps the original decision explainable. O7 and any clean
 
 A prerequisite check occurs at a boundary. The provider call occurs later and outside the local transaction. Evidence can change between those moments. Rechecking before readiness narrows the accepted exposure under this example, while targeted compensation handles an unusable late allocation.
 
-If the business requires stronger atomic enforcement at the provider, the provider must participate in an appropriate authorization protocol or enforce its own current entitlement. A local database lock cannot freeze an external issuer's status service or a provider's world.
+If the business requires stronger atomic enforcement at the provider, the provider must participate in an appropriate authorisation protocol or enforce its own current entitlement. A local database lock cannot freeze an external issuer's status service or a provider's world.
 
 The reference architecture therefore makes a scoped promise. It checks current evidence before initiation and before readiness, retains uncertain outcomes, and compensates known effects that cannot be accepted. It does not claim continuous entitlement after readiness. That extension needs its own monitored revocation workflow and acceptance evidence.
 

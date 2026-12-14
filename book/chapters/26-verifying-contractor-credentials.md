@@ -49,7 +49,7 @@ Two identical requests can arrive at almost the same time. Both may pass signatu
 
 Use a conditional update on unused, unexpired challenge state and expected account, tenant and revision. Insert the evidence receipt in that same transaction. Only one acceptance should commit. A failed evidence insert must leave the challenge usable according to the chosen rollback policy.
 
-The evidence receipt contains the required result, verification time and validity/provenance references. Avoid storing the complete compact presentation in the case merely because it is easy to serialize.
+The evidence receipt contains the required result, verification time and validity/provenance references. Avoid storing the complete compact presentation in the case merely because it is easy to serialise.
 
 ## Walk the negative cases
 
@@ -142,6 +142,65 @@ An issuer identifier, allowed algorithms, trusted keys, course vocabulary and ac
 Key rotation needs a rule for existing credentials and retained challenges. An issuer outage needs a rule for status checks where the chosen profile requires them. A library upgrade needs regression fixtures for valid, malformed, replayed and context-mismatched presentations.
 
 The resulting integration is useful because it reduces collected personal data while preserving explicit evidence. Its complexity is justified for external portable training. A first-party directory remains a credible simpler source when the organisation already owns the assertion.
+
+## Run the guarded persistence boundary
+
+Save the listing as `challenge_acceptance.py` and run `python challenge_acceptance.py` with Python 3. It uses an in-memory SQLite database. The examples treat cryptographic verification as a completed upstream decision. Every asserted outcome concerns only local acceptance of a synthetic verified presentation.
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.executescript("""
+CREATE TABLE cases (id TEXT PRIMARY KEY, revision INTEGER NOT NULL);
+INSERT INTO cases VALUES ('R42', 2);
+CREATE TABLE challenges (
+    nonce TEXT PRIMARY KEY, account TEXT NOT NULL, revision INTEGER NOT NULL,
+    expires INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0
+);
+INSERT INTO challenges (nonce, account, revision, expires)
+VALUES ('fixture-a', 'Daniel', 2, 100), ('fixture-b', 'Daniel', 2, 100);
+CREATE TABLE receipts (nonce TEXT PRIMARY KEY, case_id TEXT NOT NULL);
+""")
+
+
+def accept(nonce, account, now, fail_receipt=False):
+    with db:
+        updated = db.execute("""
+            UPDATE challenges SET used = 1
+            WHERE nonce = ? AND account = ? AND used = 0 AND expires > ?
+                AND revision = (SELECT revision FROM cases WHERE id = 'R42')
+        """, (nonce, account, now))
+        if updated.rowcount != 1:
+            return False
+        if fail_receipt:
+            raise RuntimeError("synthetic receipt write failure")
+        db.execute("INSERT INTO receipts VALUES (?, 'R42')", (nonce,))
+        return True
+
+
+assert not accept("fixture-a", "DifferentAccount", 99)
+assert not accept("fixture-a", "Daniel", 100)
+try:
+    accept("fixture-a", "Daniel", 99, fail_receipt=True)
+except RuntimeError:
+    pass
+else:
+    raise AssertionError("Expected a rolled-back write")
+assert accept("fixture-a", "Daniel", 99)
+assert not accept("fixture-a", "Daniel", 99)
+
+with db:
+    db.execute("UPDATE cases SET revision = 3 WHERE id = 'R42'")
+assert not accept("fixture-b", "Daniel", 99)
+assert db.execute("SELECT nonce FROM receipts").fetchall() == [("fixture-a",)]
+print("One receipt. Wrong account, expiry, replay and stale revision rejected.")
+db.close()
+```
+
+The first failure changes only the account. The second evaluates the exact expiry boundary. The forced exception occurs after consumption and before receipt insertion. Exiting the database transaction with an exception rolls back consumption, so the next correct call succeeds. The replay then affects zero rows. Editing the case invalidates the remaining challenge, leaving one receipt.
+
+This listing fixes the case and uses relative test instants. The reference verifier binds tenant, authenticated account, case, revision, purpose and expected proof before the guarded write. Repeat the race with independent connections and the chosen PostgreSQL transaction design when qualifying the real adapter.
 
 ## Exercise and worked reasoning
 

@@ -122,7 +122,7 @@ The following is a proposed structured log record. It illustrates fields an oper
 
 The operation identity tells Oliver what effect is uncertain. The delivery identity identifies the incoming communication, while attempt identifies the local execution being described. The record avoids copying ticket text, tokens or provider secrets. It should lead to the protected operation view where the retained evidence can be inspected.
 
-The field nextAction is operational guidance. The recovery tool must still authorize the operator and validate current state. Editing a log field cannot grant permission to execute a provider call.
+The field nextAction is operational guidance. The recovery tool must still authorise the operator and validate current state. Editing a log field cannot grant permission to execute a provider call.
 
 ## Follow the oldest outstanding obligation
 

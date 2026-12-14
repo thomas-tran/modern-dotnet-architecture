@@ -2,7 +2,7 @@
 
 **Compilation** translates source into executable forms. **Just-in-time compilation**, or JIT, generates native machine code during execution. **Ahead-of-time compilation**, or AOT, does that work before execution. **Native AOT** publishes a self-contained native application for a specific target.
 
-A **source generator** produces additional C# during the build. **Trimming** removes code the build determines is unnecessary. Dynamic discovery and serialization paths therefore need special attention. This chapter qualifies the small eligibility host already in the repository. It does not extend that compatibility result to the planned broker, model or credential stack.
+A **source generator** produces additional C# during the build. **Trimming** removes code the build determines is unnecessary. Dynamic discovery and serialisation paths therefore need special attention. This chapter qualifies the small eligibility host already in the repository. It does not extend that compatibility result to the planned broker, model or credential stack.
 
 ## Trace the compilation stages in order
 
@@ -18,7 +18,7 @@ They are related but distinct. A source-generated dispatcher can run in a JIT ap
 
 Native AOT also constrains dynamic code generation and other runtime features according to the target platform. Investigate publish warnings at the dependency and code path that produced them. Broad suppression can conceal an untested failure rather than establish safety. [Native AOT limitations](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 
-In the current host, explicit JSON metadata makes the known input and result types available to the serializer. That is why the denied result path matters as much as the favourable manager result. A route can fail only when an otherwise rare response shape is serialized.
+In the current host, explicit JSON metadata makes the known input and result types available to the serialiser. That is why the denied result path matters as much as the favourable manager result. A route can fail only when an otherwise rare response shape is serialised.
 
 ## Identify the generated responsibilities
 
@@ -40,9 +40,9 @@ flowchart LR
 
 Native AOT has platform-specific prerequisites and restrictions. Use Microsoft's current instructions for the chosen target rather than assuming that installing the managed SDK supplies the native compiler. [Native AOT deployment](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 
-## Read the serializer boundary
+## Read the serialiser boundary
 
-The host registers LabJson.Default and explicitly supplies Decision metadata in the denied-response branch. Inspect that branch as well as Results.Ok. A manager-only benchmark could miss a native serialization failure in HTTP 403.
+The host registers LabJson.Default and explicitly supplies Decision metadata in the denied-response branch. Inspect that branch as well as Results.Ok. A manager-only benchmark could miss a native serialisation failure in HTTP 403.
 
 The input binder, returned result and browser page all belong to the exercised feature. Startup alone establishes less than the full contract test.
 
@@ -98,7 +98,7 @@ Whether that split is worthwhile depends on measured startup, memory, throughput
 
 The explicit 403 branch in Program.cs supplies the generated Decision metadata to the JSON result. That makes it a useful example of a path a success-only test would miss.
 
-Follow the request as an agent. The caller-kind check denies it, the endpoint maps the dispatch problem and the serializer writes the body. The Native AOT executable must exercise that exact branch to support its denial-parity claim.
+Follow the request as an agent. The caller-kind check denies it, the endpoint maps the dispatch problem and the serialiser writes the body. The Native AOT executable must exercise that exact branch to support its denial-parity claim.
 
 Now follow invalid input. Binding and endpoint validation have different responsibilities. Tests should describe which malformed cases belong to the public contract and which framework-generated responses remain outside the sample's current custom mapping.
 
@@ -113,10 +113,10 @@ This is a design option to measure, not a promise that every application should 
 ## Walk a newly introduced response type
 
 1. **Define its contract.** State the HTTP branch and fields the reader should observe.
-2. **Find serializer discovery.** Establish how the host obtains metadata for that exact type.
-3. **Add explicit metadata where required.** Keep it connected to the host's actual serialization configuration.
+2. **Find serialiser discovery.** Establish how the host obtains metadata for that exact type.
+3. **Add explicit metadata where required.** Keep it connected to the host's actual serialisation configuration.
 4. **Publish both forms.** Investigate warnings and keep the source revision fixed.
-5. **Trigger the branch through HTTP.** A type that compiles but is never returned has not exercised its serializer.
+5. **Trigger the branch through HTTP.** A type that compiles but is never returned has not exercised its serialiser.
 6. **Compare the response.** Check body and status across the managed and native outputs.
 7. **Record the supported scope.** Include platform, runtime, package and tested branch.
 
@@ -126,15 +126,15 @@ This is the same reasoning applied by the existing parity runner to the current 
 
 A successful native executable proves it could be built and started under the tested configuration. Matching the HTTP cases supplies stronger behavioural evidence for those paths. Neither gives a measured startup, memory or throughput advantage.
 
-Part VII deliberately puts qualification before measurement. A benchmark is misleading if the faster output skipped an authorization branch or returned a different result. Conversely, matching outputs does not prove equal internal work or equal resource use.
+Part VII deliberately puts qualification before measurement. A benchmark is misleading if the faster output skipped an authorisation branch or returned a different result. Conversely, matching outputs does not prove equal internal work or equal resource use.
 
-A narrow eligibility API is a useful AOT demonstration because its responsibilities and type graph are inspectable. It showcases Sinew's generated registration and dispatch alongside explicit serialization. The onboarding coordinator adds broker, database, provider and identity dependencies. Qualify that larger composition independently.
+A narrow eligibility API is a useful AOT demonstration because its responsibilities and type graph are inspectable. It showcases Sinew's generated registration and dispatch alongside explicit serialisation. The onboarding coordinator adds broker, database, provider and identity dependencies. Qualify that larger composition independently.
 
 The design can retain a JIT worker when one dependency requires it. A host split needs an operating benefit sufficient to justify its deployment and identity cost. Native AOT is a tool to evaluate for the chosen workload, rather than a requirement that every module must share one runtime form.
 
 ## Exercise and worked reasoning
 
-Add a new synthetic denial reason through the normal policy path and verify both builds return it consistently. Then add a new result shape in an isolated experiment and identify the metadata that makes its serialization available.
+Add a new synthetic denial reason through the normal policy path and verify both builds return it consistently. Then add a new result shape in an isolated experiment and identify the metadata that makes its serialisation available.
 
 A successful compile with an untested result type is incomplete evidence. The next chapter specifies how to compare runtime behaviour after correctness parity has been established.
 

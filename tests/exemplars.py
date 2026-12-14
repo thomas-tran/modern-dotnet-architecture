@@ -62,6 +62,7 @@ def check_standard_library_lessons():
         "20-designing-structured-and-deterministic-ai-integrations.md",
         "22-building-an-event-driven-ai-onboarding-agent.md",
         "25-understanding-selective-disclosure-with-sd-jwt.md",
+        "26-verifying-contractor-credentials.md",
         "35-measuring-application-and-workflow-performance.md",
     ]
     for filename in filenames:

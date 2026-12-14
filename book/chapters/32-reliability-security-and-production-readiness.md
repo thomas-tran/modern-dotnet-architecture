@@ -59,7 +59,7 @@ Define recovery point and recovery time objectives only when requirements and en
 
 List the operations each runtime identity needs and one it must be unable to perform. Verify those assertions under the actual identity. Include migration and operator roles separately from normal runtime.
 
-Review network reachability, secret distribution, trusted issuer configuration and administrative paths according to the deployment. A private endpoint does not replace resource authorization. A valid workload token does not establish ownership of every case.
+Review network reachability, secret distribution, trusted issuer configuration and administrative paths according to the deployment. A private endpoint does not replace resource authorisation. A valid workload token does not establish ownership of every case.
 
 Agent tools and credential verification add their own trust paths. Retain current resource checks, explicit preview qualifications and minimum data disclosure. Use the digital trust chapters as concrete requirements rather than adopting a generic “secure AI” label.
 

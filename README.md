@@ -17,6 +17,7 @@ The manuscript has revised drafts for all forty chapters in the exact eight-part
 - [Read the publication plan](book/PLAN.md) and [annotated contents](book/CONTENTS.md)
 - [Read the book proposal](PLAN.md) and the [ServiceMind reference architecture](book/REFERENCE-ARCHITECTURE.md)
 - [Follow the implementation and chapter roadmap](ROADMAP.md)
+- [Build the web, PDF and EPUB reader editions](publishing/README.md)
 
 The current implementation is a stateless local exercise with synthetic callers. It has no real authentication, approval state, AI inference or provisioning. Use synthetic tickets and a loopback address. Later chapters design durable workflows, local model evaluation, selective disclosure and an Azure qualification path.
 

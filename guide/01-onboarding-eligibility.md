@@ -11,6 +11,8 @@ flowchart LR
     D --> F[Advisory decision]
 ```
 
+*Figure L.1. The synthetic caller passes through Sinew access checks before the duration policy can return an advisory decision.*
+
 The query returns an advisory decision. The approval write, its transaction and its outgoing message belong to later exercises.
 
 ## Run on a laptop

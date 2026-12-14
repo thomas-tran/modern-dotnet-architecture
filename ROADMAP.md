@@ -63,3 +63,11 @@ The expanded outline check passed proposal order, forty headings, local links, s
 The manuscript exercise runner passed the seven-case C# policy, SQLite messaging and concurrency lessons, both deliberate failure mutations and the five standard-library lessons. Both existing Windows x64 artifacts passed the home page and ten HTTP scenarios with matching decision bodies. Application source was unchanged in this editorial pass. No new live model, protocol, PostgreSQL, broker, Azure or benchmark results are claimed.
 
 The chapters remain Draft pending integration qualification, independent technical review, copy-editing and web/PDF/EPUB layout checks.
+
+## Reader edition verification on 14 December 2026
+
+The full reader edition can be built as offline HTML, tagged PDF and EPUB from a single source. The automated check verifies all forty chapter destinations, figure counts and print bookmarks. EPUBCheck passed with zero errors or warnings. Use the [build instructions](publishing/README.md) to repeat the checks.
+
+The guarded credential acceptance lesson exercises wrong-account, expiry, rollback, replay and stale-revision outcomes in SQLite. The executable tests and Windows x64 JIT and Native AOT HTTP parity checks passed. Chapter 28's isolated Compose stack passed PostgreSQL connectivity and RabbitMQ application readiness, then returned to healthy after restart. Chapter 35 reports twelve paired fresh-process timings per build with the raw observations and artifact hashes.
+
+This is a review edition. The remaining proposal gates include independent technical sign-off, author approval of release metadata and rights, and evidence for companion integrations. The live Sinew durable workflow, local model evaluation, protocol-level SD-JWT verification, Azure deployment and complete-workflow measurements remain distinct milestones.

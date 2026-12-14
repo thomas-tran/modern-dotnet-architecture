@@ -28,7 +28,7 @@ flowchart TB
 
 ## Start infrastructure deliberately
 
-Install Docker with Compose support for the host platform. Save the following illustrative compose.yaml in a dedicated directory for synthetic book data. The image versions match versions used in the pinned upstream transport/store documentation; this ServiceMind stack still needs its own integration run.
+Install Docker with Compose support for the host platform. Save the following illustrative compose.yaml in a dedicated directory for synthetic book data. The image versions match versions used in the pinned upstream transport/store documentation; the dependencies have been checked in an isolated Compose run. The durable application still needs an integration run.
 
 ```yaml
 services:
@@ -49,6 +49,7 @@ services:
       retries: 20
   rabbitmq:
     image: rabbitmq:4.1.8-management
+    hostname: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: lab
       RABBITMQ_DEFAULT_PASS: sample-local-only
@@ -58,7 +59,7 @@ services:
     volumes:
       - mqdata:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -77,7 +78,7 @@ docker compose -p servicemind-book up -d
 docker compose -p servicemind-book ps
 ```
 
-A running container is not proof that migrations, credentials or application permissions work. Health checks establish limited dependency readiness. Compose startup ordering can use health conditions, while application retry and recovery still need to handle a dependency disappearing later. [Compose startup order](https://docs.docker.com/compose/how-tos/startup-order/)
+A running container is not proof that migrations, credentials or application permissions work. Health checks establish limited dependency readiness. The RabbitMQ probe checks that the broker application is running. A node-level ping can succeed before broker boot finishes. The fixed container hostname gives RabbitMQ a stable default node name when a developer recreates its container with the retained volume. Compose startup ordering can use health conditions, while application retry and recovery still need to handle a dependency disappearing later. [Compose startup order](https://docs.docker.com/compose/how-tos/startup-order/)
 
 ## Distinguish readiness from schema compatibility
 

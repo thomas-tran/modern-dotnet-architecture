@@ -24,7 +24,7 @@ The mapping identifies candidates. It does not decide whether a manager may appr
 
 ServiceMind requires exact current terms. Procurement might allow a price reduction within an approved ceiling while prohibiting quantity, currency or supplier changes. That policy needs an explicit model.
 
-If approval authorizes a ceiling, record that ceiling, currency and scope. A later order must fit all required conditions. Reusing a single expected revision equality without discussing the ceiling could reject legitimate work. Omitting revision checks entirely could authorize a different supplier or larger quantity.
+If approval authorizes a ceiling, record that ceiling, currency and scope. A later order must fit all required conditions. Reusing a single expected revision equality without discussing the ceiling could reject legitimate work. Omitting revision checks entirely could authorise a different supplier or larger quantity.
 
 Write examples for both acceptable and unacceptable changes before implementing the rule. The persistence boundary must guard the facts the chosen policy relies on.
 
@@ -71,7 +71,7 @@ sequenceDiagram
 4. **Guard the decision.** Protect current terms and authority at commit.
 5. **Stage the reservation.** Preserve the obligation with the decision under the chosen workflow.
 6. **Order only after accepted prerequisites.** Use stable order identity and reconcile uncertain acknowledgement.
-7. **Project history independently.** A reporting delay must not authorize another order.
+7. **Project history independently.** A reporting delay must not authorise another order.
 
 ## Reconcile late outcomes
 

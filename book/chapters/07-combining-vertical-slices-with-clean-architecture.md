@@ -4,6 +4,8 @@ Clean Architecture organises dependencies so business policy can be expressed in
 
 The central rule concerns **source dependencies**. Code representing important policy should be understandable without importing the web framework or database driver. A vertical slice provides a way to locate one operation. Clean Architecture provides guidance about the dependencies inside and around that operation.
 
+**Event-driven collaboration** lets independent owners react to published facts after they are established. An **invariant** is a condition the accepted business state must preserve. This chapter uses approval authority and the reviewed revision as examples.
+
 ## Locate the three ideas in one approval
 
 Vertical slices group the code that carries out a particular intention. Clean Architecture directs source references towards stable application and business policies. Event-driven collaboration lets owners react to established facts across time. These describe different relationships, so they can coexist.
@@ -17,7 +19,7 @@ For approval, keep the typed input, coordination steps and result understandable
 **SQL**, Structured Query Language, expresses operations over relational database records. A **conditional update** changes only rows satisfying its stated conditions. A **unique constraint** prevents more than one row from using the same constrained key. **Transaction isolation** governs what concurrent transactions can observe and how their operations interact. These terms describe database guarantees that a persistence boundary must preserve. Chapter 10 develops them through a runnable experiment.
 
 
-A **policy** expresses a decision the application must enforce. “A reviewer cannot approve their own request” is a policy. A **mechanism** carries out part of its implementation. Reading a row with Npgsql and returning HTTP 409 are mechanisms. We need both, and we want their relationship to be visible.
+A **policy** expresses a decision the application must enforce. “A reviewer cannot approve their own request” is a policy. A **mechanism** carries out part of its implementation. Reading a row with Npgsql, the .NET driver for PostgreSQL, and returning HTTP 409 Conflict are mechanisms. We need both, and we want their relationship to be visible.
 
 A **domain model** expresses business concepts such as a request revision and an approval. It can include state and behaviour. A small rule can also be a plain function over trusted facts. An **application use case** obtains those facts, invokes the rule and arranges the necessary effect.
 

@@ -73,7 +73,7 @@ Immediate revocation needs a current authority check or a cache policy that meet
 
 ## Use Sinew declarations deliberately
 
-The running eligibility query declares user callers and a reviewer policy. An agent caller is denied even while ActingFor identifies the manager. The resource-specific status tool would need its own explicit access declaration and resource authorization.
+The running eligibility query declares user callers and a reviewer policy. An agent caller is denied even while ActingFor identifies the manager. The resource-specific status tool would need its own explicit access declaration and resource authorisation.
 
 Sinew trusts the caller context supplied by application code. An internal route without Access in the pinned release is not equivalent to a universal deny rule. Review the actual declaration and adapter behaviour. [Pinned access semantics](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/security/access.md)
 
@@ -83,7 +83,7 @@ The route manifest can make a widening of declared caller kinds visible in CI. I
 
 A local application can store and evaluate grants directly. Cross-service delegation may benefit from a signed capability representation with an **audience**, the intended recipient, plus expiry and constrained scope. That adds key management, replay and revocation requirements.
 
-The SD-JWT .NET project's AgentTrust packages are identified as preview in its maturity documentation. Keep such an experiment separately qualified from the stable core credential exercise. SD-JWT selective disclosure and agent authorization address different trust questions even if one implementation uses related token machinery. [Maturity matrix](https://github.com/openwallet-foundation-labs/sd-jwt-dotnet/blob/main/MATURITY.md)
+The SD-JWT .NET project's AgentTrust packages are identified as preview in its maturity documentation. Keep such an experiment separately qualified from the stable core credential exercise. SD-JWT selective disclosure and agent authorisation address different trust questions even if one implementation uses related token machinery. [Maturity matrix](https://github.com/openwallet-foundation-labs/sd-jwt-dotnet/blob/main/MATURITY.md)
 
 ## Design the audit record for a delegated call
 

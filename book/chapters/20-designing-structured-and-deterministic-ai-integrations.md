@@ -1,6 +1,6 @@
 # Chapter 20. Designing structured and deterministic AI integrations
 
-**Structured extraction** turns text into fields an application can inspect. **Validation** checks whether those fields meet a contract and business constraints. A **deterministic decision** produces the same result from the same trusted facts and rule version. ServiceMind uses model generation for candidate interpretation and deterministic code for acceptance and authorization.
+**Structured extraction** turns text into fields an application can inspect. **Validation** checks whether those fields meet a contract and business constraints. A **deterministic decision** produces the same result from the same trusted facts and rule version. ServiceMind uses model generation for candidate interpretation and deterministic code for acceptance and authorisation.
 
 This chapter defines the boundary in layers. A parseable response, a valid schema, a plausible supporting phrase and an eligible duration are separate observations. The executable Python example demonstrates a narrow application-side validator. The full model adapter remains a companion milestone.
 
@@ -101,7 +101,7 @@ The user can reasonably ask why a question was needed. Present the missing field
 
 ## Keep tools behind the same boundary
 
-A model-generated tool call is another structured proposal. Its arguments need validation and resource authorization. The adapter fixes the caller identity and allowed operation; a field inside the arguments cannot upgrade privileges.
+A model-generated tool call is another structured proposal. Its arguments need validation and resource authorisation. The adapter fixes the caller identity and allowed operation; a field inside the arguments cannot upgrade privileges.
 
 A schema that accepts only requestId can still be abused to reference another employee's case. Shape checks reduce malformed input. The application resource rule establishes whether the caller may act on that identity.
 
@@ -167,7 +167,7 @@ Suppose the assistant starts returning a suggested repository role. That field c
 
 An extension called approvedByManager would cross a different boundary. The model cannot establish the actual manager decision from ticket text. Exclude that field rather than treating it as another extraction improvement.
 
-Schema review is therefore more than serialization maintenance. Every new field asks what a downstream operation is allowed to believe. Keep the candidate contract narrow enough that its validated meaning remains understandable.
+Schema review is therefore more than serialisation maintenance. Every new field asks what a downstream operation is allowed to believe. Keep the candidate contract narrow enough that its validated meaning remains understandable.
 
 ## Exercise and worked reasoning
 

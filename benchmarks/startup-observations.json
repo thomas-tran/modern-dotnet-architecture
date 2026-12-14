@@ -1,0 +1,141 @@
+{
+  "boundary": "before process creation to first decoded eligible HTTP response",
+  "system": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.5",
+  "executables": {
+    "jit": {
+      "file": "ServiceMind.Eligibility.exe",
+      "sha256": "9a3f1c6c17822900e2e132b85ee84aa93edcbbf391c14f1122037f46e83c7f9f"
+    },
+    "aot": {
+      "file": "ServiceMind.Eligibility.exe",
+      "sha256": "6e303dd839762c3ecd51d2f16bd326debfb58f7e0e3736435b45688349e870a2"
+    }
+  },
+  "response": {
+    "status": "eligible",
+    "reason": "Within the seven-day limit. A separate manager decision is still required."
+  },
+  "samples": [
+    {
+      "pair": 1,
+      "build": "jit",
+      "elapsedMs": 2360.063
+    },
+    {
+      "pair": 1,
+      "build": "aot",
+      "elapsedMs": 119.699
+    },
+    {
+      "pair": 2,
+      "build": "aot",
+      "elapsedMs": 72.304
+    },
+    {
+      "pair": 2,
+      "build": "jit",
+      "elapsedMs": 294.718
+    },
+    {
+      "pair": 3,
+      "build": "jit",
+      "elapsedMs": 297.062
+    },
+    {
+      "pair": 3,
+      "build": "aot",
+      "elapsedMs": 52.146
+    },
+    {
+      "pair": 4,
+      "build": "aot",
+      "elapsedMs": 52.883
+    },
+    {
+      "pair": 4,
+      "build": "jit",
+      "elapsedMs": 315.524
+    },
+    {
+      "pair": 5,
+      "build": "jit",
+      "elapsedMs": 308.243
+    },
+    {
+      "pair": 5,
+      "build": "aot",
+      "elapsedMs": 54.535
+    },
+    {
+      "pair": 6,
+      "build": "aot",
+      "elapsedMs": 57.443
+    },
+    {
+      "pair": 6,
+      "build": "jit",
+      "elapsedMs": 303.27
+    },
+    {
+      "pair": 7,
+      "build": "jit",
+      "elapsedMs": 294.285
+    },
+    {
+      "pair": 7,
+      "build": "aot",
+      "elapsedMs": 53.739
+    },
+    {
+      "pair": 8,
+      "build": "aot",
+      "elapsedMs": 68.158
+    },
+    {
+      "pair": 8,
+      "build": "jit",
+      "elapsedMs": 301.855
+    },
+    {
+      "pair": 9,
+      "build": "jit",
+      "elapsedMs": 290.209
+    },
+    {
+      "pair": 9,
+      "build": "aot",
+      "elapsedMs": 54.006
+    },
+    {
+      "pair": 10,
+      "build": "aot",
+      "elapsedMs": 78.0
+    },
+    {
+      "pair": 10,
+      "build": "jit",
+      "elapsedMs": 300.533
+    },
+    {
+      "pair": 11,
+      "build": "jit",
+      "elapsedMs": 291.791
+    },
+    {
+      "pair": 11,
+      "build": "aot",
+      "elapsedMs": 58.638
+    },
+    {
+      "pair": 12,
+      "build": "aot",
+      "elapsedMs": 58.789
+    },
+    {
+      "pair": 12,
+      "build": "jit",
+      "elapsedMs": 286.847
+    }
+  ]
+}

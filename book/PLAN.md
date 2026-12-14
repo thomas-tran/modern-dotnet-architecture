@@ -103,7 +103,7 @@ The existing application and lessons have local evidence for the advisory HTTP q
 
 Final readership and programming depth, edition package versions, model selection and hardware, cloud resource sizing, performance targets, manuscript rights and release schedule remain unresolved. The author should record recommendations and their reasons when these choices become relevant. No fabricated schedule, benchmark figure or implied user preference fills those gaps.
 
-The proposed web, PDF and EPUB editions require separate checks for navigation, accessible descriptions, figure size and code wrapping. Publication examples and disclaimers must describe their actual tested scope. [Delivery status and next work](../ROADMAP.md)
+The review edition builds as offline HTML, tagged PDF and reflowable EPUB. Check navigation, accessible descriptions, figure size and code wrapping for each release. The build and review commands are in the [publication guide](../publishing/README.md). Publication examples and disclaimers must describe their actual tested scope. [Delivery status and next work](../ROADMAP.md)
 
 ## Current manuscript coverage
 

@@ -100,3 +100,11 @@ For this revision, the outline and structure check passed for all forty chapters
 | Publication layout | Web, PDF and EPUB navigation, figure size, accessible descriptions, code wrapping and copy-editing |
 
 All chapters remain marked Draft. This revision is a substantial editorial pass. It does not certify a production system or a final publication edition.
+
+## Release review pass
+
+The reader-edition pass retained the proposal's exact chapter order and normalised recurring terminology and spelling. It added earlier definitions and the proposal's recurring callouts where they clarify an actual decision. The three pillars remain connected through the approval and fulfilment story.
+
+Chapter 22 now shows the exact tasks and terms Priya reviews, their prerequisites and completion evidence. Chapter 26 adds an executable guarded-write lesson while keeping the protocol verifier and PostgreSQL race separate. Chapter 28's broker probe was corrected after an isolated startup exposed the difference between node health and broker readiness. Chapter 29 defines messaging entities before using the topology. Chapter 35 adds a measured eligibility startup exercise, raw observations and a repeatable harness.
+
+The edition includes a reader-facing decision index, reproducible build and three formats. See the [release verification record](../ROADMAP.md) for the tested scope and outstanding release gates.

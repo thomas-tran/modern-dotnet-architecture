@@ -2,7 +2,7 @@
 
 A **measurement boundary** defines when timing starts and stops. A **latency percentile** describes the value below which a stated proportion of observations falls. **Throughput** counts completed work per unit of time. **Offered load** describes what clients attempt to send. These quantities answer different questions.
 
-ServiceMind needs two experiments: a small HTTP runtime comparison and a workflow completion test. This chapter specifies both and provides an executable accounting lesson. Performance numbers remain unmeasured until the harness and environment produce raw results.
+ServiceMind needs a small HTTP runtime comparison and a workflow completion test. This chapter reports a measured first-response exercise for the existing eligibility lab and specifies the later workflow experiment. An executable accounting lesson explains the expected shape of recovery.
 
 ## Compare the same program fairly
 
@@ -33,6 +33,31 @@ Thirty fresh starts can reveal a median and variability, but a high percentile f
 Alternate build order where practical to reduce drift from background activity or thermal conditions. Record machine state and repeat when results vary enough to affect the conclusion.
 
 Process memory also needs a definition. Idle resident memory, peak resident memory and managed allocated bytes differ. Artifact size should include all shipped files needed for the self-contained output, not just one DLL or executable.
+
+## Reproduce the measured first-response exercise
+
+Use the Windows x64 binaries from Chapter 34 and Python 3. Run the command from the repository root. The script starts each application on a fresh loopback port, waits for the listening announcement, submits a manager's ticket and checks the decoded response. Each pair alternates which build runs first.
+
+```powershell
+python benchmarks/startup.py artifacts/jit/ServiceMind.Eligibility.exe artifacts/aot/ServiceMind.Eligibility.exe --pairs 12 --output artifacts/startup-observations.json
+```
+
+The clock starts immediately before launching the process and stops after decoding an eligible HTTP response. It includes process launch, host startup, localhost transport, dispatch, the duration rule and serialisation. It also includes the harness observing the listening announcement. The script checks matching response bodies across both builds and stops on a failed sample.
+
+| Build | Samples | Median | Observed range |
+| --- | ---: | ---: | ---: |
+| Self-contained JIT | 12 | 298.80 ms | 286.85–2,360.06 ms |
+| Native AOT | 12 | 58.04 ms | 52.15–119.70 ms |
+
+These observations are from one Windows 11 x64 machine with an Intel Core i7-10700K, Python 3.14.5 and the documented .NET 10 lab artifacts. The first JIT observation was the longest. It remains in the raw record. This experiment did not control operating-system file caches or establish which component caused the outlier. [Raw ordered samples and executable hashes](../../benchmarks/startup-observations.json)
+
+1. **Check the reported environment.** Keep SDK, build flags and target consistent with Chapter 34.
+2. **Read the samples in order.** Find the first pair and compare it with subsequent pairs before drawing conclusions.
+3. **Compare equivalent outputs.** Confirm the bodies match and both runs exercise the declared manager path.
+4. **Describe the scope of the result.** This observation concerns a first useful response from a fresh process on this machine. Broker processing, model loading and Azure activation each require a separate boundary.
+5. **Repeat when selecting a runtime.** Collect more samples and add the warmed case mix if the decision also depends on steady HTTP load.
+
+The lesson reports the measured difference for this small host. The workflow section defines how to build a second experiment that tracks complete onboarding.
 
 ## Define workflow completion independently
 
@@ -100,7 +125,7 @@ Cost estimates should identify rates, date and assumptions. Local model energy o
 
 ## Detect a load-generator limit
 
-If increasing client concurrency no longer raises offered work but the server has spare resources, inspect the generator. Connection limits, CPU, serialization and client-side queuing can cap the experiment.
+If increasing client concurrency no longer raises offered work but the server has spare resources, inspect the generator. Connection limits, CPU, serialisation and client-side queuing can cap the experiment.
 
 Record the scheduling model. A closed-loop client waits for a response before sending its next request. An arrival-rate workload attempts requests according to a schedule and exposes queueing differently. The two can produce different latency pictures under overload.
 
@@ -140,7 +165,7 @@ A **closed-loop workload** waits for a response before sending more work from th
 6. **Watch the generator.** Record scheduling misses and local resource saturation.
 7. **Publish the complete set.** Include raw timing, counts, environment and the limits of inference.
 
-These steps extend the existing functional parity evidence into a future measurement programme. No numeric JIT-versus-AOT result is claimed here.
+The reported first-response exercise covers fresh processes and one successful case. Apply the warmed case mix above in a separate experiment to measure sustained HTTP behaviour.
 
 ## Read backlog arithmetic as a model
 

@@ -132,11 +132,11 @@ sequenceDiagram
 
 *Figure 12.2. Both consumers preserve the approval meaning during an additive transition. Independent inbox scopes let each commit its own effect.*
 
-## Keep serialization and routing explicit in Sinew
+## Keep serialisation and routing explicit in Sinew
 
-The upstream sample uses a Message declaration with a stable wire name and version on an IIntegrationEvent type. Its JSON context declares the serialized payload. These are distinct from routing, which selects a queue or event destination.
+The upstream sample uses a Message declaration with a stable wire name and version on an IIntegrationEvent type. Its JSON context declares the serialised payload. These are distinct from routing, which selects a queue or event destination.
 
-Use the pinned sample as API reference when implementing ServiceMind. Register the contract and serializer metadata alongside its destination. A renamed C# class can retain its wire identity, but consumers still need the documented shape and semantics. [Pinned producer contract](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/samples/OutboxShop/Orders.cs)
+Use the pinned sample as API reference when implementing ServiceMind. Register the contract and serialiser metadata alongside its destination. A renamed C# class can retain its wire identity, but consumers still need the documented shape and semantics. [Pinned producer contract](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/samples/OutboxShop/Orders.cs)
 
 A missing contract registration should fail before accepted business work is acknowledged if staging is part of that transaction. Treat such failure as a composition defect rather than silently discarding the outgoing fact.
 

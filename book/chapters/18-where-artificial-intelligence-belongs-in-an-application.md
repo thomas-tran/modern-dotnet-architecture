@@ -94,7 +94,7 @@ A catalogue form with explicit fields may solve the problem more cheaply. A rule
 
 Choose according to the measured task. The smallest suitable configuration is a result of testing, not a promise attached to a parameter count. A model's advertised general capability does not establish its reliability on this request vocabulary.
 
-A prompt saying “never approve” is a useful instruction for output quality. Server-side authorization still decides which operation an agent may invoke. That boundary becomes central when the assistant receives tools in Chapter 23.
+A prompt saying “never approve” is a useful instruction for output quality. Server-side authorisation still decides which operation an agent may invoke. That boundary becomes central when the assistant receives tools in Chapter 23.
 
 ## Review disagreement in the labels
 
@@ -106,7 +106,7 @@ A model can also produce a persuasive explanation for a wrong value. Score the c
 
 ## Separate model quality from system safety
 
-A model may be wrong while the application remains safe because validation, review and resource authorization prevent the suggestion from becoming an effect. Conversely, a highly accurate model can be placed behind an unsafe endpoint that trusts generated identity fields.
+A model may be wrong while the application remains safe because validation, review and resource authorisation prevent the suggestion from becoming an effect. Conversely, a highly accurate model can be placed behind an unsafe endpoint that trusts generated identity fields.
 
 Report both properties. Extraction quality describes how useful the assistant is. Application tests describe the decisions it cannot bypass. The two results support different adoption questions.
 

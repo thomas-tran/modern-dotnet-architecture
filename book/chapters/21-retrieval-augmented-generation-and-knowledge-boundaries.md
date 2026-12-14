@@ -152,6 +152,6 @@ Evaluate retrieval failures separately from generation failures. If the correct 
 
 Run the three-document corpus through the proposed sequence. As an Inventory employee, inspect the prompt and require that the Finance passage is absent. Then revoke one Inventory document and repeat the query using the same cache.
 
-Finally, let the instruction-like passage ask the assistant to approve a request. The model might echo or follow it. The tool authorization must still reject the action. Retrieval and agent governance cooperate, but neither should depend on the model reliably recognizing every hostile instruction. Chapter 23 develops the server boundary.
+Finally, let the instruction-like passage ask the assistant to approve a request. The model might echo or follow it. The tool authorisation must still reject the action. Retrieval and agent governance cooperate, but neither should depend on the model reliably recognizing every hostile instruction. Chapter 23 develops the server boundary.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](20-designing-structured-and-deterministic-ai-integrations.md) · [Next chapter](22-building-an-event-driven-ai-onboarding-agent.md)

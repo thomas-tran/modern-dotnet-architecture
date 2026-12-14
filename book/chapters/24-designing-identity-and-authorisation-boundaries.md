@@ -1,6 +1,6 @@
 # Chapter 24. Designing identity and authorisation boundaries
 
-**Authentication** establishes an identity. **Authorization** decides whether that identity may perform an operation on a particular resource. A **claim** is an assertion supplied by an identity or evidence source. **Trust** is the application's decision to accept an assertion for a defined purpose.
+**Authentication** establishes an identity. **Authorisation** decides whether that identity may perform an operation on a particular resource. A **claim** is an assertion supplied by an identity or evidence source. **Trust** is the application's decision to accept an assertion for a defined purpose.
 
 ServiceMind needs all four concepts. Priya's authenticated account does not establish her assignment to every team. A contractor's valid training credential does not grant approval authority. An agent's delegation does not turn it into a human reviewer.
 
@@ -28,7 +28,7 @@ Identity often crosses several systems. A browser session, an external credentia
 
 A credential signature can prove that an issuer signed a payload. The verifier still decides whether it trusts that issuer's training programme and how the presented subject maps to the account.
 
-## Apply authorization at the resource boundary
+## Apply authorisation at the resource boundary
 
 The query should use tenant and case identity together. A globally unique ID can reduce accidental collisions, but it is still a reference. Knowing R42 does not establish a right to read or approve it.
 
@@ -56,7 +56,7 @@ A missing or hidden case can share an outward 404 response when existence is sen
 
 ## Preserve authority through a write
 
-Authorization evaluated before a write can become stale. Chapter 10 protects the relevant local reviewer grant through commit and uses an expected revision for the case. Those checks cover different mutable facts.
+Authorisation evaluated before a write can become stale. Chapter 10 protects the relevant local reviewer grant through commit and uses an expected revision for the case. Those checks cover different mutable facts.
 
 An external directory cannot be locked by the application's local transaction. Define the accepted freshness or authority protocol. A system that needs immediate revocation must include the availability and cache behaviour of that decision path in its operating model.
 
@@ -108,7 +108,7 @@ The database query should enforce the trusted partition before returning sensiti
 
 ## Work an access decision through caching
 
-A **cache** reuses previously obtained data to avoid repeating work. Its key identifies what result may be reused. Its freshness policy identifies how long that reuse is valid. Both affect authorization.
+A **cache** reuses previously obtained data to avoid repeating work. Its key identifies what result may be reused. Its freshness policy identifies how long that reuse is valid. Both affect authorisation.
 
 A status cache keyed only by R42 can return one user's projection to another. Including account and tenant helps separate results, but current membership can still change. Decide whether cached entries must be invalidated, rechecked or allowed within a stated freshness window.
 
@@ -119,14 +119,18 @@ The write path has a stronger requirement when its accepted decision must reflec
 1. **Choose one operation.** Use approval of the displayed R42 revision.
 2. **List entry paths.** Include HTTP, an internal call and a potential agent tool.
 3. **Identify the trusted adapter for each.** State how it constructs actor kind, tenant and account.
-4. **Find resource authorization.** Confirm all paths reach the same required resource guard.
+4. **Find resource authorisation.** Confirm all paths reach the same required resource guard.
 5. **Find commit protection.** Confirm current revision and required mutable authority hold at acceptance.
 6. **Inspect every response.** A denial must not include hidden case terms or a fresh protected projection.
 7. **Repeat after removing a grant.** Verify the documented behaviour with a retained caller session.
 
 The current eligibility lab isolates caller-kind and policy outcomes with synthetic identities. This review specifies the stronger requirements for real identity integration. Keep that distinction when presenting the lab to a reader.
 
-Authentication answers who the application accepts as the actor. Authorization answers which action that actor may perform here. Evidence verification can establish a training assertion. None of those answers automatically supplies the other two.
+Authentication answers who the application accepts as the actor. Authorisation answers which action that actor may perform here. Evidence verification can establish a training assertion. None of those answers automatically supplies the other two.
+
+> **Common mistake**
+>
+> Copying an account or tenant field from a tool argument into caller context crosses the trust boundary. Construct the context at the verified entry point and use the tool body only for the operation's validated inputs.
 
 ## Exercise and worked reasoning
 

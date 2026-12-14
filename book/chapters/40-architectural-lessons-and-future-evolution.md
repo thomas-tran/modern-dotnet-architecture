@@ -38,7 +38,7 @@ Daniel follows the same request and review path. He also needs an external train
 
 The verifier checks protocol integrity, expected challenge and audience, holder binding and account association. Requests records the minimum evidence result for the intended revision. Training evidence can establish eligibility while approval remains pending.
 
-A delay can make evidence expire before allocation. The worker and case owner enforce the chosen execution policy. A blocked case preserves its decision history and follows the documented renewal path. A valid old credential cannot silently authorize a replacement operation.
+A delay can make evidence expire before allocation. The worker and case owner enforce the chosen execution policy. A blocked case preserves its decision history and follows the documented renewal path. A valid old credential cannot silently authorise a replacement operation.
 
 ## Connect the architectural ideas
 

@@ -41,6 +41,8 @@ Use bounded concurrency. One web request per CPU core is not automatically a sen
 
 ## Prepare the environment explicitly
 
+A **token** in the model context is a unit of text used by the model, often a word fragment. A **structured response** is output shaped for application parsing. Here a **JSON schema** describes the permitted fields and value types. The client requests a single complete response by turning streaming off. The adapter will still decode and validate the generated text.
+
 Install Ollama using its documented platform instructions, select a candidate compatible with the machine and obtain the model under its licence. Confirm the runner and installed model using the commands appropriate to that installation.
 
 The following PowerShell example asks for the name of an already installed candidate. It does not select a model or download one. It sends a non-streaming request to the standard local generate endpoint. Review the current runner documentation when executing it. [Generate API](https://docs.ollama.com/api/generate)
@@ -70,7 +72,7 @@ A JSON schema describes permitted fields and types. Supplying it through the for
 
 For “seven days, actually three”, both numbers occur in the text. An exact-quote check cannot decide whether the model understood the correction. The held-out labels must cover that meaning.
 
-A constrained schema also does not supply authorization. Exclude approval fields and identity claims from the output contract. If the model produces an attempted tool instruction inside a text field, treat it as input data. [Structured outputs](https://docs.ollama.com/capabilities/structured-outputs)
+A constrained schema also does not supply authorisation. Exclude approval fields and identity claims from the output contract. If the model produces an attempted tool instruction inside a text field, treat it as input data. [Structured outputs](https://docs.ollama.com/capabilities/structured-outputs)
 
 ## Walk a complete candidate evaluation
 
@@ -160,6 +162,10 @@ A loaded model may answer quickly while its first invocation needs substantial l
 When a call times out, record whether the runner may still be working. An application retry can overlap the first computation and increase overload. Limit outstanding inference work and choose a bounded retry policy. The durable case permits later analysis or manual triage without unbounded concurrent calls.
 
 The final selection should combine task outcomes, resource requirements, startup behaviour and failure recovery. The book deliberately leaves the winner open until a reproducible candidate evaluation supplies that evidence.
+
+> **Try it yourself**
+>
+> Send the same synthetic ticket twice, adding “actually three days” on the second request. Inspect the decoded duration and supporting phrase together. A schema-valid value of seven in the corrected ticket is a semantic error. Record the selected model and prompt version with that observation.
 
 ## Exercise and worked reasoning
 

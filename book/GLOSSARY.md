@@ -62,7 +62,7 @@ These definitions support the in-context explanations. Follow the chapter link f
 | Delegation | Associating an actor with another user's permitted purpose and scope | [23](chapters/23-governing-agent-identity-capabilities-and-human-approval.md) |
 | Revocation | Removing permission before its ordinary expiry | [23](chapters/23-governing-agent-identity-capabilities-and-human-approval.md) |
 | Authentication | Establishing the accepted identity of a caller | [24](chapters/24-designing-identity-and-authorisation-boundaries.md) |
-| Authorization | Determining which action that caller may perform in the current context | [24](chapters/24-designing-identity-and-authorisation-boundaries.md) |
+| Authorisation | Determining which action that caller may perform in the current context | [24](chapters/24-designing-identity-and-authorisation-boundaries.md) |
 | Claim | An assertion about a subject or identity | [24](chapters/24-designing-identity-and-authorisation-boundaries.md) |
 | Selective disclosure | Presenting selected issuer-protected assertions while omitting other selectively issued values | [25](chapters/25-understanding-selective-disclosure-with-sd-jwt.md) |
 | Holder binding | A protocol relationship involving control of the key identified for a credential holder | [26](chapters/26-verifying-contractor-credentials.md) |

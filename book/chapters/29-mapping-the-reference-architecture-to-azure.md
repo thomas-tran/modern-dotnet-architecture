@@ -4,6 +4,14 @@ A **cloud mapping** assigns the logical responsibilities of an application to ma
 
 Moving ServiceMind to Azure changes deployment, identity, networking and operating conditions. It should preserve the meaning of approval, pending work and provider outcomes. This chapter specifies the first Azure reference layout. A real deployed sandbox and its acceptance evidence remain part of the cloud milestone.
 
+## Name the messaging entities in the cloud view
+
+A **Service Bus namespace** is a boundary for related messaging entities. A **queue** holds deliveries for one logical recipient. A **topic** accepts a published message for distribution to its configured **subscriptions**, each of which retains its own deliveries. A **filter** selects which messages a subscription accepts. Create and test the subscription before publishing a fact it must receive.
+
+For R42, FulfilRequest belongs on the queue consumed by Fulfilment. RequestApproved belongs on an approval topic with separate Notifications and Timeline subscriptions. These are separate delivery paths even when the relay obtains both records from one database commit.
+
+A **deployment revision** in Container Apps is a versioned set of container configuration. Several running **replicas** can execute the same revision. Neither the deployment revision nor a replica identifier becomes the case's review revision or the consumer's logical inbox identity.
+
 ## Map responsibilities before products
 
 | Responsibility | Local target | Azure-first candidate |
@@ -110,7 +118,7 @@ The web host needs its own database access and declared application operations. 
 
 A **role assignment** connects an identity, a permitted set of operations and a resource scope. Review that scope as part of the architecture. Granting every host a broad role may hide a missing permission during setup while removing the boundary the design intended to demonstrate.
 
-Managed identity addresses how a workload obtains an identity without a long-lived embedded application secret. It does not automatically assign the correct roles or protect a database table. Each target resource still needs its documented authentication and authorization configuration.
+Managed identity addresses how a workload obtains an identity without a long-lived embedded application secret. It does not automatically assign the correct roles or protect a database table. Each target resource still needs its documented authentication and authorisation configuration.
 
 ## Distinguish network access from permission
 
@@ -139,6 +147,10 @@ This is an application-level reasoning exercise built on the platform's configur
 7. **Record the environment.** Include application revision, infrastructure revision, identities, topology and the observed outcomes.
 
 The architecture remains the same at the responsibility level. Cloud qualification adds evidence about real identity, networking, managed persistence and transport. Equivalent queue names in a local emulator cannot establish all those properties.
+
+> **Production consideration**
+>
+> A deployment identity can create messaging entities. Give each runtime identity only the data operations it needs. Verify the relay can send to the approval topic and confirm that the web identity cannot receive or administer those messages. A successful send alone leaves the privilege boundary untested.
 
 ## Exercise and worked reasoning
 

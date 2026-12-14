@@ -2,7 +2,7 @@
 
 The [publication proposal](PROPOSAL.md) sets the edition order. **Draft** links open existing manuscript text for editorial review. All forty chapters now have manuscript drafts. Supporting notes retain earlier experiments and examples. Each chapter identifies executable examples and proposed integration work; publication and independent technical review remain pending.
 
-[Introduction](INTRODUCTION.md) · [Reading guide](READING-GUIDE.md) · [Glossary](GLOSSARY.md) · [Publication plan](PLAN.md) · [Exemplar exercises](EXEMPLAR-REVIEW.md) · [Editorial review](EDITORIAL-REVIEW.md)
+[Introduction](INTRODUCTION.md) · [Reading guide](READING-GUIDE.md) · [Glossary](GLOSSARY.md) · [Publication plan](PLAN.md) · [Exemplar exercises](EXEMPLAR-REVIEW.md) · [Editorial review](EDITORIAL-REVIEW.md) · [Edition notes](EDITION-NOTES.md) · [Build the reader editions](../publishing/README.md)
 
 ## Part I — Foundations of modern application architecture
 

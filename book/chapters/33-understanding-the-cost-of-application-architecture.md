@@ -2,7 +2,7 @@
 
 **Performance engineering** measures the cost of meeting an application's requirements. A **baseline** is a comparable starting implementation. A **microbenchmark** isolates a small operation, while an **end-to-end benchmark** includes a user or business journey. **Allocation** measures managed memory allocated during work; it differs from total process memory.
 
-Architecture adds mechanisms with real cost: authorization, validation, mapping, persistence and delivery. The question is whether each cost is justified and where it matters. ServiceMind needs evidence about dispatch separately from provider and model latency.
+Architecture adds mechanisms with real cost: authorisation, validation, mapping, persistence and delivery. The question is whether each cost is justified and where it matters. ServiceMind needs evidence about dispatch separately from provider and model latency.
 
 This chapter defines the comparison. It provides no new measured claim that Sinew is faster than an alternative. The pinned upstream harness is a reference for constructing the ServiceMind experiment.
 
@@ -12,7 +12,7 @@ An **allocation** reserves memory for an object or buffer. **Garbage collection*
 
 **Dependency injection**, or DI, supplies a component's collaborators through configured registrations. Resolving a handler through a container can have a different cost from calling an already constructed object. **Setup** is work performed before the timed measurement. State which registrations, resolutions and inputs are in setup.
 
-For the eligibility path, a useful cost model names HTTP handling, input binding, caller establishment, dispatch, access checks, the duration rule and response serialization. A microbenchmark can isolate dispatch. An HTTP benchmark includes more of the path. Neither automatically measures the delayed provider workflow.
+For the eligibility path, a useful cost model names HTTP handling, input binding, caller establishment, dispatch, access checks, the duration rule and response serialisation. A microbenchmark can isolate dispatch. An HTTP benchmark includes more of the path. Neither automatically measures the delayed provider workflow.
 
 ## Name the measured operation
 
@@ -77,7 +77,7 @@ sequenceDiagram
 
 A synchronous completed ValueTask differs from a handler that genuinely awaits I/O. An event with several subscribers differs from a single query. Preallocated input differs from constructing input on every call.
 
-Likewise, an authorization-free route differs from the existing protected CheckEligibility query. Reporting it as the production path would conceal meaningful work. Keep configuration and inclusion rules beside the result table.
+Likewise, an authorisation-free route differs from the existing protected CheckEligibility query. Reporting it as the production path would conceal meaningful work. Keep configuration and inclusion rules beside the result table.
 
 A benchmark can also move work outside timing accidentally. If one path reuses a service resolved in setup and the other resolves it on every invocation, the report measures that lifetime difference. That may be relevant, but the interpretation must say so.
 
@@ -87,7 +87,7 @@ A small overhead can buy a visible contract, consistent checks and easier review
 
 The correct response to a performance result may be to reduce database contention or queue delay rather than remove dispatch. End-to-end traces and workload tests identify whether the microbenchmark concerns a meaningful bottleneck.
 
-Keep correctness checks separate from timing. A fast path that returns the wrong duration, omits authorization or repeats an allocation does not satisfy the same operation.
+Keep correctness checks separate from timing. A fast path that returns the wrong duration, omits authorisation or repeats an allocation does not satisfy the same operation.
 
 ## Read an allocation result in context
 
@@ -95,11 +95,11 @@ Managed allocated bytes describe objects created during the timed work. They do 
 
 A path can allocate fewer managed bytes while using a larger process footprint because of different runtime or dependency behaviour. Conversely, an allocation visible in a microbenchmark may be insignificant beside database result materialisation in the real request.
 
-Trace the allocation to a responsibility before changing it. An avoidable per-call collection in a hot path may be worth fixing. Removing an authorization result object without preserving equivalent behaviour changes the comparison.
+Trace the allocation to a responsibility before changing it. An avoidable per-call collection in a hot path may be worth fixing. Removing an authorisation result object without preserving equivalent behaviour changes the comparison.
 
 ## Keep performance changes reviewable
 
-Make one measured change at a time and retain correctness cases. If a refactor changes message lifetimes, caller context or serializer configuration, repeat the public contract before timing it.
+Make one measured change at a time and retain correctness cases. If a refactor changes message lifetimes, caller context or serialiser configuration, repeat the public contract before timing it.
 
 Record the source revision associated with raw benchmark output. A result file saved after several untracked edits cannot reliably explain which implementation produced the number.
 
@@ -107,7 +107,7 @@ The eventual book report should show both the result and its decision consequenc
 
 ## Compare two different questions separately
 
-The first question is mechanical. What additional invocation work does the dispatcher perform compared with an equivalent direct handler call? Hold message creation, service lifetime and rule constant. State whether authorization is included on either path.
+The first question is mechanical. What additional invocation work does the dispatcher perform compared with an equivalent direct handler call? Hold message creation, service lifetime and rule constant. State whether authorisation is included on either path.
 
 The second question is architectural. What does the chosen protected application path cost while providing its required checks? A direct comparison must perform equivalent checks if it is used to claim equivalent functionality. Otherwise label the missing work explicitly.
 

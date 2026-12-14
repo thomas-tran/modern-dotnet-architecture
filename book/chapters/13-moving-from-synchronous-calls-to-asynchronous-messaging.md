@@ -71,7 +71,7 @@ Each step has its own timeout and owner. Propagating a browser cancellation toke
 
 ## Propagate identity and context deliberately
 
-A deferred message needs tenant and business identity, correlation and contract metadata. It should not carry a serialized ambient HTTP request. Access tokens and session objects can expire before consumption and expose unnecessary privileges.
+A deferred message needs tenant and business identity, correlation and contract metadata. It should not carry a serialised ambient HTTP request. Access tokens and session objects can expire before consumption and expose unnecessary privileges.
 
 The receiver runs under its own workload identity and uses the trusted message scope to locate the business operation. If it needs a current eligibility verdict, it asks the owner through a permitted boundary. The original approval is historical evidence. It does not bypass current execution policy.
 
@@ -156,6 +156,10 @@ The same public symptom, a timeout, appears in all three. That is why the recove
 5. **Predict the user response.** Preserve truthful pending or uncertain status until the relevant evidence exists.
 
 This design walkthrough can be completed before a broker is installed. Its purpose is to derive the state and ownership requirements that implementation must satisfy. Later fault injection establishes whether the actual host meets those requirements.
+
+> **Architecture insight**
+>
+> Keep a direct call for an immediate catalogue calculation. Use a durable handoff when the caller can accept a pending state and the application must retain work through interruption. A single worker and jobs table may satisfy that promise before there is a need for independently managed subscriptions.
 
 ## Exercise and worked reasoning
 

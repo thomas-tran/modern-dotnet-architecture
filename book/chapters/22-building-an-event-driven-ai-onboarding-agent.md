@@ -2,7 +2,7 @@
 
 An **AI agent** can select an operation or tool in response to a goal. A **tool** is an application capability exposed through a defined contract. An **onboarding plan** is a versioned set of tasks proposed for a new starter. A **workflow coordinator** tracks required task outcomes and decides when the plan is complete or needs intervention.
 
-ServiceMind's flagship journey expands Maya's database request into five onboarding tasks. The assistant can draft the plan and explain progress. Requests validates and accepts its terms, Priya approves that revision, and task owners perform authorized work. This chapter provides the target design and a runnable completion model, rather than claiming that every integration already exists.
+ServiceMind's flagship journey expands Maya's database request into five onboarding tasks. The assistant can draft the plan and explain progress. Requests validates and accepts its terms, Priya approves that revision, and task owners perform authorised work. This chapter provides the target design and a runnable completion model, rather than claiming that every integration already exists.
 
 ## Define the five-task plan
 
@@ -37,7 +37,7 @@ flowchart TB
     O --> Status[Complete or needs intervention]
 ```
 
-*Figure 22.1. The approved plan defines required work. The coordinator issues directed commands to task owners; independent observers consume progress facts. The assistant is a planner and permitted reader.*
+*Figure 22.1. The approved plan defines required work. The coordinator issues directed commands to task owners; independent observers consume progress facts. The assistant is a planner and permitted reader. This figure shows the task paths. The independent observers sit outside the completion decision.*
 
 ## Preserve two kinds of version
 
@@ -45,11 +45,38 @@ The input version identifies the source request. The plan revision identifies ac
 
 After approval, changing a project role or adding a task requires the chosen amendment policy. The first reference workflow uses cancellation and a linked replacement. A later reviewed amendment workflow can preserve identity while creating a new approved revision and new operation keys where appropriate.
 
-A task completed under an old plan should not be mistaken for work authorized under new terms merely because its display name matches.
+A task completed under an old plan should not be mistaken for work authorised under new terms merely because its display name matches.
+
+## Make approval reviewable with concrete task terms
+
+Maya's initial ticket asks for contributor access to Inventory's repository, a development database, collaboration tools, a workspace and required training. The assistant proposes a seven-day database. Maya corrects the duration to three. Requests saves the correction and presents the accepted plan as revision 2. Priya sees the difference before making her decision.
+
+The coordinator will create **one operation identity per accepted task intention**. A key such as O7 names database work across provider attempts. The source task key helps a human find that work inside revision 2.
+
+| Task key | Priya sees in revision 2 | Condition before execution | Recorded completion |
+| --- | --- | --- | --- |
+| repository | Inventory repository, contributor role | Current repository and training policy | Intended role confirmed for Maya's account |
+| database | Development database, three days | Current catalogue and allocation policy | O7 reconciled to an accepted resource result |
+| tools | Inventory collaboration workspace, member role | Current team membership | Existing membership confirmed or one grant recorded |
+| workspace | Inventory development workspace, standard profile | Current access and training policy | Existing eligible workspace linked or new one confirmed |
+| training | Assign the required starter course | Accepted course and employee association | Assignment recorded for Maya's account |
+
+Training appears in two different places. The training task finishes when the assignment is recorded. A prerequisite about completed training requires evidence of actual completion. If the assignment is present but the completion evidence is absent, the repository and workspace owners still wait or report a block under the chosen policy.
+
+### Review the durable records after approval
+
+1. **Find the approved plan.** Read the revision and verify the persisted database duration is three days.
+2. **Find its launch obligation.** Identify the command recorded with Priya's decision.
+3. **Find the task ledger.** A ledger is the coordinator's record of required task identities and accepted outcomes. Each entry belongs to revision 2. Find O7 under database.
+4. **Check foreign results.** An outcome for an older plan, different task key or different operation cannot advance this ledger. Route an identifiable old external effect to its original owner for reconciliation.
+5. **Check the employee projection.** If tools is ready and workspace is blocked, show both facts and the next permitted action. Count an established outcome once.
+6. **Check partial access policy.** Record whether Maya may use ready resources before the plan completes. Access decisions still use current authority.
+
+This is a design walkthrough. Use the runnable completion model next to verify the smaller accounting rule. Its input is an already accepted set of required tasks.
 
 ## Run a completion model
 
-Save this as plan_lesson.py and run it with Python 3. It models the required task identities and current outcomes. It does not allocate resources.
+Save this as plan_lesson.py and run it with Python 3. It models the required task identities and current outcomes. The model exercises the completion rule with fixture states.
 
 ```python
 required = {"repository", "database", "tools", "workspace", "training"}
