@@ -4,13 +4,18 @@ using Sinew;
 namespace ServiceMind.Demo;
 
 internal sealed record DemoActor(CallerKind Kind, string Tenant, string? UserId,
-    string? ServiceId = null, string? ActingFor = null) : ICallerContext
+    string? ServiceId = null, string? ActingFor = null, string[]? Roles = null,
+    string? ReviewerId = null, string? DisplayName = null) : ICallerContext
 {
     public IReadOnlyList<Claim> Claims => [];
     public DateTimeOffset? Deadline => null;
-    public bool IsReviewer => Kind == CallerKind.User && UserId == "priya";
-    public bool IsOperator => Kind == CallerKind.User && UserId == "oliver";
-    public bool IsEmployee => Kind == CallerKind.User && UserId is "maya" or "daniel";
+    public bool IsReviewer => Kind == CallerKind.User && (Roles?.Contains("ServiceMind.Reviewer") ?? UserId == "priya");
+    public bool IsOperator => Kind == CallerKind.User && (Roles?.Contains("ServiceMind.Operator") ?? UserId == "oliver");
+    public bool IsEmployee => Kind == CallerKind.User &&
+        (Roles?.Any(role => role is "ServiceMind.Employee" or "ServiceMind.Contractor") ?? UserId is "maya" or "daniel");
+    public bool IsContractor => Roles?.Contains("ServiceMind.Contractor") ?? UserId == "daniel";
+    public bool IsTrainer => Roles?.Contains("ServiceMind.TrainingVerifier") ?? IsOperator;
+    public bool IsFixture => Roles is null;
 
     public static DemoActor? Parse(string actor) => actor switch
     {
@@ -39,7 +44,7 @@ public sealed record EvidenceInput(string Nonce, string Presentation);
 public sealed record ControlInput(bool PauseRelay, bool PauseTimeline, bool PauseProvider, bool LoseNextReply, bool PauseAfterLostReply = false);
 public sealed record Candidate(int? Days, string Source, string Explanation);
 internal sealed record PlanRow(string Tenant, string Id, string Owner, string Ticket, string State,
-    int Revision, int? Days, bool ReuseDatabase, string? Decision, string Candidate);
+    int Revision, int? Days, bool ReuseDatabase, string? Decision, string Candidate, string Reviewer, bool Contractor);
 internal sealed record TaskRow(string Kind, string Operation, string State,
     string? Reference, bool Attributable, string? ReleaseKey, string? Detail);
 internal sealed record EvidenceChallenge(string Nonce, int Revision, long ExpiresAt);

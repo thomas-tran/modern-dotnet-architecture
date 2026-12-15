@@ -1,43 +1,101 @@
 using System.Net;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Npgsql;
 using ServiceMind.Demo;
 using Sinew;
+using Sinew.Messaging;
+using Sinew.Store.PostgreSql;
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     Args = args,
     WebRootPath = Path.Combine(AppContext.BaseDirectory, "wwwroot")
 });
-var container = builder.Configuration.GetValue<bool>("Demo:Container");
-var listen = builder.Configuration["urls"] ?? "http://127.0.0.1:5082";
-var expectedHost = container ? "0.0.0.0" : "127.0.0.1";
+var config = builder.Configuration;
+var mode = config["ServiceMind:Profile"] ?? "demo";
+if (mode is not ("demo" or "integration" or "production"))
+    throw new InvalidOperationException("Select demo, integration, or production.");
+var demo = mode == "demo";
+var profile = demo ? null : new ProductionProfile(config, mode == "integration");
+if (profile is not null && profile.Role is not ("web" or "worker" or "migrate"))
+    throw new InvalidOperationException("Select a web, worker, or migrate role.");
+var workerOnly = profile?.Role == "worker";
+var container = config.GetValue<bool>("Demo:Container");
+var expectedHost = profile?.Integration == true || (demo && !container) ? "127.0.0.1" : "0.0.0.0";
+var listen = config["urls"] ?? $"http://{expectedHost}:{(demo ? 5082 : 8080)}";
 if (!Uri.TryCreate(listen, UriKind.Absolute, out var uri)
     || uri.Scheme != "http" || uri.Host != expectedHost || uri.PathAndQuery != "/" || uri.Fragment.Length != 0)
-    throw new InvalidOperationException($"Use one HTTP URL on {expectedHost} for the synthetic demo.");
+    throw new InvalidOperationException($"Use one HTTP URL on {expectedHost} behind the configured ingress.");
 builder.WebHost.UseUrls(listen);
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 32768);
 builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
 builder.Logging.AddFilter("Microsoft.Hosting.Lifetime", LogLevel.Information);
 
-var data = Path.GetFullPath(builder.Configuration["Demo:Data"] ?? "artifacts/demo");
-Directory.CreateDirectory(data);
-// One background worker owns the local persistent relay. OS locks release on exit or crash.
-using var dataLock = new FileStream(Path.Combine(data, "host.lock"), FileMode.OpenOrCreate,
-    FileAccess.ReadWrite, FileShare.None);
-var store = new DemoStore(Path.Combine(data, "application.db"));
-var provider = new ProviderSimulator(Path.Combine(data, "provider.db"));
-store.Initialise();
-provider.Initialise();
-builder.Services.AddSingleton(store);
-builder.Services.AddSingleton(provider);
-builder.Services.AddSingleton<CredentialLab>();
-builder.Services.AddSingleton(new IntakeAnalysis(builder.Configuration));
-builder.Services.AddHostedService<WorkflowWorker>();
+using var database = profile?.Database();
+if (profile?.Role == "migrate")
+{
+    new DemoStore(database!).Initialise();
+    await PostgreSqlSchema.EnsureAsync(database!, BrokerMessaging.Schema, TimeProvider.System, CancellationToken.None);
+    return;
+}
+
+var data = demo ? Path.GetFullPath(config["Demo:Data"] ?? "artifacts/demo") : null;
+if (data is not null) Directory.CreateDirectory(data);
+using var dataLock = demo ? new FileStream(Path.Combine(data!, "host.lock"), FileMode.OpenOrCreate,
+    FileAccess.ReadWrite, FileShare.None) : null;
+
+ProductionIdentity? identity = null;
+if (demo)
+{
+    var store = new DemoStore(Path.Combine(data!, "application.db"));
+    var provider = new ProviderSimulator(Path.Combine(data!, "provider.db"));
+    store.Initialise();
+    provider.Initialise();
+    builder.Services.AddSingleton(store);
+    builder.Services.AddSingleton(provider);
+    builder.Services.AddSingleton<IResourceProvider>(provider);
+    builder.Services.AddHostedService<WorkflowWorker>();
+}
+else
+{
+    builder.Services.AddSingleton(database!);
+    builder.Services.AddSingleton(new DemoStore(database!));
+    builder.Services.AddHealthChecks().AddCheck<PostgreSqlReadiness>("postgresql");
+    if (workerOnly)
+    {
+        builder.Services.AddSingleton<IResourceProvider>(_ =>
+        {
+            if (profile!.Integration && !string.IsNullOrEmpty(config["Moodle:BaseUrl"]))
+                return new IntegrationResourceProvider(config);
+            return !profile.Integration && config["Provisioner:Mode"] == "azure"
+                ? new AzureResourceProvider(config)
+                : new HttpResourceProvider(config, profile.Integration);
+        });
+        builder.Services.AddProductionMessaging(database!, config, profile!.Integration);
+        builder.Services.AddHostedService<WorkflowWorker>();
+    }
+    else
+    {
+        identity = profile!.ConfigureIdentity(builder.Services);
+    }
+}
+
+if (!workerOnly)
+{
+    builder.Services.AddSingleton<CredentialLab>();
+    // The generated module describes both the API and broker handlers.
+    builder.Services.AddScoped<StoreTransactionAccessor>();
+}
+builder.Services.AddSingleton(_ => new IntakeAnalysis(config));
 builder.Services.AddSinew().AddDemoModule();
 
 var app = builder.Build();
 app.Use(async (http, next) =>
 {
-    if (!container && !IPAddress.IsLoopback(http.Connection.RemoteIpAddress ?? IPAddress.None))
+    if (demo && !container && !IPAddress.IsLoopback(http.Connection.RemoteIpAddress ?? IPAddress.None))
     {
         http.Response.StatusCode = 403;
         return;
@@ -48,15 +106,65 @@ app.Use(async (http, next) =>
     http.Response.Headers.XContentTypeOptions = "nosniff";
     await next(http);
 });
+app.MapGet("/health", () => Results.Ok(new { status = "running" }));
+if (!demo)
+    app.MapHealthChecks("/health/ready", new HealthCheckOptions());
+if (workerOnly)
+{
+    app.Run();
+    return;
+}
 app.UseDefaultFiles();
 app.UseStaticFiles();
-app.MapGet("/health", () => Results.Ok(new { status = "running" }));
+
+if (identity is not null)
+{
+    app.UseAuthentication();
+    app.MapGet("/session", async (HttpContext http) =>
+    {
+        var (actor, cookie) = await identity.Authenticate(http);
+        if (actor is null)
+            return Results.Ok(new { profile = "production", authenticated = false, browser = identity.BrowserEnabled });
+        var csrf = cookie ? http.RequestServices.GetRequiredService<IAntiforgery>().GetAndStoreTokens(http).RequestToken : null;
+        return Results.Ok(new
+        {
+            profile = "production", authenticated = true, id = actor.UserId, name = actor.DisplayName,
+            actor.IsEmployee, actor.IsReviewer, actor.IsOperator, actor.IsContractor, actor.IsTrainer,
+            isAgent = actor.Kind == CallerKind.Agent, csrf, evidenceAudience = config["Evidence:Audience"]
+        });
+    });
+    if (identity.BrowserEnabled)
+    {
+        app.MapGet("/signin", () => Results.Challenge(new AuthenticationProperties { RedirectUri = "/" },
+            authenticationSchemes: [ProductionProfile.OpenId]));
+        app.MapPost("/signout", async (HttpContext http, IAntiforgery antiforgery) =>
+        {
+            if (!await antiforgery.IsRequestValidAsync(http)) return Results.StatusCode(400);
+            await http.SignOutAsync(ProductionProfile.Browser);
+            return Results.NoContent();
+        });
+    }
+}
+else
+{
+    app.MapGet("/session", () => Results.Ok(new { profile = "demo" }));
+}
 
 var api = app.MapGroup("/api");
 api.AddEndpointFilter(async (call, next) =>
 {
-    var actor = DemoActor.Parse(call.HttpContext.Request.Headers["X-Demo-Actor"].ToString());
-    if (actor is null) return Results.Json(new { reason = "Select a synthetic actor." }, statusCode: 401);
+    DemoActor? actor;
+    if (identity is null)
+        actor = DemoActor.Parse(call.HttpContext.Request.Headers["X-Demo-Actor"].ToString());
+    else
+    {
+        var (verified, cookie) = await identity.Authenticate(call.HttpContext);
+        actor = verified;
+        if (actor is not null && cookie && !HttpMethods.IsGet(call.HttpContext.Request.Method)
+            && !await call.HttpContext.RequestServices.GetRequiredService<IAntiforgery>().IsRequestValidAsync(call.HttpContext))
+            return Results.Json(new { reason = "A current session anti-forgery token is required." }, statusCode: 400);
+    }
+    if (actor is null) return Results.Json(new { reason = "A valid ServiceMind identity is required." }, statusCode: 401);
     call.HttpContext.RequestServices.GetRequiredService<ICallerContextAccessor>().Set(actor);
     return await next(call);
 });
@@ -105,19 +213,22 @@ api.MapPost("/plans/{id}/training", (string id, DemoStore db, ICallerContextAcce
     db.CompleteInternalTraining((DemoActor)actor.Current, id).ToHttp());
 api.MapPost("/plans/{id}/evidence/challenge", (string id, DemoStore db, ICallerContextAccessor actor) =>
     db.CreateChallenge((DemoActor)actor.Current, id).ToHttp());
-api.MapPost("/plans/{id}/evidence/present", (string id, ChallengeInput input, CredentialLab credentials,
+if (demo)
+    api.MapPost("/plans/{id}/evidence/present", (string id, ChallengeInput input, CredentialLab credentials,
     ICallerContextAccessor actor) => credentials.Present((DemoActor)actor.Current, id, input.Nonce).ToHttp());
 api.MapPost("/plans/{id}/evidence/verify", async (string id, EvidenceInput input, CredentialLab credentials,
     ICallerContextAccessor actor) => (await credentials.Accept((DemoActor)actor.Current, id, input)).ToHttp());
-api.MapPut("/operator/controls", (ControlInput input, DemoStore db, ICallerContextAccessor actor) =>
-    db.SetControls((DemoActor)actor.Current, input).ToHttp());
-api.MapGet("/operator/controls", (DemoStore db, ICallerContextAccessor actor) =>
-    actor.Current is DemoActor { IsOperator: true } ? Results.Ok(db.Controls()) : Results.StatusCode(403));
-api.MapPost("/operator/plans/{id}/expire-database", (string id, DemoStore db, ICallerContextAccessor actor) =>
-    db.ExpireDatabase((DemoActor)actor.Current, id).ToHttp());
-api.MapGet("/operator/plans/{id}/ledger", (string id, DemoStore db, ProviderSimulator simulator,
-    ICallerContextAccessor actor) => actor.Current is DemoActor { IsOperator: true } user
-        ? db.ReadLedger(user, id, simulator).ToHttp() : Results.StatusCode(403));
+if (demo)
+{
+    api.MapPut("/operator/controls", (ControlInput input, DemoStore db, ICallerContextAccessor actor) =>
+        db.SetControls((DemoActor)actor.Current, input).ToHttp());
+    api.MapGet("/operator/controls", (DemoStore db, ICallerContextAccessor actor) =>
+        actor.Current is DemoActor { IsOperator: true } ? Results.Ok(db.Controls()) : Results.StatusCode(403));
+    api.MapPost("/operator/plans/{id}/expire-database", (string id, DemoStore db, ICallerContextAccessor actor) =>
+        db.ExpireDatabase((DemoActor)actor.Current, id).ToHttp());
+}
+api.MapGet("/operator/plans/{id}/ledger", (string id, DemoStore db, HttpContext http, ICallerContextAccessor actor) => actor.Current is DemoActor { IsOperator: true } user
+        ? db.ReadLedger(user, id, http.RequestServices.GetService<ProviderSimulator>()).ToHttp() : Results.StatusCode(403));
 
 app.Run();
 

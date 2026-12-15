@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_DB: servicemind
+      POSTGRES_USER: servicemind_test
+      POSTGRES_PASSWORD: servicemind_integration_only
+    ports:
+      - "127.0.0.1::5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "servicemind_test", "-d", "servicemind"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+  rabbitmq:
+    image: rabbitmq:4.1.8-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: servicemind_test
+      RABBITMQ_DEFAULT_PASS: servicemind_integration_only
+    ports:
+      - "127.0.0.1::5672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running"]
+      interval: 2s
+      timeout: 10s
+      retries: 20
+volumes:
+  postgres-data:
+  rabbitmq-data:

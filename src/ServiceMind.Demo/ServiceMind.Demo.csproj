@@ -9,6 +9,12 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <PackageReference Include="SdJwt.Net" Version="1.0.10" />
     <PackageReference Include="Sinew" Version="1.0.0-rc.2" />
+    <PackageReference Include="Sinew.Store.PostgreSql" Version="1.0.0-rc.2" />
+    <PackageReference Include="Sinew.Transport.RabbitMq" Version="1.0.0-rc.2" />
+    <PackageReference Include="Sinew.Transport.AzureServiceBus" Version="1.0.0-rc.2" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
     <Content Update="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

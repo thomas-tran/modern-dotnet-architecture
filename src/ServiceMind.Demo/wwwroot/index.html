@@ -10,7 +10,7 @@
 <body>
   <header class="topbar">
     <div class="brand"><span aria-hidden="true">S</span>ServiceMind</div>
-    <label class="actor">Demo account
+    <label class="actor" id="actor-control">Demo account
       <select id="actor">
         <option value="maya">Maya · Employee</option>
         <option value="daniel">Daniel · Contractor</option>
@@ -19,6 +19,11 @@
         <option value="assistant">Assistant · Delegated read</option>
       </select>
     </label>
+    <div id="account" class="actor" hidden>
+      <span id="account-name"></span>
+      <a class="secondary signin" id="signin" href="/signin" hidden>Sign in with Microsoft</a>
+      <button id="signout" type="button" class="secondary" hidden>Sign out</button>
+    </div>
   </header>
   <main>
     <div class="page-heading">
@@ -26,7 +31,7 @@
       <p>Prepare access, tools, and training for a new team member.</p>
     </div>
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-    <div class="layout">
+    <div class="layout" id="workspace">
       <aside class="sidebar" aria-label="Plans">
         <section id="intake" class="panel">
           <h2>New plan</h2>
@@ -77,6 +82,12 @@
               <label>Database duration in days <input id="days" type="number" min="1" max="7" required></label>
               <label id="reuse-field" class="check"><input id="reuse" type="checkbox"> Reuse Maya’s existing three-day database</label>
               <button type="submit">Confirm terms for review</button>
+            </form>
+            <form id="credential-form" class="terms" hidden>
+              <h3>Verify course completion</h3>
+              <p id="evidence-context"></p>
+              <label>Presentation <textarea id="presentation" maxlength="16000" rows="5" required></textarea></label>
+              <button type="submit">Verify presentation</button>
             </form>
             <div class="actions">
               <button id="approve" type="button" hidden>Approve displayed revision</button>

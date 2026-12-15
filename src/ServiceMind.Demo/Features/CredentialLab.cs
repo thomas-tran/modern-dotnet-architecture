@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.IdentityModel.Tokens;
 using SdJwt.Net.Holder;
 using SdJwt.Net.Issuer;
@@ -8,15 +9,40 @@ using SdJwt.Net.Verifier;
 
 namespace ServiceMind.Demo;
 
-internal sealed class CredentialLab(DemoStore store)
+internal sealed class CredentialLab
 {
-    private const string Issuer = "https://training.example";
-    private const string Audience = "https://servicemind.example/demo/evidence";
     private const string Course = "inventory-safe-development";
-    private readonly ECParameters issuerKey = NewIssuerKey();
+    private readonly DemoStore store;
+    private readonly string issuer;
+    private readonly string audience;
+    private readonly ECParameters issuerKey;
+    private readonly bool synthetic;
+
+    public CredentialLab(DemoStore store, IConfiguration config)
+    {
+        this.store = store;
+        synthetic = (config["ServiceMind:Profile"] ?? "demo") == "demo";
+        if (synthetic)
+        {
+            issuer = "https://training.example";
+            audience = "https://servicemind.example/demo/evidence";
+            issuerKey = NewIssuerKey();
+            return;
+        }
+        issuer = ProductionProfile.Required(config["Evidence:Issuer"], "Evidence:Issuer");
+        audience = ProductionProfile.Required(config["Evidence:Audience"], "Evidence:Audience");
+        if (!Uri.TryCreate(issuer, UriKind.Absolute, out var uri) || uri.Scheme != "https")
+            throw new InvalidOperationException("Use a trusted HTTPS issuer identifier for training evidence.");
+        using var certificate = X509CertificateLoader.LoadCertificateFromFile(
+            ProductionProfile.Required(config["Evidence:CertificatePath"], "Evidence:CertificatePath"));
+        using var key = certificate.GetECDsaPublicKey()
+            ?? throw new InvalidOperationException("Training evidence requires an ECDSA certificate.");
+        issuerKey = key.ExportParameters(false);
+    }
 
     internal DemoReply Present(DemoActor actor, string id, string nonce)
     {
+        if (!synthetic) return DemoReply.Reject(404, "Present credentials from the configured course issuer.");
         var challenge = store.PendingChallenge(actor, id, nonce);
         if (challenge is null)
             return DemoReply.Reject(409, "Request a fresh challenge as Daniel on the current plan.");
@@ -29,7 +55,7 @@ internal sealed class CredentialLab(DemoStore store)
         });
     }
 
-    private static string CreatePresentation(ECDsa signer, ECDsa holder, ECDsa holderPublic,
+    private string CreatePresentation(ECDsa signer, ECDsa holder, ECDsa holderPublic,
         string account, EvidenceChallenge challenge)
     {
         var signingKey = new ECDsaSecurityKey(signer) { KeyId = "demo-training-key" };
@@ -39,18 +65,18 @@ internal sealed class CredentialLab(DemoStore store)
         var time = DateTimeOffset.UtcNow;
         var payload = new JwtPayload
         {
-            ["iss"] = Issuer, ["sub"] = account, ["iat"] = time.ToUnixTimeSeconds(),
+            ["iss"] = issuer, ["sub"] = account, ["iat"] = time.ToUnixTimeSeconds(),
             ["exp"] = time.AddMinutes(10).ToUnixTimeSeconds(),
             ["course"] = Course, ["trainingPassed"] = true, ["score"] = 93
         };
-        var issuer = new SdIssuer(signingKey, SecurityAlgorithms.EcdsaSha256);
-        var issued = issuer.Issue(payload, new SdIssuanceOptions
+        var labIssuer = new SdIssuer(signingKey, SecurityAlgorithms.EcdsaSha256);
+        var issued = labIssuer.Issue(payload, new SdIssuanceOptions
         {
             DisclosureStructure = new { trainingPassed = true, score = true }
         }, holderJwk);
         var proof = new JwtPayload
         {
-            ["aud"] = Audience, ["nonce"] = challenge.Nonce, ["iat"] = time.ToUnixTimeSeconds(),
+            ["aud"] = audience, ["nonce"] = challenge.Nonce, ["iat"] = time.ToUnixTimeSeconds(),
             ["exp"] = challenge.ExpiresAt
         };
         return new SdJwtHolder(issued.Issuance).CreatePresentation(
@@ -71,18 +97,18 @@ internal sealed class CredentialLab(DemoStore store)
             using var signer = ECDsa.Create(issuerKey);
             using var publicKey = ECDsa.Create(signer.ExportParameters(false));
             var key = new ECDsaSecurityKey(publicKey) { KeyId = "demo-training-key" };
-            var verifier = new SdVerifier(token => token.Issuer == Issuer
+            var verifier = new SdVerifier(token => token.Issuer == issuer
                 ? Task.FromResult<SecurityKey>(key)
-                : Task.FromException<SecurityKey>(new SecurityTokenInvalidIssuerException("Untrusted lab issuer.")));
+                : Task.FromException<SecurityKey>(new SecurityTokenInvalidIssuerException("Untrusted training issuer.")));
             var credentialPolicy = new TokenValidationParameters
             {
-                ValidateIssuer = true, ValidIssuer = Issuer, ValidateAudience = false,
+                ValidateIssuer = true, ValidIssuer = issuer, ValidateAudience = false,
                 ValidateLifetime = true, RequireExpirationTime = true, ClockSkew = TimeSpan.Zero,
                 ValidAlgorithms = [SecurityAlgorithms.EcdsaSha256]
             };
             var bindingPolicy = new TokenValidationParameters
             {
-                ValidateIssuer = false, ValidateAudience = true, ValidAudience = Audience,
+                ValidateIssuer = false, ValidateAudience = true, ValidAudience = audience,
                 ValidateLifetime = true, RequireExpirationTime = true, ClockSkew = TimeSpan.Zero,
                 ValidAlgorithms = [SecurityAlgorithms.EcdsaSha256]
             };

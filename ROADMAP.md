@@ -7,6 +7,7 @@ ServiceMind starts with Maya's database request and grows into a multi-task onbo
 | Area | Evidence |
 | --- | --- |
 | Full onboarding demo | Local browser and API exercise Maya’s five-task plan, Priya’s revision-aware approval, lost provider reply, assistant revocation, cancellation, expiry and Daniel’s verified training evidence. .NET and Docker runs preserve records across restart. [Demo guide](guide/02-servicemind-demo.md) |
+| Broker-backed staff and contractor workflows | Separate .NET web and worker processes use PostgreSQL and RabbitMQ through Sinew. Signed identities, Moodle REST and SD-JWT evidence, recovery, cancellation, expiry and restart passed against local fixtures. [Local verification](docs/servicemind/LOCAL-PRODUCTION-VERIFICATION.md) |
 | Eligibility | Synthetic caller and advisory duration checks over HTTP. The Windows x64 JIT and Native AOT builds passed the same ten cases and home page check. [Eligibility lab](guide/01-onboarding-eligibility.md) |
 | Persistent Requests | SQLite-backed intake, term revisions, approval and cancellation through a separate .NET host. Tests cover stale and competing approvals, caller denial and restart recovery. Approval commits the decision and outgoing work together. [Requests API](src/ServiceMind.Requests/README.md) |
 | Reliable messaging mechanisms | Connected SQLite producer and consumer lessons demonstrate rollback, replay, independent subscriber effects and conflicting-payload rejection. Deliberate early commit and shared inbox faults fail as expected. [Lesson suite](src/ServiceMind.Lessons/README.md) |
@@ -19,11 +20,11 @@ ServiceMind starts with Maya's database request and grows into a multi-task onbo
 
 | Order | Milestone | Acceptance |
 | --- | --- | --- |
-| 1 | Broker-backed durable journey | Carry the demonstrated plan workflow to Sinew PostgreSQL and RabbitMQ messaging and integrate Requests with PostgreSQL and RabbitMQ. Commit approval and its scoped receipt with the outgoing work. Exercise lost HTTP response, broker outage, independent subscribers, duplicate delivery and restart. Reconcile an original provider operation and release the exact resource after late success and cancellation. |
+| 1 | Production provider qualification | Exercise the pilot GitHub team, Entra groups, Azure Virtual Desktop, dedicated PostgreSQL server, and Moodle course with the intended identities. Check access, exact database cleanup, shared grant preservation and provider timeout recovery. [Production plan](docs/servicemind/PRODUCTION-PLAN.md) |
 | 2 | Model evaluation | Compare the rules baseline with a pinned local model on labelled synthetic cases. Retain prompt, responses, quality and resource observations, including usable drafts and failures. |
 | 3 | Working onboarding agent | Run P12 with five independently tracked tasks and an R42 reuse check. Demonstrate proposal, clarification, human approval, restricted status reads, and denied or revoked access. |
 | 4 | Advanced Sinew demonstrations | Qualify scheduled reminders and expiry, a bounded saga, cancellable progress streaming, manifest changes and quarantine recovery. Measure cohort load and evaluate ordering, batch and encryption where the use case requires them. |
-| 5 | Credential workflow | Connect the pinned verifier to an authenticated account and case. Verify current evidence, reject replay and test expiry before and after provider acceptance. |
+| 5 | Credential issuer qualification | Verify a real training issuer, holder and contractor account mapping. Test expiry during provisioning and rehearse issuer key rotation. |
 | 6 | Azure deployment and recovery | Deploy the hosts, database and network in a sandbox. Test scoped identity, schema compatibility, messaging recovery, tracing and teardown. Carry the same deployment through an incident and restore. |
 | 7 | Application and workflow performance | Compare equivalent dispatch work and measure accepted, completed, blocked and uncertain cohort work under provider limits. Record raw samples, recovery and the evidence that would reopen the sizing decision. |
 | 8 | Evolution | Rehearse projection migration and execution cutover with pending and cleanup work. Recheck the original design decision using measured evidence. |

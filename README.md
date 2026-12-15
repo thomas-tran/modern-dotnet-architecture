@@ -9,6 +9,7 @@ The forty chapters follow the request through feature design, durable delivery, 
 ## Read and run
 
 - [Run the full onboarding demo](guide/02-servicemind-demo.md) with .NET 10 or Docker.
+- [Verify the staff and contractor workflows locally](docs/servicemind/LOCAL-PRODUCTION-VERIFICATION.md) using PostgreSQL, RabbitMQ and provider fixtures.
 
 - [Introduction](book/INTRODUCTION.md) · [Contents](book/CONTENTS.md) · [Reference architecture](book/REFERENCE-ARCHITECTURE.md)
 - [Onboarding eligibility lab](guide/01-onboarding-eligibility.md) · [Persistent Requests API](src/ServiceMind.Requests/README.md)
@@ -17,7 +18,7 @@ The forty chapters follow the request through feature design, durable delivery, 
 
 ## Project direction
 
-[ServiceMind application design](docs/servicemind/APPLICATION-DESIGN.md) · [Application implementation plan](docs/servicemind/IMPLEMENTATION-PLAN.md) · [Roadmap](ROADMAP.md)
+[ServiceMind application design](docs/servicemind/APPLICATION-DESIGN.md) · [Application implementation plan](docs/servicemind/IMPLEMENTATION-PLAN.md) · [Production implementation plan](docs/servicemind/PRODUCTION-PLAN.md) · [Roadmap](ROADMAP.md)
 
 [Publication proposal](book/PROPOSAL.md) · [Publication plan](book/PLAN.md)
 

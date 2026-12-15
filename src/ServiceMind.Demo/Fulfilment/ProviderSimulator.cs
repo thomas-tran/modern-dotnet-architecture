@@ -1,8 +1,20 @@
 namespace ServiceMind.Demo;
 
-public sealed class ProviderSimulator(string file)
+public sealed class ProviderSimulator(string file) : IResourceProvider
 {
     private readonly Sql sql = new(file);
+
+    Task<ProviderResult?> IResourceProvider.Find(TaskWork work, CancellationToken ct) =>
+        Task.FromResult(Find(work.Task.Operation));
+
+    Task<ProviderResult> IResourceProvider.Apply(TaskWork work, CancellationToken ct) =>
+        Task.FromResult(Apply(work));
+
+    Task IResourceProvider.Release(TaskWork work, CancellationToken ct)
+    {
+        Release(work);
+        return Task.CompletedTask;
+    }
 
     internal void Initialise() => sql.Write(session => session.Execute("""
         CREATE TABLE IF NOT EXISTS effects (
