@@ -4,6 +4,8 @@ Start with the [eligibility lab](../guide/01-onboarding-eligibility.md) to run S
 
 ## What you can try
 
+The full onboarding demo lets you switch between Maya, Priya, Daniel and the operator. Run it before the individual lessons if you want to see how a saved approval, independently delivered work, and training evidence fit together. [Run the ServiceMind demo](../guide/02-servicemind-demo.md)
+
 | Area | Exercise | What it covers |
 | --- | --- | --- |
 | .NET and Sinew | Advisory eligibility over HTTP, including synthetic caller denials | .NET 10, Sinew 1.0.0-rc.2 and the documented Windows x64 publishing toolchain |

@@ -26,6 +26,7 @@ EDITORIAL_FILES = {
     "roadmap.md", "book/plan.md", "book/proposal.md",
     "book/chapter-journey-review.md", "book/reference-book-review.md",
     "publishing/readme.md", "publishing/diagrams.md",
+    "docs/servicemind/application-design.md", "docs/servicemind/implementation-plan.md",
 }
 
 
@@ -58,6 +59,7 @@ def get_sections():
         ("glossary", "book/GLOSSARY.md", "Glossary"),
         ("reference-architecture", "book/REFERENCE-ARCHITECTURE.md", "ServiceMind reference architecture"),
         ("eligibility-lab", "guide/01-onboarding-eligibility.md", "Run the eligibility lab"),
+        ("onboarding-demo", "guide/02-servicemind-demo.md", "Run the ServiceMind onboarding demo"),
         ("edition-notes", "book/EDITION-NOTES.md", "Companion exercises and design decisions"),
     ]
     return parts, chapters, front, back

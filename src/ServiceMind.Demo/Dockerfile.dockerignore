@@ -1,0 +1,8 @@
+**
+!global.json
+!NuGet.Config
+!src/
+!src/ServiceMind.Demo/
+!src/ServiceMind.Demo/**
+src/ServiceMind.Demo/bin/
+src/ServiceMind.Demo/obj/

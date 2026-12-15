@@ -1,0 +1,47 @@
+using System.Security.Claims;
+using Sinew;
+
+namespace ServiceMind.Demo;
+
+internal sealed record DemoActor(CallerKind Kind, string Tenant, string? UserId,
+    string? ServiceId = null, string? ActingFor = null) : ICallerContext
+{
+    public IReadOnlyList<Claim> Claims => [];
+    public DateTimeOffset? Deadline => null;
+    public bool IsReviewer => Kind == CallerKind.User && UserId == "priya";
+    public bool IsOperator => Kind == CallerKind.User && UserId == "oliver";
+    public bool IsEmployee => Kind == CallerKind.User && UserId is "maya" or "daniel";
+
+    public static DemoActor? Parse(string actor) => actor switch
+    {
+        "maya" or "daniel" or "priya" or "oliver" => new(CallerKind.User, "inventory", actor),
+        "other-reviewer" => new(CallerKind.User, "other-team", "priya"),
+        "assistant" => new(CallerKind.Agent, "inventory", null, "assistant", "maya"),
+        _ => null
+    };
+}
+
+public sealed record DemoReply(int Code, object Body)
+{
+    internal static DemoReply Ok(object data) => new(200, data);
+    internal static DemoReply Created(object data) => new(201, data);
+    internal static DemoReply Reject(int code, string reason) => new(code, new { reason });
+    internal IResult ToHttp() => Results.Json(Body, statusCode: Code);
+}
+
+public sealed record IntakeInput(string Id, string Ticket);
+public sealed record TermsInput(int ExpectedRevision, int Days, bool ReuseDatabase);
+public sealed record RevisionInput(int ExpectedRevision);
+public sealed record GrantInput(bool Enabled);
+public sealed record ToolInput(string PlanId);
+public sealed record ChallengeInput(string Nonce);
+public sealed record EvidenceInput(string Nonce, string Presentation);
+public sealed record ControlInput(bool PauseRelay, bool PauseTimeline, bool PauseProvider, bool LoseNextReply, bool PauseAfterLostReply = false);
+public sealed record Candidate(int? Days, string Source, string Explanation);
+internal sealed record PlanRow(string Tenant, string Id, string Owner, string Ticket, string State,
+    int Revision, int? Days, bool ReuseDatabase, string? Decision, string Candidate);
+internal sealed record TaskRow(string Kind, string Operation, string State,
+    string? Reference, bool Attributable, string? ReleaseKey, string? Detail);
+internal sealed record EvidenceChallenge(string Nonce, int Revision, long ExpiresAt);
+internal sealed record TaskWork(PlanRow Plan, TaskRow Task, bool MayStart);
+internal sealed record ProviderResult(string Operation, string Reference, bool Attributable, bool Released);

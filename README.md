@@ -4,9 +4,11 @@
 
 Follow a seven-day development database request through ServiceMind, the reference application for this guide. The first lab lets you run one ticket as an employee, a manager and an assistant acting for the manager. Compare which callers Sinew permits to review the request and what the duration policy decides.
 
-The forty chapters follow the request through feature design, durable delivery, AI assistance, verified evidence, operations and architectural change. The companion includes an advisory eligibility lab and a persistent Requests API with confirmed terms, approval, cancellation and outgoing work in SQLite. The local hosts use synthetic identities.
+The forty chapters follow the request through feature design, durable delivery, AI assistance, verified evidence, operations and architectural change. The companion includes a full browser onboarding demo, an advisory eligibility lab, and a small persistent Requests API. The demo tracks five required tasks, approval, training evidence, and recovery against a simulated provider. The local hosts use synthetic identities.
 
 ## Read and run
+
+- [Run the full onboarding demo](guide/02-servicemind-demo.md) with .NET 10 or Docker.
 
 - [Introduction](book/INTRODUCTION.md) · [Contents](book/CONTENTS.md) · [Reference architecture](book/REFERENCE-ARCHITECTURE.md)
 - [Onboarding eligibility lab](guide/01-onboarding-eligibility.md) · [Persistent Requests API](src/ServiceMind.Requests/README.md)
@@ -15,6 +17,8 @@ The forty chapters follow the request through feature design, durable delivery, 
 
 ## Project direction
 
-[Publication proposal](book/PROPOSAL.md) · [Publication plan](book/PLAN.md) · [Implementation roadmap](ROADMAP.md)
+[ServiceMind application design](docs/servicemind/APPLICATION-DESIGN.md) · [Application implementation plan](docs/servicemind/IMPLEMENTATION-PLAN.md) · [Roadmap](ROADMAP.md)
+
+[Publication proposal](book/PROPOSAL.md) · [Publication plan](book/PLAN.md)
 
 Licensed under [Apache 2.0](LICENSE). ServiceMind is an independent educational reference. Qualify the design for your own workload before production use.

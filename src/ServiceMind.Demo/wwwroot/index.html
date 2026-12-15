@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ServiceMind · Inventory onboarding</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span aria-hidden="true">S</span>ServiceMind</div>
+    <label class="actor">Demo account
+      <select id="actor">
+        <option value="maya">Maya · Employee</option>
+        <option value="daniel">Daniel · Contractor</option>
+        <option value="priya">Priya · Reviewer</option>
+        <option value="oliver">Oliver · Operator</option>
+        <option value="assistant">Assistant · Delegated read</option>
+      </select>
+    </label>
+  </header>
+  <main>
+    <div class="page-heading">
+      <h1>Inventory onboarding</h1>
+      <p>Prepare access, tools, and training for a new team member.</p>
+    </div>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <div class="layout">
+      <aside class="sidebar" aria-label="Plans">
+        <section id="intake" class="panel">
+          <h2>New plan</h2>
+          <form id="intake-form">
+            <label>Plan ID <input id="intake-id" maxlength="64" pattern="[A-Za-z0-9-]+" required></label>
+            <label>Onboarding request <textarea id="ticket" rows="5" maxlength="1000" required></textarea></label>
+            <button type="submit">Save and suggest terms</button>
+          </form>
+        </section>
+        <section class="panel">
+          <div class="panel-header"><h2>Saved plans</h2><button id="refresh-list" class="quiet" type="button">Refresh</button></div>
+          <ul id="plans" class="plans"></ul>
+          <form id="open-form">
+            <label>Plan ID <input id="open-id" required maxlength="64" placeholder="P12"></label>
+            <button class="secondary" type="submit">Open plan</button>
+          </form>
+        </section>
+        <section id="controls" class="panel" hidden>
+          <h2>Delivery controls</h2>
+          <form id="control-form">
+            <label class="check"><input id="pause-relay" type="checkbox"> Pause relay</label>
+            <label class="check"><input id="pause-timeline" type="checkbox"> Pause timeline</label>
+            <label class="check"><input id="pause-provider" type="checkbox"> Pause provider</label>
+            <label class="check"><input id="lose-reply" type="checkbox"> Lose next provider reply</label>
+            <label class="check"><input id="pause-after-reply" type="checkbox"> Pause recovery after losing the reply</label>
+            <button type="submit">Apply controls</button>
+          </form>
+        </section>
+      </aside>
+
+      <section class="details" aria-label="Selected plan">
+        <div id="empty" class="panel empty">
+          <h2>Open a plan to follow its progress</h2>
+          <p>Choose a saved plan or create one as Maya or Daniel.</p>
+        </div>
+        <article id="detail" hidden>
+          <section class="panel summary">
+            <div class="panel-header">
+              <div><p id="plan-label" class="record"></p><h2 id="plan-title"></h2></div>
+              <span id="progress" class="status"></span>
+            </div>
+            <div id="original-ticket"><h3>Original ticket</h3><p id="plan-ticket" class="ticket"></p></div>
+            <dl id="metadata" class="metadata"></dl>
+            <div id="candidate-panel" class="suggestion" hidden>
+              <h3>Assistant suggestion</h3><p id="candidate"></p>
+            </div>
+            <form id="terms-form" class="terms" hidden>
+              <label>Database duration in days <input id="days" type="number" min="1" max="7" required></label>
+              <label id="reuse-field" class="check"><input id="reuse" type="checkbox"> Reuse Maya’s existing three-day database</label>
+              <button type="submit">Confirm terms for review</button>
+            </form>
+            <div class="actions">
+              <button id="approve" type="button" hidden>Approve displayed revision</button>
+              <button id="cancel" class="danger" type="button" hidden>Cancel plan</button>
+              <button id="grant" class="secondary" type="button" hidden>Grant assistant read</button>
+              <button id="evidence" class="secondary" type="button" hidden>Present course completion</button>
+              <button id="training" class="secondary" type="button" hidden>Record course completion</button>
+              <button id="expire" class="secondary" type="button" hidden>Expire temporary database</button>
+              <button id="watch" class="secondary" type="button" hidden>Watch progress</button>
+              <button id="reload-plan" class="secondary" type="button">Refresh plan</button>
+            </div>
+          </section>
+          <section class="panel">
+            <h2>Required tasks</h2><p id="task-empty">Tasks appear after approval.</p><ul id="tasks" class="tasks"></ul>
+          </section>
+          <div class="columns" id="history">
+            <section class="panel"><h2>Timeline</h2><ol id="timeline" class="history"></ol></section>
+            <section class="panel"><h2>Notifications</h2><ol id="notifications" class="history"></ol></section>
+          </div>
+          <section class="panel" id="ledger-panel" hidden>
+            <div class="panel-header"><h2>Operator ledger</h2><button id="inspect" class="quiet" type="button">Inspect</button></div>
+            <p>Compare retained messages, local deliveries and provider effects.</p>
+            <pre id="ledger" tabindex="0"></pre>
+          </section>
+        </article>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

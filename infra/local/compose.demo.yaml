@@ -1,0 +1,12 @@
+services:
+  servicemind:
+    build:
+      context: ../..
+      dockerfile: src/ServiceMind.Demo/Dockerfile
+    ports:
+      - "127.0.0.1:${SERVICEMIND_PORT:-5082}:8080"
+    volumes:
+      - servicemind-data:/data
+
+volumes:
+  servicemind-data:

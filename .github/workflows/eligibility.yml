@@ -25,5 +25,11 @@ jobs:
         run: dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=false -o artifacts/jit
       - name: Publish Native AOT build
         run: dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=true -o artifacts/aot
+      - name: Run the complete local onboarding demonstration
+        shell: pwsh
+        run: |
+          dotnet build src/ServiceMind.Demo -c Release
+          if ($LASTEXITCODE) { throw 'Demo build failed.' }
+          & ./scripts/Test-ServiceMindDemo.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath artifacts/demo-ci
       - name: Verify Part II and exemplary chapter exercises
         run: & ./scripts/Test-Companion.ps1 -Binary artifacts/jit/ServiceMind.Eligibility.exe,artifacts/aot/ServiceMind.Eligibility.exe
