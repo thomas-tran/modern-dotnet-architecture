@@ -2,7 +2,8 @@
   <!--
     The Requests module. Its types are internal: hosts use AddRequestsModule() and MapRequestsEndpoints(), and other
     modules use ServiceMind.Requests.Contracts. Domain has no I/O references, Features holds one slice per operation,
-    and Persistence holds the IRequestsStore port with one adapter per engine.
+    and Persistence holds the IRequestsStore port with one adapter per engine. Requests sees Fulfilment only through
+    ServiceMind.Fulfilment.Contracts, for the resource outcomes it consumes.
   -->
   <PropertyGroup>
     <!-- Sinew generates AddRequestsFeaturesModule(); RequestsModule.cs wraps it in AddRequestsModule(). -->
@@ -12,6 +13,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\Fulfilment\ServiceMind.Fulfilment.Contracts\ServiceMind.Fulfilment.Contracts.csproj" />
     <ProjectReference Include="..\ServiceMind.Requests.Contracts\ServiceMind.Requests.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>

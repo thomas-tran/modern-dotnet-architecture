@@ -1,7 +1,9 @@
-using System.Text.Json.Serialization;
 using Azure.Identity;
 using Npgsql;
-using Sinew;
+using ServiceMind.Fulfilment;
+using ServiceMind.Fulfilment.Contracts;
+using ServiceMind.Requests;
+using ServiceMind.Requests.Contracts;
 using Sinew.Messaging;
 using Sinew.Store.PostgreSql;
 using Sinew.Transport.AzureServiceBus;
@@ -9,65 +11,18 @@ using Sinew.Transport.RabbitMq;
 
 namespace ServiceMind.Demo;
 
-[Message("servicemind.plan-launch", Version = 1)]
-public sealed record LaunchPlanDelivery(string SourceId) : IIntegrationEvent;
-
-[Message("servicemind.timeline-entry", Version = 1)]
-public sealed record TimelineDelivery(string SourceId) : IIntegrationEvent;
-
-[Message("servicemind.notification", Version = 1)]
-public sealed record NotificationDelivery(string SourceId) : IIntegrationEvent;
-
-[JsonSerializable(typeof(LaunchPlanDelivery))]
-[JsonSerializable(typeof(TimelineDelivery))]
-[JsonSerializable(typeof(NotificationDelivery))]
-internal sealed partial class BrokerJson : JsonSerializerContext;
-
-public sealed class LaunchPlanConsumer(DemoStore store, StoreTransactionAccessor transactions,
-    ICallerContextAccessor caller) : IEventHandler<LaunchPlanDelivery>
-{
-    public ValueTask HandleAsync(LaunchPlanDelivery message, CancellationToken ct) =>
-        BrokerDelivery.Handle(store, transactions, caller, message.SourceId, BrokerMessaging.Coordinator);
-}
-
-public sealed class TimelineConsumer(DemoStore store, StoreTransactionAccessor transactions,
-    ICallerContextAccessor caller) : IEventHandler<TimelineDelivery>
-{
-    public ValueTask HandleAsync(TimelineDelivery message, CancellationToken ct) =>
-        BrokerDelivery.Handle(store, transactions, caller, message.SourceId, BrokerMessaging.Timeline);
-}
-
-public sealed class NotificationConsumer(DemoStore store, StoreTransactionAccessor transactions,
-    ICallerContextAccessor caller) : IEventHandler<NotificationDelivery>
-{
-    public ValueTask HandleAsync(NotificationDelivery message, CancellationToken ct) =>
-        BrokerDelivery.Handle(store, transactions, caller, message.SourceId, BrokerMessaging.Notifications);
-}
-
-internal static class BrokerDelivery
-{
-    public static ValueTask Handle(DemoStore store, StoreTransactionAccessor transactions,
-        ICallerContextAccessor caller, string sourceId, string consumer)
-    {
-        if (caller.Current is not { Kind: CallerKind.Workload, Tenant: { Length: > 0 } tenant } actor
-            || actor.ServiceId != "consumer:" + consumer
-            || transactions.Current is not PostgreSqlStoreTransaction transaction)
-            throw new InvalidOperationException("Expected a scoped broker delivery in its PostgreSQL inbox transaction.");
-
-        store.ConsumeBrokerDelivery(transaction, tenant, sourceId, consumer);
-        return ValueTask.CompletedTask;
-    }
-}
-
+/// <summary>
+/// The worker's messaging in the integration and production profiles. Requests and Fulfilment stage their messages in
+/// Sinew's PostgreSQL outbox in the same transaction as their own rows; Sinew's relay sends them, and each consumer
+/// handles a message once, recorded in its inbox in the same transaction as its effect.
+/// </summary>
 internal static class BrokerMessaging
 {
     public const string Schema = "servicemind_messages";
-    public const string Coordinator = "coordinator";
-    public const string Timeline = "timeline";
-    public const string Notifications = "notifications";
-    private const string WorkQueue = "servicemind-plan-work";
-    private const string TimelineQueue = "servicemind-plan-timeline";
-    private const string NotificationQueue = "servicemind-plan-notifications";
+    // RabbitMQ entity names. A shared broker keeps them apart from other applications' queues and exchanges.
+    private const string FulfilmentQueue = "servicemind-fulfilment";
+    private const string ApprovalsFanOut = "servicemind-approvals";
+    private const string ResourceOutcomesFanOut = "servicemind-resource-outcomes";
 
     public static void AddProductionMessaging(this IServiceCollection services, NpgsqlDataSource database,
         IConfiguration config, bool integration)
@@ -76,6 +31,8 @@ internal static class BrokerMessaging
         var rabbit = config.GetConnectionString("RabbitMq");
         if (string.IsNullOrWhiteSpace(azure) == string.IsNullOrWhiteSpace(rabbit))
             throw new InvalidOperationException("Configure exactly one ServiceMind message transport.");
+        // Registered before Sinew's host, so it starts before the relay. See FanOutQueues.
+        if (string.IsNullOrWhiteSpace(azure)) services.AddHostedService<FanOutQueues>();
         services.AddSinewMessaging(messaging =>
         {
             messaging.ServiceName = "servicemind";
@@ -88,10 +45,16 @@ internal static class BrokerMessaging
                     : new ManagedIdentityCredential(ManagedIdentityId.FromUserAssignedClientId(identity));
                 messaging.UseAzureServiceBus(azure, credential, options =>
                 {
+                    // Entities named as infra/azure/messaging.bicep provisions them: the fulfilment queue, the approvals
+                    // topic with the notifications and timeline subscriptions, and the resource-outcomes topic with the
+                    // requests subscription.
                     options.Topology = ServiceBusTopologyMode.ExistingUnchecked;
-                    options.Queue(WorkQueue);
-                    options.Queue(TimelineQueue);
-                    options.Queue(NotificationQueue);
+                    options.Queue(RequestsDestinations.Fulfilment);
+                    options.Topic(RequestsDestinations.Approvals);
+                    options.Topic(FulfilmentDestinations.ResourceOutcomes);
+                    options.Subscription(RequestsDestinations.Approvals, MessageRoutes.Timeline);
+                    options.Subscription(RequestsDestinations.Approvals, MessageRoutes.Notifications);
+                    options.Subscription(FulfilmentDestinations.ResourceOutcomes, MessageRoutes.Requests);
                 });
             }
             else
@@ -102,21 +65,22 @@ internal static class BrokerMessaging
                 {
                     options.QueueType = integration ? RabbitMqQueueType.Classic : RabbitMqQueueType.Quorum;
                     options.Topology = integration ? RabbitMqTopologyMode.CreateMissing : RabbitMqTopologyMode.Existing;
-                    options.Queue(WorkQueue);
-                    options.Queue(TimelineQueue);
-                    options.Queue(NotificationQueue);
+                    // Fulfilment's instructions have one consumer. Approvals and resource outcomes are published: each
+                    // consumer reads its own queue bound to the exchange.
+                    options.Queue(RequestsDestinations.Fulfilment, FulfilmentQueue);
+                    options.Exchange(RequestsDestinations.Approvals, ApprovalsFanOut);
+                    options.Exchange(FulfilmentDestinations.ResourceOutcomes, ResourceOutcomesFanOut);
                 });
             }
 
-            messaging.AddContract(BrokerJson.Default.LaunchPlanDelivery, WorkQueue);
-            messaging.AddContract(BrokerJson.Default.TimelineDelivery, TimelineQueue);
-            messaging.AddContract(BrokerJson.Default.NotificationDelivery, NotificationQueue);
-            messaging.Subscribe(WorkQueue, Coordinator, ConfigureSubscription);
-            messaging.Subscribe(TimelineQueue, Timeline, ConfigureSubscription);
-            messaging.Subscribe(NotificationQueue, Notifications, ConfigureSubscription);
+            messaging.AddRequestsContracts();
+            messaging.AddFulfilmentContracts();
+            messaging.SubscribeFulfilmentInstructions(configure: ConfigureSubscription);
+            messaging.Subscribe(RequestsDestinations.Approvals, MessageRoutes.Timeline, ConfigureSubscription);
+            messaging.Subscribe(RequestsDestinations.Approvals, MessageRoutes.Notifications, ConfigureSubscription);
+            messaging.SubscribeResourceOutcomes(ConfigureSubscription);
             messaging.UseHost();
         });
-        services.AddHostedService<OutboxTransfer>();
     }
 
     private static void ConfigureSubscription(SubscriptionOptions options)
@@ -124,71 +88,42 @@ internal static class BrokerMessaging
         options.MaxInFlight = 4;
         options.QuarantineRejected = true;
     }
-}
 
-internal sealed class OutboxTransfer(NpgsqlDataSource database, PostgreSqlMessageStore store, MessageStager stager,
-    ILogger<OutboxTransfer> log) : BackgroundService
-{
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    /// <summary>
+    /// RabbitMQ drops a message published to a fan-out exchange that has no queue bound yet, and Sinew starts its relay
+    /// before its receivers. An approval or resource outcome staged before the worker's first start would reach no
+    /// consumer. This service
+    /// creates each fan-out consumer's receiver once, which declares and binds its queue (or, with existing topology,
+    /// checks it), and disposes it unstarted: nothing is delivered before a receiver starts.
+    /// </summary>
+    private sealed class FanOutQueues(ITransport transport) : IHostedService
     {
-        while (!stoppingToken.IsCancellationRequested)
+        private static readonly (string Source, string Consumer)[] Consumers =
+        [
+            (RequestsDestinations.Approvals, MessageRoutes.Timeline),
+            (RequestsDestinations.Approvals, MessageRoutes.Notifications),
+            (FulfilmentDestinations.ResourceOutcomes, MessageRoutes.Requests)
+        ];
+
+        public async Task StartAsync(CancellationToken cancellationToken)
         {
-            try
+            foreach (var (source, consumer) in Consumers)
             {
-                for (var count = 0; count < 24 && await TransferOne(stoppingToken); count++) { }
+                var receiver = await transport.CreateReceiverAsync(
+                    new SubscriptionDescriptor { Subscription = consumer, Source = source }, Unstarted.Instance,
+                    cancellationToken);
+                await receiver.DisposeAsync();
             }
-            catch (NpgsqlException error) when (!stoppingToken.IsCancellationRequested)
-            {
-                log.LogWarning("Outbox transfer will retry after a PostgreSQL error ({Category}).", error.GetType().Name);
-            }
-            await Task.Delay(TimeSpan.FromMilliseconds(350), stoppingToken);
         }
+
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
-    private async Task<bool> TransferOne(CancellationToken ct)
+    private sealed class Unstarted : IMessageSink
     {
-        await using var connection = await database.OpenConnectionAsync(ct);
-        await using var transaction = await connection.BeginTransactionAsync(ct);
-        ApplicationMessage item;
-        await using (var select = new NpgsqlCommand("""
-            SELECT seq,id,tenant,plan,kind FROM outbox
-            WHERE relayed IS NULL ORDER BY seq LIMIT 1 FOR UPDATE SKIP LOCKED
-            """, connection, transaction))
-        await using (var rows = await select.ExecuteReaderAsync(ct))
-        {
-            if (!await rows.ReadAsync(ct)) return false;
-            item = new(rows.GetInt64(0), rows.GetString(1), rows.GetString(2), rows.GetString(3), rows.GetString(4));
-        }
+        public static readonly Unstarted Instance = new();
 
-        // The application intent and Sinew rows share PostgreSQL. Handoff and recipient creation commit together.
-        await using var joined = store.Join(connection, transaction);
-        var session = new Sql.Session(connection, transaction);
-        foreach (var recipient in DemoStore.Recipients(item.Kind))
-        {
-            var options = new StageOptions
-            {
-                MessageId = $"{item.Id}-{recipient}", Tenant = item.Tenant, CorrelationId = item.Plan
-            };
-            switch (recipient)
-            {
-                case BrokerMessaging.Coordinator:
-                    await stager.StageAsync(joined, new LaunchPlanDelivery(item.Id), options, ct);
-                    break;
-                case BrokerMessaging.Timeline:
-                    await stager.StageAsync(joined, new TimelineDelivery(item.Id), options, ct);
-                    break;
-                case BrokerMessaging.Notifications:
-                    await stager.StageAsync(joined, new NotificationDelivery(item.Id), options, ct);
-                    break;
-            }
-            session.Execute("INSERT INTO deliveries(seq,recipient) VALUES ($p0,$p1)", item.Sequence, recipient);
-        }
-
-        session.Execute("UPDATE outbox SET relayed=$p1 WHERE seq=$p0",
-            item.Sequence, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-        await transaction.CommitAsync(ct);
-        return true;
+        public ValueTask<SettlementDecision> OnMessageAsync(IncomingEnvelope envelope, CancellationToken ct) =>
+            throw new InvalidOperationException("A receiver created only to declare its queue never starts.");
     }
-
-    private sealed record ApplicationMessage(long Sequence, string Id, string Tenant, string Plan, string Kind);
 }

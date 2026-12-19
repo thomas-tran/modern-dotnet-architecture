@@ -9,7 +9,12 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /source
 COPY global.json NuGet.Config Directory.Build.props Directory.Packages.props ./
 COPY src/ServiceMind.Demo/ServiceMind.Demo.csproj src/ServiceMind.Demo/
+COPY src/Modules/Requests/ServiceMind.Requests.Contracts/ServiceMind.Requests.Contracts.csproj src/Modules/Requests/ServiceMind.Requests.Contracts/
+COPY src/Modules/Requests/ServiceMind.Requests/ServiceMind.Requests.csproj src/Modules/Requests/ServiceMind.Requests/
+COPY src/Modules/Fulfilment/ServiceMind.Fulfilment.Contracts/ServiceMind.Fulfilment.Contracts.csproj src/Modules/Fulfilment/ServiceMind.Fulfilment.Contracts/
+COPY src/Modules/Fulfilment/ServiceMind.Fulfilment/ServiceMind.Fulfilment.csproj src/Modules/Fulfilment/ServiceMind.Fulfilment/
 RUN dotnet restore src/ServiceMind.Demo/ServiceMind.Demo.csproj
+COPY src/Modules/ src/Modules/
 COPY src/ServiceMind.Demo/ src/ServiceMind.Demo/
 COPY --from=workspace /source/src/ServiceMind.Demo/wwwroot/workspace/ src/ServiceMind.Demo/wwwroot/workspace/
 RUN dotnet publish src/ServiceMind.Demo/ServiceMind.Demo.csproj -c Release --no-restore -o /app

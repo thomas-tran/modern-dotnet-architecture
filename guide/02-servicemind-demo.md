@@ -10,7 +10,7 @@ With .NET 10, open PowerShell 7 in the repository root and run:
 dotnet run --project src/ServiceMind.Demo -- --Demo:Data artifacts/demo
 ```
 
-Open the [onboarding lab on your laptop](http://127.0.0.1:5082/index.html). The data directory holds two SQLite databases. One stores the application and delivery records. The other represents the provider’s independent state. Restart using the same directory to continue a saved plan. Use a fresh directory or a new plan ID for another run. When the React workspace has been built, the root URL opens it and the lab remains available at this explicit address.
+Open the [onboarding lab on your laptop](http://127.0.0.1:5082/index.html). The data directory holds four SQLite files. `requests.db` belongs to the Requests module: cases, revisions, decisions, receipts, assistant grants, training evidence, the resource outcomes it has accepted or released, and its outbox. `fulfilment.db` belongs to the Fulfilment module: jobs, tasks, attempts, task activity and its outbox. `application.db` keeps the timeline, notifications, demo controls and the local relay's deliveries. `provider.db` represents the provider’s independent state. Restart using the same directory to continue a saved plan. Use a fresh directory or a new plan ID for another run. When the React workspace has been built, the root URL opens it and the lab remains available at this explicit address.
 
 With Docker Desktop configured for Linux containers, use the Compose file from the same repository root:
 
@@ -36,7 +36,7 @@ To demonstrate reuse, create a fresh Maya plan, set a duration of one to three d
 
 ## Make delivery fail without losing the approval
 
-Use a fresh Maya plan ID. Before Priya approves, choose Oliver and enable **Pause relay**, **Pause timeline**, and **Lose next provider reply**. Approve as Priya. Oliver’s **Inspect** view shows the saved decision and outgoing records while provider work is empty.
+Use a fresh Maya plan ID. Before Priya approves, choose Oliver and enable **Pause relay**, **Pause timeline**, and **Lose next provider reply**. Approve as Priya. Oliver’s **Inspect** view shows the saved decision and two staged messages, the approval and the fulfilment instruction, neither yet relayed. There are no tasks yet: Fulfilment creates them when the instruction reaches it.
 
 As Oliver, clear the relay pause and leave Timeline paused. The worker runs eligible tasks. The simulator saves an allocation but loses one reply, so the worker finds the existing result using that operation’s identifier. Compare the operator ledger before and after recovery. The same provider reference belongs to the same operation. Notifications can advance while Timeline is paused. Clear the Timeline pause to see its own deliveries catch up.
 
@@ -102,4 +102,4 @@ dotnet build src/ServiceMind.Demo -c Release
 
 The IT service management labs that once shared this host, from headset requests to the Azure pilot, now live in the separate [service desk sample](../samples/ServiceMind.ServiceDesk/README.md).
 
-The demo keeps its local transport and simulated provider behind the workflow. Chapter 25 introduces the PostgreSQL and RabbitMQ integration design. Chapters 27–30 develop the Azure and operational path.
+The host composes the Requests and Fulfilment modules. In the demo profile each keeps its own SQLite file, and a local relay carries their messages to Fulfilment, Requests, Timeline and Notifications. The integration and production profiles keep each module in its own PostgreSQL schema and use Sinew's outbox, inbox and broker instead. Chapter 25 introduces the PostgreSQL and RabbitMQ integration design. Chapters 27–30 develop the Azure and operational path.

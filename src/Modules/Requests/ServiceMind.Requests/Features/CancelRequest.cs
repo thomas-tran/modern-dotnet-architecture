@@ -1,3 +1,4 @@
+using ServiceMind.Requests.Consumers;
 using ServiceMind.Requests.Contracts;
 using ServiceMind.Requests.Domain;
 using ServiceMind.Requests.Persistence;
@@ -7,8 +8,9 @@ using Sinew.Messaging;
 namespace ServiceMind.Requests.Features;
 
 /// <summary>
-/// Maya cancels her case. An approved case keeps D4 and O7, and Fulfilment is told to stop O7 in the same
-/// transaction as the cancellation.
+/// Maya cancels her case. An approved, ready or blocked case keeps D4 and O7, and Fulfilment is told to stop O7 in the
+/// same transaction as the cancellation. Every resource Requests already knows an operation created is released through
+/// its own instruction, under the release key a late success would use.
 /// </summary>
 [Access(Callers = CallerKinds.User)]
 internal sealed record CancelRequest(string Id, int ExpectedRevision) : ICommand<RequestOutcome>;
@@ -48,6 +50,13 @@ internal sealed class CancelRequestHandler(
                 await outbox.StageAsync(uow.Messages,
                     new CancelOperationV1(current.Id, current.Revision, operation, time.GetUtcNow()),
                     new StageOptions { Tenant = tenant, CorrelationId = current.Id, CausationId = current.DecisionId }, ct);
+                foreach (var known in await uow.ListOutcomesAsync(tenant, current.Id, ct))
+                {
+                    var key = ReleaseKeys.For(known.OperationId);
+                    if (known.Attributable && await uow.TryMarkReleaseAsync(tenant, known.OperationId, key, ct))
+                        await ResourceOutcomes.StageReleaseAsync(uow, outbox, tenant, current.Id, known.OperationId,
+                            known.Reference, key, ct);
+                }
             }
 
             await uow.CommitAsync(ct);

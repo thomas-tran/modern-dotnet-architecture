@@ -11,16 +11,16 @@ The project runs in JIT mode and pins Microsoft.Data.Sqlite 10.0.16. It illustra
 
 | Command | Chapter | Input or observation |
 | --- | --- | --- |
-| race | 10 | Stale review, rollback and competing approvals on separate connections |
-| contracts | 12 | Additive field accepted; changed revision type rejected |
-| producer <new-db> | 14 | D4, receipt, M9 and E9 share one transaction |
-| consumer <same-db> | 15 | Subscriber-scoped inbox and operation-scoped effects |
-| candidate [json-file] | 20 | Exact fields and types; explicit semantic counterexamples |
-| retrieval | 21 | Tenant and current document access; hostile permitted content |
-| plan | 22 | Versioned task accounting and restricted recorded tool choices |
-| disclosure | 25 | Digest relationship; no issuer signature or holder proof |
-| challenge | 26 | One-time acceptance after protocol verification |
-| backlog [arrival service outageSeconds] | 35 | Illustrative constant-rate arithmetic |
+| race | 4, 9 | Stale review, rollback and competing approvals on separate connections |
+| contracts | 10 | Additive field accepted; changed revision type rejected |
+| producer <new-db> | 12, 13, 29 | D4, receipt, M9 and E9 share one transaction |
+| consumer <same-db> | 13, 29 | Subscriber-scoped inbox and operation-scoped effects |
+| candidate [json-file] | 5, 17 | Exact fields and types; explicit semantic counterexamples |
+| retrieval | 18 | Tenant and current document access; hostile permitted content |
+| plan | 20 | Versioned task accounting and restricted recorded tool choices |
+| disclosure | 23 | Digest relationship; no issuer signature or holder proof |
+| challenge | 23, 24 | One-time acceptance after protocol verification |
+| backlog [arrival service outageSeconds] | 33 | Illustrative constant-rate arithmetic |
 | verify | All above | Normal lessons and expected failures from controlled bad variants |
 
 Producer refuses an existing file. Consumer creates its tables once. Keep the sender's actual file for the receiver and choose another filename to repeat.

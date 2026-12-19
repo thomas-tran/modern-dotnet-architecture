@@ -11,4 +11,4 @@ namespace ServiceMind.Requests.Contracts;
 /// <param name="DecisionId">D4: the decision record.</param>
 /// <param name="DecidedAt">When the decision committed, in UTC.</param>
 [Message("requests.request-approved", Version = 1)]
-public sealed record RequestApprovedV1(string RequestId, int Revision, string DecisionId, DateTimeOffset DecidedAt);
+public sealed record RequestApprovedV1(string RequestId, int Revision, string DecisionId, DateTimeOffset DecidedAt) : IIntegrationEvent;

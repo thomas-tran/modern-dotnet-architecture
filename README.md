@@ -6,7 +6,7 @@ The companion targets .NET 10 and Sinew 1.0.0, including the matching PostgreSQL
 
 Follow a seven-day development database request through ServiceMind, the reference application for this guide. The first lab lets you run one ticket as an employee, a manager and an assistant acting for the manager. Compare which callers Sinew permits to review the request and what the duration policy decides.
 
-The thirty-eight chapters follow the request through feature design, durable delivery, AI assistance, verified evidence, operations and architectural change. The companion includes a full browser onboarding demo, an advisory eligibility lab, and a small persistent Requests API. The demo tracks five required tasks, approval, training evidence, and recovery against a simulated provider. The local hosts use synthetic identities.
+The thirty-eight chapters follow the request through feature design, durable delivery, AI assistance, verified evidence, operations and architectural change. The companion includes a full browser onboarding demo, an advisory eligibility lab, and a small persistent Requests API. The demo composes two modules, Requests and Fulfilment, each with its own data and versioned message contracts. It tracks five required tasks, approval, training evidence, and recovery against a simulated provider. The local hosts use synthetic identities.
 
 ## Read and run
 

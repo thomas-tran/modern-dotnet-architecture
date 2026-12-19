@@ -1,0 +1,8 @@
+[
+  "TaskOutcome",
+  "ProviderUncertain",
+  "ProviderReplyLost",
+  "ResourceReleased",
+  "DatabaseExpired",
+  "NeedsAttention"
+]

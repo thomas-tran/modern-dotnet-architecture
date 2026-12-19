@@ -22,6 +22,7 @@ internal sealed class RequestsOutbox
         Add(contracts, RequestsContractsJson.Default.FulfilRequestV1, RequestsDestinations.Fulfilment, m => m.RequestId);
         Add(contracts, RequestsContractsJson.Default.RequestApprovedV1, RequestsDestinations.Approvals, m => m.RequestId);
         Add(contracts, RequestsContractsJson.Default.CancelOperationV1, RequestsDestinations.Fulfilment, m => m.RequestId);
+        Add(contracts, RequestsContractsJson.Default.ReleaseResourceV1, RequestsDestinations.Fulfilment, m => m.RequestId);
         var serializer = new MessageSerializer(contracts.Build(), time,
             new MessageSerializerOptions { ServiceName = options.ServiceName });
         stager = new MessageStager(serializer, new MessageStagerOptions { Shards = options.OutboxShards });

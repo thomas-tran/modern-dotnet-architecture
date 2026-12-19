@@ -16,27 +16,26 @@ Use a modular monolith. A module owns the records and rules for a capability. A 
 flowchart TB
     People[Employee, reviewer and operator] --> Web[ServiceMind .NET host]
     Web --> Dispatch[Sinew generated routes and access checks]
-    Dispatch --> Plans[Onboarding plan and review]
-    Dispatch --> Analysis[Candidate and permitted explanation]
-    Dispatch --> Evidence[Training evidence]
-    Plans --> Store[(SQLite application records and outbox)]
-    Evidence --> Store
+    Dispatch --> Requests[Requests module: plan, review, grants and training evidence]
+    Web --> Analysis[Candidate and permitted explanation]
+    Requests --> RequestsStore[(Requests records and outbox)]
     Analysis -. optional .-> Runner[Local inference runner]
-    Store --> Relay[Relay and independent deliveries]
-    Relay --> Tasks[Task coordinator and fulfilment]
+    RequestsStore --> Relay[Relay and independent deliveries]
+    Relay --> Fulfilment[Fulfilment module: tasks, attempts and release]
     Relay --> Timeline[Timeline]
     Relay --> Notices[Notifications]
-    Tasks --> Provider[Provider simulator]
+    Fulfilment --> FulfilmentStore[(Fulfilment records and outbox)]
+    FulfilmentStore -->|resource outcomes via relay| Requests
+    Fulfilment --> Provider[Provider simulator]
     Provider --> Effects[(Independent provider records)]
 ```
 
 | Responsibility | Owned decisions and records |
 | --- | --- |
-| Plans | Tenant, requester, draft, approved terms, decision, cancellation, retry receipts, delegated status grants |
+| Requests | Tenant, requester, assigned reviewer, draft, approved terms, decision, readiness, cancellation, accepted resource outcomes and release instructions, retry receipts, delegated status grants and training evidence |
 | Analysis | Versioned candidate terms and the permitted sources used to explain them |
-| Training evidence | Internal completion, contractor challenge, holder verification and minimal receipt |
-| Coordinator | Five required tasks, prerequisite checks, progress and retained launch work |
-| Fulfilment | Stable allocation identity, attempt, provider reference, ownership and targeted release |
+| Training evidence | Internal completion, contractor challenge and minimal receipt, kept by Requests; the host verifies the holder's presentation |
+| Fulfilment | Five required tasks, stable operation identities, leases, attempts up to a limit, prerequisite checks through Requests, provider reference, ownership, expiry, targeted release, task activity and the resource outcomes it reports to Requests |
 | Timeline and Notifications | Separate deliveries and display records. Timeline can lag while plan status remains current. |
 | Problem management | Specialist-owned problem investigation, exact incident references, root cause, workaround and resolution evidence |
 | CMDB | Tenant and service-scoped configuration inventory, directed dependencies, criticality and lifecycle revisions |
@@ -52,7 +51,7 @@ The new recovery executor uses a durable, indexed queue of approved and monitori
 
 On intake the incident module selects the current SLA policy by tenant, service and initial priority and atomically stores its immutable assignment with the incident. Analytics reads bounded, permission-filtered cohorts against indexed incident data in a repeatable-read snapshot. The statistical recovery model uses earlier right-censored observations and separates a matured holdout for evaluation. Enterprise viewers access aggregate summaries, specialists receive authorized queue projections, and employees see their own service levels. [Analytics and SLA lab](../../samples/ServiceMind.ServiceDesk/guide/10-analytics-sla.md)
 
-Store the plan, messages and task ledger in one local SQLite database. Keep provider effects in another database so a saved provider action and an application write can fail independently. The first demo runs one host per database. The broker deployment later replaces the local relay transport and uses PostgreSQL for application and messaging state. [Azure event-driven architecture](https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/event-driven)
+Each module keeps its records and its outbox in its own SQLite file, and the host keeps timeline, notifications and relay deliveries in a third. Provider effects stay in another database so a saved provider action and an application write can fail independently. The first demo runs one host per data directory. The broker deployment replaces the local relay with Sinew's outbox, inbox and broker, and keeps each module in its own PostgreSQL schema. [Azure event-driven architecture](https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/event-driven)
 
 ## Workflow and data
 

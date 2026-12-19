@@ -6,21 +6,26 @@ using Microsoft.IdentityModel.Tokens;
 using SdJwt.Net.Holder;
 using SdJwt.Net.Issuer;
 using SdJwt.Net.Verifier;
+using ServiceMind.Requests;
 
 namespace ServiceMind.Demo;
 
-internal sealed class CredentialLab
+/// <summary>
+/// The host's evidence verifier for Requests: it checks an SD-JWT presentation against the trusted course issuer, the
+/// challenge nonce, the holder's account and the minimum-disclosure policy. Requests keeps the challenge and the
+/// receipt. In the demo profile the lab also issues a credential and signs Daniel's presentation.
+/// </summary>
+internal sealed class CredentialLab : IEvidenceVerifier
 {
     private const string Course = "inventory-safe-development";
-    private readonly DemoStore store;
+    private static readonly string[] Disclosed = ["course", "trainingPassed"];
     private readonly string issuer;
     private readonly string audience;
     private readonly ECParameters issuerKey;
     private readonly bool synthetic;
 
-    public CredentialLab(DemoStore store, IConfiguration config)
+    public CredentialLab(IConfiguration config)
     {
-        this.store = store;
         synthetic = (config["ServiceMind:Profile"] ?? "demo") == "demo";
         if (synthetic)
         {
@@ -40,23 +45,18 @@ internal sealed class CredentialLab
         issuerKey = key.ExportParameters(false);
     }
 
-    internal DemoReply Present(DemoActor actor, string id, string nonce)
+    /// <summary>The demo holder: a presentation for the open challenge, disclosing only that the course was passed.</summary>
+    internal string Present(string account, RequestChallenge challenge)
     {
-        if (!synthetic) return DemoReply.Reject(404, "Present credentials from the configured course issuer.");
-        var challenge = store.PendingChallenge(actor, id, nonce);
-        if (challenge is null)
-            return DemoReply.Reject(409, "Request a fresh challenge as Daniel on the current plan.");
+        if (!synthetic) throw new InvalidOperationException("Only the demo profile issues credentials.");
         using var signer = ECDsa.Create(issuerKey);
         using var holder = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         using var holderPublic = ECDsa.Create(holder.ExportParameters(false));
-        return DemoReply.Ok(new
-        {
-            presentation = CreatePresentation(signer, holder, holderPublic, actor.UserId!, challenge)
-        });
+        return CreatePresentation(signer, holder, holderPublic, account, challenge);
     }
 
     private string CreatePresentation(ECDsa signer, ECDsa holder, ECDsa holderPublic,
-        string account, EvidenceChallenge challenge)
+        string account, RequestChallenge challenge)
     {
         var signingKey = new ECDsaSecurityKey(signer) { KeyId = "demo-training-key" };
         var holderKey = new ECDsaSecurityKey(holder) { KeyId = "demo-holder-key" };
@@ -77,21 +77,15 @@ internal sealed class CredentialLab
         var proof = new JwtPayload
         {
             ["aud"] = audience, ["nonce"] = challenge.Nonce, ["iat"] = time.ToUnixTimeSeconds(),
-            ["exp"] = challenge.ExpiresAt
+            ["exp"] = challenge.ExpiresAt.ToUnixTimeSeconds()
         };
         return new SdJwtHolder(issued.Issuance).CreatePresentation(
             disclosure => disclosure.ClaimName == "trainingPassed",
             proof, holderKey, SecurityAlgorithms.EcdsaSha256);
     }
 
-    internal async Task<DemoReply> Accept(DemoActor actor, string id, EvidenceInput input)
+    public async ValueTask<EvidenceAssessment> VerifyAsync(EvidencePresentation presentation, CancellationToken ct)
     {
-        if (input.Presentation is not { Length: > 0 and <= 16000 })
-            return DemoReply.Reject(400, "Provide a bounded SD-JWT presentation.");
-        var challenge = store.PendingChallenge(actor, id, input.Nonce);
-        if (challenge is null)
-            return DemoReply.Reject(409, "The challenge was not issued for this revision, expired or was already used.");
-
         try
         {
             using var signer = ECDsa.Create(issuerKey);
@@ -113,24 +107,25 @@ internal sealed class CredentialLab
                 ValidAlgorithms = [SecurityAlgorithms.EcdsaSha256]
             };
 
-            var result = await verifier.VerifyAsync(input.Presentation, credentialPolicy, bindingPolicy, challenge.Nonce);
+            var result = await verifier.VerifyAsync(presentation.Presentation, credentialPolicy, bindingPolicy,
+                presentation.Nonce);
             var claims = result.ClaimsPrincipal;
             if (!result.KeyBindingVerified ||
-                !claims.HasClaim(c => c.Type is "sub" or ClaimTypes.NameIdentifier && c.Value == actor.UserId) ||
+                !claims.HasClaim(c => c.Type is "sub" or ClaimTypes.NameIdentifier && c.Value == presentation.Subject) ||
                 !claims.HasClaim("course", Course) ||
                 !claims.HasClaim(c => c.Type == "trainingPassed" &&
                     c.Value.Equals("true", StringComparison.OrdinalIgnoreCase)) ||
                 claims.HasClaim(c => c.Type == "score"))
-                return DemoReply.Reject(422, "The proof did not meet the account and minimum-disclosure policy.");
+                return EvidenceAssessment.Refused;
 
-            var signedToken = new JwtSecurityToken(input.Presentation.Split('~', 2)[0]);
-            var expires = new DateTimeOffset(signedToken.ValidTo, TimeSpan.Zero).ToUnixTimeSeconds();
-            return store.AcceptEvidence(actor, id, challenge.Nonce, expires);
+            var signedToken = new JwtSecurityToken(presentation.Presentation.Split('~', 2)[0]);
+            return new EvidenceAssessment(true, Course, Disclosed,
+                new DateTimeOffset(signedToken.ValidTo, TimeSpan.Zero));
         }
         catch (Exception error) when (error is SecurityTokenException or ArgumentException or FormatException
             or InvalidOperationException or System.Text.Json.JsonException)
         {
-            return DemoReply.Reject(422, "The presentation did not verify.");
+            return EvidenceAssessment.Refused;
         }
     }
 

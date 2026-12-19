@@ -1,0 +1,10 @@
+<Project>
+  <!--
+    Central package versions for the benchmark projects. The repository's versions still apply, so the benchmark
+    compiles against the same Sinew package as the eligibility host; only the harness package is added here.
+  -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove(Directory.Packages.props, $(MSBuildThisFileDirectory)..))" />
+  <ItemGroup Label="Benchmarks">
+    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+  </ItemGroup>
+</Project>

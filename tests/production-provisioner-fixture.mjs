@@ -22,6 +22,7 @@ db.exec(`
 `);
 const findRemediation = db.prepare("SELECT * FROM remediation_effects WHERE tenant=? AND operation=?");
 const hiddenReceipts = new Set();
+let lookupsHeld = false, holdAfterLoss = false;
 let pagingDelay = 0, activePages = 0, peakPages = 0;
 db.exec(`
     CREATE TABLE IF NOT EXISTS paging_events (
@@ -179,6 +180,15 @@ const server = createServer(async (req, res) => {
         }
         if (req.url === "/fixture/effects" && req.method === "GET")
             return send(res, 200, db.prepare("SELECT * FROM effects ORDER BY rowid").all());
+        // Holding lookups after the next lost reply keeps that result uncertain until the hold is released.
+        if (req.url === "/fixture/hold-after-loss" && req.method === "POST") {
+            holdAfterLoss = true;
+            return send(res, 200, { armed: true });
+        }
+        if (req.url === "/fixture/release-lookups" && req.method === "POST") {
+            lookupsHeld = false;
+            return send(res, 200, { held: false });
+        }
 
         if (req.url === "/moodle/webservice/rest/server.php" && req.method === "POST") {
             await moodle(req, res);
@@ -196,6 +206,7 @@ const server = createServer(async (req, res) => {
         if (!route) return send(res, 404, {});
         const [, tenant, operation, key] = route;
         const previous = find.get(tenant, operation);
+        if (req.method === "GET" && lookupsHeld) return send(res, 503, {});
         if (req.method === "GET") return send(res, previous ? 200 : 404, previous ? outcome(previous) : {});
         if (req.method !== "PUT") return send(res, 405, {});
         const data = JSON.parse(await boundedBody(req));
@@ -217,6 +228,8 @@ const server = createServer(async (req, res) => {
             data.task === "database" ? 1 : 0);
         if (recover) {
             db.prepare("UPDATE faults SET lose=0 WHERE id=1").run();
+            lookupsHeld = holdAfterLoss;
+            holdAfterLoss = false;
             res.destroy();
             return;
         }

@@ -57,16 +57,18 @@ Link every completed milestone to the chapter where a reader can reproduce its r
 
 ## Companion architecture migration
 
-The [editorial and architecture review](book/EDITORIAL-AND-ARCHITECTURE-REVIEW.md) sets out six migration phases. Phases 0 to 2 are complete as of 19 December 2026, except the part of Phase 2 that ports the onboarding demo's duplicated request lifecycle. The author deferred that part to Phase 3, because most of what it needs belongs to Fulfilment.
+The [editorial and architecture review](book/EDITORIAL-AND-ARCHITECTURE-REVIEW.md) sets out six migration phases. Phases 0 to 2 are complete as of 19 December 2026. The first half of Phase 3 is complete too: the onboarding demo now runs on the Requests module and a new Fulfilment module, a parity test compares it with the earlier demo, and Fulfilment reports provisioned and released resources to Requests as the book describes.
 
 | Phase | State | Next step or acceptance |
 | --- | --- | --- |
 | 0. Stabilise | Done | Central build and package settings, a format gate, CI for every test project, architecture tests with a shrinking baseline, contract snapshots. |
 | 1. Cut scope | Done | The IT service desk is a separate solution in [samples/ServiceMind.ServiceDesk](samples/ServiceMind.ServiceDesk/README.md). The onboarding solution builds without it. |
-| 2. One Requests module | Done, except the Demo port | `book/lesson-sources.json` points the Requests chapters at module files. |
-| 3. Split DemoStore and port the Demo | Next | See the port plan below. Acceptance: architecture tests find no writes across module boundaries, and the Demo's plan routes run on the Requests module. |
+| 2. One Requests module | Done | `book/lesson-sources.json` points the Requests chapters at module files. |
+| 3A. Port the Demo to Requests and Fulfilment | Done | The demo's plan routes run on `src/Modules/Requests` and `src/Modules/Fulfilment`. A 97-observation parity test records the earlier demo and lists 15 accepted differences. The table-ownership baseline is empty. |
+| 3A.2 Report resource outcomes to Requests | Done | Fulfilment publishes `ResourceProvisionedV1` and `ResourceReleasedV1` on the `resource-outcomes` topic. The `requests` consumer guards readiness in its inbox transaction, makes a case Ready when every required task is accepted, and stages `ReleaseResourceV1` for what a cancelled or superseded case no longer needs. `TaskProgressedV1` is retired and recorded as removed. Entity names match `infra/azure/messaging.bicep`. |
+| 3B. Split the rest of DemoStore | Next | Move Timeline, Notifications and Analysis out of the demo host into modules with their own schemas and consumers. Split the worker into the roles the Azure template names, so each can take its own identity. |
 
-Port plan for the onboarding demo, carried from Phase 2:
+Port plan for the onboarding demo, carried from Phase 2 and completed in Phase 3A:
 
 1. **Close the module's gaps first.** Per-case reviewer assignment and the contractor flag (the Demo stores both per plan; the module has only per-tenant reviewer grants). The database-reuse term and its fixture rule. Storing the intake candidate. Delegated agent reads with acting-for and a time-limited grant. An operator read, a list query and a progress read model, probably through a reader interface in the Contracts project. Decide whether evidence and training records belong to Requests or to an Evidence module, since they reference plan revisions today.
 2. **Move task work to Fulfilment.** Approval stages the fulfilment commands, and Fulfilment creates the tasks. Fulfilment owns the cancellation transitions (cancelled, release-pending, preserved), driven by the cancel-operation message.
@@ -74,7 +76,7 @@ Port plan for the onboarding demo, carried from Phase 2:
 4. **Delete the duplicates.** `Features/PlanSlices.cs`; the plan, receipt and grant parts of `Data/DemoStore.cs` and their tables; the Demo outbox and relay in favour of the Sinew relay; `DemoReply` for these routes; and `Data/Sql.cs` once `WorkflowStore` and `EvidenceStore` use explicit SQL for each engine.
 5. **Compose and resync.** Host the module in the Demo with `AddRequestsModule` on PostgreSQL and the Requests contracts registered with Sinew messaging. If routes change, update the React workspace, `guide/02-servicemind-demo.md` and Chapters 11, 13 and 20.
 
-Known gaps to close alongside: the end-to-end broker-outage and database-restart checks do not run in CI; the Requests messages have no contract snapshot; the SQLite outbox has no relay; expired retry receipts are never purged; and the table-ownership architecture test reads SQL as text.
+Known gaps to close alongside: the end-to-end broker-outage and database-restart checks do not run in CI; expired retry receipts are never purged; the table-ownership architecture test reads SQL as text; the Azure Service Bus path has not run, and the worker runs the relay and every consumer in one process, so it cannot take the template's per-role identities until it is split; a production RabbitMQ broker must provision the `servicemind-resource-outcomes` exchange and the `requests` queue; earlier SQLite demo data folders are refused after the schema changes; existing PostgreSQL deployments have no migration from the earlier demo tables; and a second SD-JWT presentation in one process fails (an earlier defect).
 
 ## Publication gates
 

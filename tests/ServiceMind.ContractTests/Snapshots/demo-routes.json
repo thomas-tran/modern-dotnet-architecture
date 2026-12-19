@@ -1,0 +1,39 @@
+{
+  "fulfilment.resource-provisioned": {
+    "consumers": [
+      "requests"
+    ],
+    "ledgerKind": "ResourceProvisioned"
+  },
+  "fulfilment.resource-released": {
+    "consumers": [
+      "requests"
+    ],
+    "ledgerKind": "ResourceReleased"
+  },
+  "requests.cancel-operation": {
+    "consumers": [
+      "fulfilment"
+    ],
+    "ledgerKind": "CancelOperation"
+  },
+  "requests.fulfil-request": {
+    "consumers": [
+      "fulfilment"
+    ],
+    "ledgerKind": "FulfilRequest"
+  },
+  "requests.release-resource": {
+    "consumers": [
+      "fulfilment"
+    ],
+    "ledgerKind": "ReleaseResource"
+  },
+  "requests.request-approved": {
+    "consumers": [
+      "timeline",
+      "notifications"
+    ],
+    "ledgerKind": "PlanApproved"
+  }
+}

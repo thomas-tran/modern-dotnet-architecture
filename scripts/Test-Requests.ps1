@@ -8,10 +8,11 @@ $ErrorActionPreference = 'Stop'
 $databasePath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Database)
 if (Test-Path -LiteralPath $databasePath) { throw 'Choose a new disposable database path.' }
 
-function New-RequestMessage($Method, $Route, $Actor, $Body) {
+function New-RequestMessage($Method, $Route, $Actor, $Body, $RetryKey) {
     $request = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::new($Method),
         "$($server.Address)/requests$Route")
     if ($Actor) { $request.Headers.Add('X-Lab-Actor', $Actor) }
+    if ($RetryKey) { $request.Headers.Add('Idempotency-Key', $RetryKey) }
     if ($null -ne $Body) {
         $request.Content = [Net.Http.StringContent]::new(($Body | ConvertTo-Json -Compress),
             [Text.Encoding]::UTF8, 'application/json')
@@ -19,8 +20,8 @@ function New-RequestMessage($Method, $Route, $Actor, $Body) {
     return $request
 }
 
-function Invoke-Request($Method, $Route, $Actor, $Body, [int]$Status) {
-    $request = New-RequestMessage $Method $Route $Actor $Body
+function Invoke-Request($Method, $Route, $Actor, $Body, [int]$Status, $RetryKey) {
+    $request = New-RequestMessage $Method $Route $Actor $Body $RetryKey
     try {
         $response = $client.SendAsync($request).GetAwaiter().GetResult()
         try {
@@ -72,8 +73,10 @@ try {
     $refusal = Invoke-Request POST /R-self/approval priya @{ expectedRevision = 1 } 403
     Assert-Case ($refusal.reason -eq 'self-approval') 'Reviewer approved their own intake'
 
-    $first = New-RequestMessage POST /R42/approval priya $review
-    $second = New-RequestMessage POST /R42/approval priya $review
+    # Each competing approval carries its own Idempotency-Key, so only the attempt that commits leaves a receipt.
+    $keys = @('approve-r42', 'approve-r42-competing')
+    $first = New-RequestMessage POST /R42/approval priya $review $keys[0]
+    $second = New-RequestMessage POST /R42/approval priya $review $keys[1]
     try {
         $firstCall = $client.SendAsync($first)
         $secondCall = $client.SendAsync($second)
@@ -82,6 +85,7 @@ try {
         try {
             $codes = @([int]$firstReply.StatusCode, [int]$secondReply.StatusCode) | Sort-Object
             Assert-Case (($codes -join ',') -eq '200,409') 'Exactly one competing approval must commit'
+            $committedKey = if ([int]$firstReply.StatusCode -eq 200) { $keys[0] } else { $keys[1] }
         }
         finally { $firstReply.Dispose(); $secondReply.Dispose() }
     }
@@ -89,6 +93,17 @@ try {
 
     $approved = Invoke-Request GET /R42 maya $null 200
     Assert-Case ($approved.state -eq 'approved' -and $approved.decisionId -and $approved.operationId) 'Saved approval'
+
+    # Priya's reply is lost and her browser repeats the approval. The same key and revision recover the original
+    # decision. The same key with other terms is refused, and a new key is a second attempt on an approved case.
+    $replay = Invoke-Request POST /R42/approval priya $review 200 -RetryKey $committedKey
+    Assert-Case ($replay.decisionId -eq $approved.decisionId) 'The replay returned a different decision'
+    $reused = Invoke-Request POST /R42/approval priya @{ expectedRevision = 1 } 409 -RetryKey $committedKey
+    Assert-Case ($reused.reason -eq 'retry-key-reused') 'A key reused with other terms must be refused'
+    $again = Invoke-Request POST /R42/approval priya $review 409 -RetryKey 'approve-r42-again'
+    Assert-Case ($again.reason -eq 'request-changed') 'A new key must not approve the case again'
+    Write-Output 'R42 replay with the same Idempotency-Key recovered the original decision. The key with revision 1 and a new key were refused.'
+
     $null = Invoke-Request POST /R42/cancellation priya $review 404
     $null = Invoke-Request POST /R42/cancellation maya @{ expectedRevision = 1 } 409
     $cancelled = Invoke-Request POST /R42/cancellation maya $review 200

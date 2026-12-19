@@ -6,6 +6,8 @@
 !src/
 !src/ServiceMind.Demo/
 !src/ServiceMind.Demo/**
+!src/Modules/
+!src/Modules/**
 !frontend/
 !frontend/**
 frontend/node_modules/
@@ -14,3 +16,5 @@ frontend/playwright-report/
 src/ServiceMind.Demo/wwwroot/workspace/
 src/ServiceMind.Demo/bin/
 src/ServiceMind.Demo/obj/
+src/Modules/**/bin/
+src/Modules/**/obj/

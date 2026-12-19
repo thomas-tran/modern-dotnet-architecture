@@ -1,4 +1,5 @@
 using Npgsql;
+using ServiceMind.Requests.Domain;
 
 namespace ServiceMind.Requests;
 
@@ -13,6 +14,15 @@ public static class RequestsAccess
 
     /// <summary>The role claim a caller carries when they may review requests in some tenant.</summary>
     public const string ReviewerRole = "requests.reviewer";
+
+    /// <summary>The Sinew policy that recording an internal training completion declares.</summary>
+    public const string TrainingPolicy = "Requests.Training";
+
+    /// <summary>The role claim of a training verifier, who records internal course completions.</summary>
+    public const string TrainerRole = "requests.trainer";
+
+    /// <summary>The role claim of an operator, who may read every case of their tenant.</summary>
+    public const string OperatorRole = "requests.operator";
 }
 
 /// <summary>How a host configures the Requests module: one storage engine, reviewer grants and receipt retention.</summary>
@@ -38,6 +48,29 @@ public sealed class RequestsOptions
 
     /// <summary>The outbox shard count. It must equal the relay's <c>Shards</c> setting.</summary>
     public int OutboxShards { get; set; } = 1;
+
+    /// <summary>How long a requester's grant lets an agent read their case. Ten minutes by default.</summary>
+    public TimeSpan DelegationLifetime { get; set; } = TimeSpan.FromMinutes(10);
+
+    /// <summary>How long an evidence challenge can be answered. Two minutes by default.</summary>
+    public TimeSpan ChallengeLifetime { get; set; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>How long an internal training completion counts as current evidence. One hour by default.</summary>
+    public TimeSpan InternalTrainingValidity { get; set; } = TimeSpan.FromHours(1);
+
+    internal DatabaseReusePolicy? DatabaseReuse { get; private set; }
+
+    /// <summary>
+    /// Lets the named requesters reuse an existing development database for up to <paramref name="maximumDays"/>.
+    /// Without this call every approved case receives a separate database and reuse is refused.
+    /// </summary>
+    public RequestsOptions AllowDatabaseReuse(int maximumDays, params string[] requesters)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(maximumDays, 1);
+        ArgumentNullException.ThrowIfNull(requesters);
+        DatabaseReuse = new DatabaseReusePolicy(requesters.ToHashSet(StringComparer.Ordinal), maximumDays);
+        return this;
+    }
 
     /// <summary>Stores cases in one SQLite file: the reader labs, with no Docker.</summary>
     public RequestsOptions UseSqlite(string path)

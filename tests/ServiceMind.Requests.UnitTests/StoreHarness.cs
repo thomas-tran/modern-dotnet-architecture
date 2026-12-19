@@ -16,12 +16,14 @@ internal sealed class StoreHarness : IDisposable
 
     private readonly ServiceProvider services;
 
-    public StoreHarness(TimeSpan? receiptRetention = null)
+    public StoreHarness(TimeSpan? receiptRetention = null, Action<IServiceCollection>? register = null,
+        Action<RequestsOptions>? options = null)
     {
         var collection = new ServiceCollection();
         collection.AddLogging();
         collection.AddSingleton<TimeProvider>(Time);
         collection.AddSingleton<Sinew.IAccessPolicyEvaluator, RolePolicy>();
+        register?.Invoke(collection);
         collection.AddRequestsModule(requests =>
         {
             requests.UseSqlite(Database.FilePath);
@@ -29,6 +31,7 @@ internal sealed class StoreHarness : IDisposable
                 requests.Reviewers.Add(grant);
             if (receiptRetention is { } retention)
                 requests.ReceiptRetention = retention;
+            options?.Invoke(requests);
         });
         services = collection.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         services.InitialiseRequestsModuleAsync(Token).GetAwaiter().GetResult();
@@ -90,7 +93,7 @@ internal sealed class StoreHarness : IDisposable
         Database.Dispose();
     }
 
-    private async Task<DispatchResult<RequestOutcome>> QueryAsync(ICallerContext caller, IQuery<RequestOutcome> query)
+    public async Task<DispatchResult<RequestOutcome>> QueryAsync(ICallerContext caller, IQuery<RequestOutcome> query)
     {
         await using var scope = services.CreateAsyncScope();
         scope.ServiceProvider.GetRequiredService<ICallerContextAccessor>().Set(caller);

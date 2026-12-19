@@ -193,18 +193,19 @@ try {
         param($p)
         @($p.tasks | Where-Object state -eq 'ready').Count -eq 3 -and
             @($p.notifications | Where-Object kind -eq 'PlanApproved').Count -eq 1 -and
-            @($p.timeline | Where-Object kind -eq 'ProviderUncertain').Count -eq 1
+            @($p.activity | Where-Object kind -eq 'ProviderUncertain').Count -eq 1
     }
+    # Requests stages one approval message for the approvals fan-out; the notifications consumer has handled it.
     $resend = @'
 UPDATE servicemind_messages.outbox AS m
 SET status=0, sent_at=NULL, claim_owner=NULL, claim_fence=NULL, claim_until=NULL
-FROM outbox AS app WHERE app.plan='staff' AND app.kind='PlanApproved'
-AND app.tenant=m.tenant AND m.message_id=app.id || '-notifications' AND m.status=1
+WHERE m.message_type='requests.request-approved' AND m.ordering_key='staff' AND m.status=1
 AND EXISTS (SELECT 1 FROM servicemind_messages.inbox AS i
     WHERE i.tenant=m.tenant AND i.message_id=m.message_id AND i.consumer='notifications')
 RETURNING m.message_id;
 '@
-    $redispatch = @(Invoke-ProofSql $resend | Where-Object { $_ -match '^[a-f0-9]{32}-notifications$' })
+    $redispatch = @(Invoke-ProofSql $resend |
+        Where-Object { $_ -match '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' })
     Check ($redispatch.Count -eq 1) 'Expected an already-consumed approval notification to redispatch.'
     $messageId = $redispatch[0]
     $deadline = [Diagnostics.Stopwatch]::StartNew()
@@ -223,6 +224,11 @@ RETURNING m.message_id;
     $fulfilledStaff = Wait-ForPlan $employee staff { param($p) $p.progress -eq 'complete' }
     Check (@($fulfilledStaff.notifications | Where-Object kind -eq 'PlanApproved').Count -eq 1) 'Redispatch produced duplicate approval notifications.'
     Check ($fulfilledStaff.trainingCurrent -and @($fulfilledStaff.tasks | Where-Object state -eq 'ready').Count -eq 5) 'Moodle completion did not unlock all five staff tasks.'
+    # Requests accepts readiness only from Fulfilment's resource outcomes, consumed through its own inbox.
+    Check ($fulfilledStaff.state -eq 'ready') 'Requests did not accept the staff case as ready.'
+    $acceptedOutcomes = Invoke-ProofSql "SELECT count(*) FROM requests.resource_outcomes WHERE request_id='staff' AND accepted;"
+    $outcomeInbox = Invoke-ProofSql "SELECT count(*) FROM servicemind_messages.inbox WHERE consumer='requests' AND message_id LIKE 'provisioned-%';"
+    Check ($acceptedOutcomes -eq '5' -and [int]$outcomeInbox -ge 5) 'Requests did not record a provisioned outcome for each staff task.'
     $null = Call $employee POST /plans/staff/grant @{ enabled=$true }
     $assistantForEmployee = New-AccessToken $employeeId 'ServiceMind.Employee' -Client $assistantClientId
     $assistantForContractor = New-AccessToken $contractorId 'ServiceMind.Contractor' -Client $assistantClientId
@@ -243,6 +249,39 @@ RETURNING m.message_id;
     $preservedCourse = @((Invoke-RestMethod "$provider/fixture/enrolments" -NoProxy) | Where-Object account -eq 101)
     Check ($preservedCourse.Count -eq 1 -and $preservedCourse[0].completed -eq 1) 'Cancellation removed course history.'
     Write-Output 'Staff: all five tasks completed after Moodle completion. Broker outage, independent and duplicate delivery, retained approval, provider reconciliation and cancellation passed.'
+
+    # A cancellation that arrives while the database result is uncertain: the late success must be released once.
+    $null = Invoke-RestMethod "$provider/fixture/fault" -Method Post -NoProxy -TimeoutSec 5
+    $null = Invoke-RestMethod "$provider/fixture/hold-after-loss" -Method Post -NoProxy -TimeoutSec 5
+    $null = Call $employee POST /plans @{ id='late'; ticket='Inventory database for three days.' } 201
+    $null = Call $employee PUT /plans/late/terms @{ expectedRevision=0; days=3; reuseDatabase=$false }
+    $null = Call $reviewer POST /plans/late/approval @{ expectedRevision=1 } 200 'approve-late'
+    $null = Wait-ForPlan $employee late {
+        param($p) @($p.tasks | Where-Object { $_.kind -eq 'database' -and $_.state -eq 'uncertain' }).Count -eq 1
+    }
+    $null = Call $employee POST /plans/late/cancellation @{ expectedRevision=1 }
+    $deadline = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $cancelledJob = Invoke-ProofSql "SELECT count(*) FROM fulfilment.jobs WHERE request_id='late' AND cancelled_at IS NOT NULL;"
+        if ($cancelledJob -eq '1') { break }
+        Start-Sleep -Milliseconds 180
+    } while ($deadline.Elapsed.TotalSeconds -lt 25)
+    Check ($cancelledJob -eq '1') 'Fulfilment did not record the cancellation before the late result.'
+    $null = Invoke-RestMethod "$provider/fixture/release-lookups" -Method Post -NoProxy -TimeoutSec 5
+    $null = Wait-ForPlan $employee late { param($p) $p.progress -eq 'cancelled-settled' } -TimeoutSeconds 40
+    $lateEffect = @((Invoke-RestMethod "$provider/fixture/effects" -NoProxy) | Where-Object { $_.plan -eq 'late' -and $_.task -eq 'database' })
+    Check ($lateEffect.Count -eq 1 -and $lateEffect[0].released -eq 1 -and
+        $lateEffect[0].release_key -eq ('release-' + $lateEffect[0].operation)) 'The late database was not released under its release key.'
+    # Fulfilment settles the task itself; Requests learns of the late success when the outcome is delivered.
+    $deadline.Restart()
+    do {
+        $lateOutcome = Invoke-ProofSql "SELECT reason || '|' || release_key FROM requests.resource_outcomes WHERE request_id='late' AND task='database';"
+        if ($lateOutcome) { break }
+        Start-Sleep -Milliseconds 180
+    } while ($deadline.Elapsed.TotalSeconds -lt 25)
+    $lateReleases = Invoke-ProofSql "SELECT count(*) FROM servicemind_messages.outbox WHERE message_type='requests.release-resource' AND ordering_key='late';"
+    Check ($lateOutcome -eq ('cancelled|release-' + $lateEffect[0].operation) -and $lateReleases -eq '1') "Requests did not release the late success exactly once: outcome $lateOutcome, release messages $lateReleases."
+    Write-Output 'Late result: Requests received the provisioned outcome after cancellation and the database was released once.'
 
     $null = Call $contractor POST /plans @{ id='contractor'; ticket='Inventory database for three days.' } 201
     $null = Call $contractor PUT /plans/contractor/terms @{ expectedRevision=0; days=3; reuseDatabase=$false }
@@ -282,9 +321,9 @@ RETURNING m.message_id;
         Where-Object { $_.plan -eq 'contractor' -and $_.task -eq 'database' })
     Check ($allocated.Count -eq 1 -and $allocated[0].released -eq 0) 'Expected one active contractor database.'
     $expire = @'
-UPDATE resource_expiries e SET due=0
-FROM tasks t WHERE t.operation=e.operation AND t.plan='contractor' AND t.kind='database'
-AND e.processed IS NULL RETURNING e.operation;
+UPDATE fulfilment.tasks SET expires_at=now()
+WHERE request_id='contractor' AND kind='database' AND state='ready' AND expires_at IS NOT NULL
+RETURNING operation_id;
 '@
     $due = Invoke-ProofSql $expire
     Check ($allocated[0].operation -in $due) 'Could not make the original contractor allocation due in test storage.'
@@ -292,11 +331,19 @@ AND e.processed IS NULL RETURNING e.operation;
     $worker = Start-LabHost -Binary $binaryPath -HostArguments $workerArguments
     $null = Wait-ForPlan $contractor contractor {
         param($p)
-        $p.state -eq 'approved' -and $p.progress -eq 'needs-attention' -and
-            @($p.timeline | Where-Object kind -eq 'DatabaseExpired').Count -eq 1 -and
+        $p.state -eq 'ready' -and $p.progress -eq 'needs-attention' -and
+            @($p.activity | Where-Object kind -eq 'DatabaseExpired').Count -eq 1 -and
             @($p.tasks | Where-Object { $_.kind -eq 'database' -and $_.state -eq 'released' }).Count -eq 1 -and
             @($p.tasks | Where-Object state -eq 'ready').Count -eq 4
     } -TimeoutSeconds 55
+    # Requests records the confirmed release once the restarted relay delivers ResourceReleasedV1.
+    $deadline.Restart()
+    do {
+        $recordedRelease = Invoke-ProofSql "SELECT release_key FROM requests.resource_releases WHERE request_id='contractor' AND operation_id='$($allocated[0].operation)';"
+        if ($recordedRelease) { break }
+        Start-Sleep -Milliseconds 250
+    } while ($deadline.Elapsed.TotalSeconds -lt 55)
+    Check ($recordedRelease -eq ('release-' + $allocated[0].operation)) 'Requests did not record the confirmed contractor release.'
     $expired = @((Invoke-RestMethod "$provider/fixture/effects" -NoProxy) | Where-Object plan -eq 'contractor')
     Check (@($expired | Where-Object released -eq 1).Count -eq 1 -and
         @($expired | Where-Object { $_.reference -eq $allocated[0].reference -and $_.released -eq 1 }).Count -eq 1) 'Expiry did not release only the recorded contractor resource.'

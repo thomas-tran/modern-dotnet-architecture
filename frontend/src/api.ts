@@ -57,7 +57,8 @@ export interface PlanSummary { id: string; owner?: string; revision: number; sta
 export interface Task { kind: string; state: string; operation?: string; reference?: string; attributable?: boolean; detail?: string }
 export interface Plan extends PlanSummary { ticket?: string; days?: number; reuseDatabase?: boolean; decision?: string; contractor?: boolean; trainingCurrent?: boolean;
   assistantGrant?: boolean; progress: string; candidate?: { days?: number; source: string; explanation: string }; tasks: Task[];
-  timeline?: { kind: string; detail: string; time: number }[]; notifications?: { kind: string; detail: string; time: number }[] }
+  timeline?: { kind: string; detail: string; time: number }[]; activity?: { kind: string; detail: string; time: number }[];
+  notifications?: { kind: string; detail: string; time: number }[] }
 
 export const path = (prefix: string, id: string) => prefix + '/' + encodeURIComponent(id);
 export const planPath = (id: string) => path('/plans', id);

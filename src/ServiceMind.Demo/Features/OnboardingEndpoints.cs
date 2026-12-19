@@ -1,22 +1,25 @@
+using ServiceMind.Fulfilment;
 using Sinew;
-using static ServiceMind.Demo.DispatchHttp;
 
 namespace ServiceMind.Demo;
 
+/// <summary>
+/// The workspace's plan routes. Each one calls <see cref="PlanViews"/>, which dispatches to the Requests module through
+/// Sinew with the caller the API filter set, and reads Fulfilment for the tasks.
+/// </summary>
 internal static class OnboardingEndpoints
 {
     internal static void MapOnboarding(this RouteGroupBuilder api, bool demo)
     {
-        api.MapGet("/plans", (DemoStore db, ICallerContextAccessor actor) =>
-            Results.Ok(db.List((DemoActor)actor.Current)));
-        api.MapPost("/plans", async (IntakeInput body, IDispatcher dispatcher, CancellationToken ct) =>
-            ToHttp(await dispatcher.TrySendAsync(new SubmitPlan(body.Id, body.Ticket), ct)));
-        api.MapGet("/plans/{id}", async (string id, IDispatcher dispatcher, CancellationToken ct) =>
-            ToHttp(await dispatcher.TrySendAsync(new ReadPlan(id), ct)));
-        api.MapGet("/plans/{id}/progress", async (string id, HttpContext http, DemoStore db,
-            ICallerContextAccessor caller, IDispatcher dispatcher) =>
+        api.MapGet("/plans", async (PlanViews plans, CancellationToken ct) =>
+            (await plans.ListAsync(ct)).ToHttp());
+        api.MapPost("/plans", async (IntakeInput body, PlanViews plans, CancellationToken ct) =>
+            (await plans.SubmitAsync(body, ct)).ToHttp());
+        api.MapGet("/plans/{id}", async (string id, PlanViews plans, CancellationToken ct) =>
+            (await plans.ReadAsync(id, progressOnly: false, ct)).ToHttp());
+        api.MapGet("/plans/{id}/progress", async (string id, HttpContext http, PlanViews plans, IDispatcher dispatcher) =>
         {
-            var initial = db.Read((DemoActor)caller.Current, id, progressOnly: true);
+            var initial = await plans.ReadAsync(id, progressOnly: true, http.RequestAborted);
             if (initial.Code != 200)
             {
                 await initial.ToHttp().ExecuteAsync(http);
@@ -31,41 +34,43 @@ internal static class OnboardingEndpoints
                 await http.Response.Body.FlushAsync(http.RequestAborted);
             }
         });
-        api.MapPut("/plans/{id}/terms", async (string id, TermsInput input, IDispatcher dispatcher, CancellationToken ct) =>
-            ToHttp(await dispatcher.TrySendAsync(new ConfirmPlan(id, input.ExpectedRevision, input.Days, input.ReuseDatabase), ct)));
+        api.MapPut("/plans/{id}/terms", async (string id, TermsInput input, PlanViews plans, CancellationToken ct) =>
+            (await plans.ConfirmAsync(id, input, ct)).ToHttp());
         api.MapPost("/plans/{id}/approval", async (string id, RevisionInput input, HttpRequest request,
-            IDispatcher dispatcher, CancellationToken ct) =>
-            ToHttp(await dispatcher.TrySendAsync(new ApprovePlan(id, input.ExpectedRevision,
-                request.Headers["Idempotency-Key"].ToString()), ct)));
-        api.MapPost("/plans/{id}/cancellation", async (string id, RevisionInput input,
-            IDispatcher dispatcher, CancellationToken ct) =>
-            ToHttp(await dispatcher.TrySendAsync(new CancelPlan(id, input.ExpectedRevision), ct)));
-        api.MapPost("/plans/{id}/grant", (string id, GrantInput input, DemoStore db, ICallerContextAccessor actor) =>
-            db.SetGrant((DemoActor)actor.Current, id, input.Enabled).ToHttp());
-        api.MapPost("/assistant/status", async (ToolInput input, ICallerContextAccessor actor, IDispatcher dispatcher,
+            PlanViews plans, CancellationToken ct) =>
+            (await plans.ApproveAsync(id, input.ExpectedRevision, request.Headers["Idempotency-Key"].ToString(), ct))
+            .ToHttp());
+        api.MapPost("/plans/{id}/cancellation", async (string id, RevisionInput input, PlanViews plans,
+            CancellationToken ct) => (await plans.CancelAsync(id, input.ExpectedRevision, ct)).ToHttp());
+        api.MapPost("/plans/{id}/grant", async (string id, GrantInput input, PlanViews plans, CancellationToken ct) =>
+            (await plans.GrantAsync(id, input.Enabled, ct)).ToHttp());
+        api.MapPost("/assistant/status", async (ToolInput input, ICallerContextAccessor actor, PlanViews plans,
             CancellationToken ct) =>
             actor.Current.Kind == CallerKind.Agent
-                ? ToHttp(await dispatcher.TrySendAsync(new ReadPlan(input.PlanId), ct))
+                ? (await plans.ReadAsync(input.PlanId, progressOnly: true, ct)).ToHttp()
                 : Results.StatusCode(403));
-        api.MapPost("/plans/{id}/training", (string id, DemoStore db, ICallerContextAccessor actor) =>
-            db.CompleteInternalTraining((DemoActor)actor.Current, id).ToHttp());
-        api.MapPost("/plans/{id}/evidence/challenge", (string id, DemoStore db, ICallerContextAccessor actor) =>
-            db.CreateChallenge((DemoActor)actor.Current, id).ToHttp());
+        api.MapPost("/plans/{id}/training", async (string id, PlanViews plans, CancellationToken ct) =>
+            (await plans.RecordTrainingAsync(id, ct)).ToHttp());
+        api.MapPost("/plans/{id}/evidence/challenge", async (string id, PlanViews plans, CancellationToken ct) =>
+            (await plans.ChallengeAsync(id, ct)).ToHttp());
         if (demo)
-            api.MapPost("/plans/{id}/evidence/present", (string id, ChallengeInput input, CredentialLab credentials,
-            ICallerContextAccessor actor) => credentials.Present((DemoActor)actor.Current, id, input.Nonce).ToHttp());
-        api.MapPost("/plans/{id}/evidence/verify", async (string id, EvidenceInput input, CredentialLab credentials,
-            ICallerContextAccessor actor) => (await credentials.Accept((DemoActor)actor.Current, id, input)).ToHttp());
+            api.MapPost("/plans/{id}/evidence/present", async (string id, ChallengeInput input, PlanViews plans,
+                CredentialLab credentials, CancellationToken ct) =>
+                (await plans.PresentAsync(id, input.Nonce, credentials, ct)).ToHttp());
+        api.MapPost("/plans/{id}/evidence/verify", async (string id, EvidenceInput input, PlanViews plans,
+            CancellationToken ct) => (await plans.VerifyAsync(id, input, ct)).ToHttp());
         if (demo)
         {
             api.MapPut("/operator/controls", (ControlInput input, DemoStore db, ICallerContextAccessor actor) =>
                 db.SetControls((DemoActor)actor.Current, input).ToHttp());
             api.MapGet("/operator/controls", (DemoStore db, ICallerContextAccessor actor) =>
                 actor.Current is DemoActor { IsOperator: true } ? Results.Ok(db.Controls()) : Results.StatusCode(403));
-            api.MapPost("/operator/plans/{id}/expire-database", (string id, DemoStore db, ICallerContextAccessor actor) =>
-                db.ExpireDatabase((DemoActor)actor.Current, id).ToHttp());
+            api.MapPost("/operator/plans/{id}/expire-database", async (string id, PlanViews plans,
+                FulfilmentOperations operations, CancellationToken ct) =>
+                (await plans.ExpireDatabaseAsync(id, operations, ct)).ToHttp());
         }
-        api.MapGet("/operator/plans/{id}/ledger", (string id, DemoStore db, HttpContext http, ICallerContextAccessor actor) => actor.Current is DemoActor { IsOperator: true } user
-                ? db.ReadLedger(user, id, http.RequestServices.GetService<ProviderSimulator>()).ToHttp() : Results.StatusCode(403));
+        api.MapGet("/operator/plans/{id}/ledger", async (string id, PlanViews plans, IMessageLedger ledger,
+            HttpContext http, CancellationToken ct) =>
+            await plans.LedgerAsync(id, ledger, http.RequestServices.GetService<ProviderSimulator>(), ct));
     }
 }

@@ -21,12 +21,9 @@ public sealed class DomainPolicyTests
 
     private static readonly string[] Database = ["Microsoft.Data", "Npgsql", "System.Data"];
 
-    // Types that make approval decisions while also talking to the database, found when phase 1 took the baseline.
-    // Phase 2 moves the Requests decision into a pure policy; the onboarding demo keeps its store-based approval.
-    private static readonly string[] ApprovalInsideStoreBaseline =
-    [
-        "ServiceMind.Demo.DemoStore"
-    ];
+    // Types that make approval decisions while also talking to the database. The first baseline found
+    // ServiceMind.Demo.DemoStore; onboarding approval now runs through the Requests module's pure policy.
+    private static readonly string[] ApprovalInsideStoreBaseline = [];
 
     [Fact]
     public void Policy_and_domain_types_do_not_depend_on_infrastructure()

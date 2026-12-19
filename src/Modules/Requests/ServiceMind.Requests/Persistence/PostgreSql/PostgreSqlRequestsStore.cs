@@ -10,7 +10,7 @@ namespace ServiceMind.Requests.Persistence.PostgreSql;
 /// schema of the same database. Each unit of work is one READ COMMITTED transaction, and Sinew joins it, so the
 /// decision and its messages commit together. Concurrency rests on the conditional updates, not on isolation level.
 /// </summary>
-internal sealed class PostgreSqlRequestsStore : IRequestsStore, IAsyncDisposable
+internal sealed partial class PostgreSqlRequestsStore : IRequestsStore, IAsyncDisposable
 {
     private readonly NpgsqlDataSource dataSource;
     private readonly bool ownsDataSource;
@@ -33,7 +33,7 @@ internal sealed class PostgreSqlRequestsStore : IRequestsStore, IAsyncDisposable
         await PostgreSqlSchema.EnsureAsync(dataSource, messagingSchema, time, ct);
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
-        await Execute(connection, transaction, Schema, ct);
+        await Execute(connection, transaction, Schema + OutcomeSchema, ct);
         foreach (var reviewer in reviewers)
         {
             await Execute(connection, transaction, """
@@ -80,8 +80,8 @@ internal sealed class PostgreSqlRequestsStore : IRequestsStore, IAsyncDisposable
     private static async Task<RequestCase?> Find(NpgsqlConnection connection, NpgsqlTransaction? transaction,
         string tenant, string id, CancellationToken ct)
     {
-        await using var command = Command(connection, transaction, """
-            SELECT c.requester_id, c.ticket, c.state, c.review_revision, r.duration_days, d.decision_id, d.operation_id
+        await using var command = Command(connection, transaction, $"""
+            SELECT {CaseColumns}
             FROM requests.cases c
             LEFT JOIN requests.revisions r ON r.tenant_id = c.tenant_id AND r.request_id = c.request_id
                 AND r.review_revision = c.review_revision
@@ -89,14 +89,86 @@ internal sealed class PostgreSqlRequestsStore : IRequestsStore, IAsyncDisposable
             WHERE c.tenant_id = @tenant AND c.request_id = @request;
             """, ("tenant", tenant), ("request", id));
         await using var reader = await command.ExecuteReaderAsync(ct);
-        if (!await reader.ReadAsync(ct))
-            return null;
-        return new RequestCase(tenant, id, reader.GetString(0), reader.GetString(1), reader.GetString(2),
-            reader.GetInt32(3),
-            reader.IsDBNull(4) ? null : reader.GetInt32(4),
-            reader.IsDBNull(5) ? null : reader.GetString(5),
-            reader.IsDBNull(6) ? null : reader.GetString(6));
+        return await reader.ReadAsync(ct) ? ReadCase(reader) : null;
     }
+
+    private const string CaseColumns = """
+        c.tenant_id, c.request_id, c.requester_id, c.ticket, c.state, c.review_revision, r.duration_days,
+        d.decision_id, d.operation_id, r.reuse_database, d.decided_at, c.assigned_reviewer, c.contractor,
+        c.candidate_days, c.candidate_source, c.candidate_explanation
+        """;
+
+    private static RequestCase ReadCase(NpgsqlDataReader reader) =>
+        new(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
+            reader.GetInt32(5),
+            reader.IsDBNull(6) ? null : reader.GetInt32(6),
+            reader.IsDBNull(7) ? null : reader.GetString(7),
+            reader.IsDBNull(8) ? null : reader.GetString(8),
+            !reader.IsDBNull(9) && reader.GetBoolean(9),
+            reader.IsDBNull(10) ? null : reader.GetFieldValue<DateTimeOffset>(10),
+            reader.IsDBNull(11) ? null : reader.GetString(11),
+            reader.GetBoolean(12),
+            reader.IsDBNull(14) ? null : new CaseCandidate(reader.IsDBNull(13) ? null : reader.GetInt32(13),
+                reader.GetString(14), reader.IsDBNull(15) ? string.Empty : reader.GetString(15)));
+
+    private async Task<IReadOnlyList<RequestCase>> Query(string where, CancellationToken ct,
+        params (string Name, object? Value)[] parameters)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(ct);
+        await using var command = Command(connection, null, $"""
+            SELECT {CaseColumns}
+            FROM requests.cases c
+            LEFT JOIN requests.revisions r ON r.tenant_id = c.tenant_id AND r.request_id = c.request_id
+                AND r.review_revision = c.review_revision
+            LEFT JOIN requests.decisions d ON d.tenant_id = c.tenant_id AND d.request_id = c.request_id
+            WHERE {where}
+            ORDER BY c.created_sequence DESC;
+            """, parameters);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        var found = new List<RequestCase>();
+        while (await reader.ReadAsync(ct))
+            found.Add(ReadCase(reader));
+        return found;
+    }
+
+    public async ValueTask<IReadOnlyList<RequestCase>> ListAsync(string tenant, CancellationToken ct) =>
+        await Query("c.tenant_id = @tenant", ct, ("tenant", tenant));
+
+    public async ValueTask<bool> IsReviewerAsync(string tenant, string reviewer, CancellationToken ct)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(ct);
+        return await Scalar(connection, null,
+            "SELECT 1 FROM requests.reviewer_grants WHERE tenant_id = @tenant AND reviewer_id = @reviewer;", ct,
+            ("tenant", tenant), ("reviewer", reviewer)) is not null;
+    }
+
+    public async ValueTask<CaseStatus> ReadStatusAsync(RequestCase saved, string? agent, DateTimeOffset now,
+        CancellationToken ct)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(ct);
+        var training = await Scalar(connection, null, """
+            SELECT 1 FROM requests.evidence_receipts
+            WHERE tenant_id = @tenant AND request_id = @request AND review_revision = @revision
+              AND subject_id = @subject AND expires_at > @now;
+            """, ct, ("tenant", saved.Tenant), ("request", saved.Id), ("revision", saved.Revision),
+            ("subject", saved.Requester), ("now", now)) is not null;
+        var delegated = agent is not null && await Scalar(connection, null, """
+            SELECT 1 FROM requests.delegations
+            WHERE tenant_id = @tenant AND request_id = @request AND agent_id = @agent
+              AND requester_id = @requester AND NOT revoked AND expires_at > @now;
+            """, ct, ("tenant", saved.Tenant), ("request", saved.Id), ("agent", agent),
+            ("requester", saved.Requester), ("now", now)) is not null;
+        return new CaseStatus(training, delegated);
+    }
+
+    public async ValueTask<IReadOnlyList<RequestCase>> ListAwaitingTrainingAsync(DateTimeOffset now,
+        CancellationToken ct) =>
+        await Query("""
+            c.state = 'approved' AND NOT c.contractor
+            AND NOT EXISTS (SELECT 1 FROM requests.evidence_receipts e
+                WHERE e.tenant_id = c.tenant_id AND e.request_id = c.request_id
+                  AND e.review_revision = c.review_revision AND e.expires_at > @now)
+            """, ct, ("now", now));
 
     private static async Task<int> Execute(NpgsqlConnection connection, NpgsqlTransaction? transaction, string sql,
         CancellationToken ct, params (string Name, object? Value)[] parameters)
@@ -134,6 +206,16 @@ internal sealed class PostgreSqlRequestsStore : IRequestsStore, IAsyncDisposable
             review_revision integer NOT NULL,
             PRIMARY KEY (tenant_id, request_id)
         );
+        -- Recorded at intake: the reviewer the case goes to (NULL for any granted reviewer), whether the requester is
+        -- a contractor, and the duration the intake analysis suggested. ADD COLUMN IF NOT EXISTS upgrades a database
+        -- created before these terms existed.
+        ALTER TABLE requests.cases
+            ADD COLUMN IF NOT EXISTS assigned_reviewer     text    NULL,
+            ADD COLUMN IF NOT EXISTS contractor            boolean NOT NULL DEFAULT false,
+            ADD COLUMN IF NOT EXISTS candidate_days        integer NULL,
+            ADD COLUMN IF NOT EXISTS candidate_source      text    NULL,
+            ADD COLUMN IF NOT EXISTS candidate_explanation text    NULL,
+            ADD COLUMN IF NOT EXISTS created_sequence      bigint GENERATED ALWAYS AS IDENTITY;
         CREATE TABLE IF NOT EXISTS requests.revisions (
             tenant_id       text    NOT NULL,
             request_id      text    NOT NULL,
@@ -143,6 +225,7 @@ internal sealed class PostgreSqlRequestsStore : IRequestsStore, IAsyncDisposable
             PRIMARY KEY (tenant_id, request_id, review_revision),
             FOREIGN KEY (tenant_id, request_id) REFERENCES requests.cases (tenant_id, request_id)
         );
+        ALTER TABLE requests.revisions ADD COLUMN IF NOT EXISTS reuse_database boolean NOT NULL DEFAULT false;
         CREATE TABLE IF NOT EXISTS requests.decisions (
             tenant_id       text        NOT NULL,
             request_id      text        NOT NULL,
@@ -171,10 +254,42 @@ internal sealed class PostgreSqlRequestsStore : IRequestsStore, IAsyncDisposable
             expires_at  timestamptz NOT NULL,
             PRIMARY KEY (tenant_id, reviewer_id, retry_key)
         );
+        CREATE TABLE IF NOT EXISTS requests.delegations (
+            tenant_id    text        NOT NULL,
+            request_id   text        NOT NULL,
+            agent_id     text        NOT NULL,
+            requester_id text        NOT NULL,
+            expires_at   timestamptz NOT NULL,
+            revoked      boolean     NOT NULL,
+            PRIMARY KEY (tenant_id, request_id, agent_id),
+            FOREIGN KEY (tenant_id, request_id) REFERENCES requests.cases (tenant_id, request_id)
+        );
+        CREATE TABLE IF NOT EXISTS requests.evidence_challenges (
+            tenant_id       text        NOT NULL,
+            nonce           text        NOT NULL,
+            request_id      text        NOT NULL,
+            requester_id    text        NOT NULL,
+            review_revision integer     NOT NULL,
+            expires_at      timestamptz NOT NULL,
+            consumed_at     timestamptz NULL,
+            PRIMARY KEY (tenant_id, nonce),
+            FOREIGN KEY (tenant_id, request_id) REFERENCES requests.cases (tenant_id, request_id)
+        );
+        CREATE TABLE IF NOT EXISTS requests.evidence_receipts (
+            tenant_id       text        NOT NULL,
+            request_id      text        NOT NULL,
+            review_revision integer     NOT NULL,
+            subject_id      text        NOT NULL,
+            source          text        NOT NULL,
+            accepted_at     timestamptz NOT NULL,
+            expires_at      timestamptz NOT NULL,
+            PRIMARY KEY (tenant_id, request_id, review_revision),
+            FOREIGN KEY (tenant_id, request_id) REFERENCES requests.cases (tenant_id, request_id)
+        );
         """;
 
-    private sealed class UnitOfWork(NpgsqlConnection connection, NpgsqlTransaction transaction,
-        IStoreTransaction messages) : IRequestsUnitOfWork
+    private sealed partial class UnitOfWork(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        IStoreTransaction messages, bool owned = true) : IRequestsUnitOfWork
     {
         public IStoreTransaction Messages => messages;
 
@@ -191,14 +306,18 @@ internal sealed class PostgreSqlRequestsStore : IRequestsStore, IAsyncDisposable
 
         public async ValueTask<bool> TryCreateAsync(RequestCase created, CancellationToken ct) =>
             await Execute(connection, transaction, """
-                INSERT INTO requests.cases (tenant_id, request_id, requester_id, ticket, state, review_revision)
-                VALUES (@tenant, @request, @requester, @ticket, @state, 0)
+                INSERT INTO requests.cases (tenant_id, request_id, requester_id, ticket, state, review_revision,
+                    assigned_reviewer, contractor, candidate_days, candidate_source, candidate_explanation)
+                VALUES (@tenant, @request, @requester, @ticket, @state, 0, @reviewer, @contractor, @days, @source,
+                    @explanation)
                 ON CONFLICT (tenant_id, request_id) DO NOTHING;
                 """, ct, ("tenant", created.Tenant), ("request", created.Id), ("requester", created.Requester),
-                ("ticket", created.Ticket), ("state", created.State)) == 1;
+                ("ticket", created.Ticket), ("state", created.State), ("reviewer", created.AssignedReviewer),
+                ("contractor", created.Contractor), ("days", created.Candidate?.Days),
+                ("source", created.Candidate?.Source), ("explanation", created.Candidate?.Explanation)) == 1;
 
         public async ValueTask<bool> TryReviseTermsAsync(string tenant, string id, int expected, int days,
-            CancellationToken ct)
+            bool reuse, CancellationToken ct)
         {
             if (await Execute(connection, transaction, """
                 UPDATE requests.cases
@@ -211,10 +330,11 @@ internal sealed class PostgreSqlRequestsStore : IRequestsStore, IAsyncDisposable
                 return false;
 
             await Execute(connection, transaction, """
-                INSERT INTO requests.revisions (tenant_id, request_id, review_revision, service, duration_days)
-                VALUES (@tenant, @request, @expected + 1, @service, @days);
+                INSERT INTO requests.revisions
+                    (tenant_id, request_id, review_revision, service, duration_days, reuse_database)
+                VALUES (@tenant, @request, @expected + 1, @service, @days, @reuse);
                 """, ct, ("tenant", tenant), ("request", id), ("expected", expected),
-                ("service", CatalogueTerms.Service), ("days", days));
+                ("service", CatalogueTerms.Service), ("days", days), ("reuse", reuse));
             return true;
         }
 
@@ -280,10 +400,69 @@ internal sealed class PostgreSqlRequestsStore : IRequestsStore, IAsyncDisposable
                 ("decision", receipt.DecisionId), ("recordedAt", receipt.RecordedAt),
                 ("expiresAt", receipt.ExpiresAt)) == 1;
 
-        public async ValueTask CommitAsync(CancellationToken ct) => await transaction.CommitAsync(ct);
+        public async ValueTask SetDelegationAsync(RequestCase saved, string agent, DateTimeOffset expiresAt,
+            bool revoked, CancellationToken ct) =>
+            await Execute(connection, transaction, """
+                INSERT INTO requests.delegations (tenant_id, request_id, agent_id, requester_id, expires_at, revoked)
+                VALUES (@tenant, @request, @agent, @requester, @expires, @revoked)
+                ON CONFLICT (tenant_id, request_id, agent_id) DO UPDATE
+                SET requester_id = excluded.requester_id, expires_at = excluded.expires_at, revoked = excluded.revoked;
+                """, ct, ("tenant", saved.Tenant), ("request", saved.Id), ("agent", agent),
+                ("requester", saved.Requester), ("expires", expiresAt), ("revoked", revoked));
+
+        public async ValueTask InsertChallengeAsync(EvidenceChallenge challenge, CancellationToken ct) =>
+            await Execute(connection, transaction, """
+                INSERT INTO requests.evidence_challenges
+                    (tenant_id, nonce, request_id, requester_id, review_revision, expires_at)
+                VALUES (@tenant, @nonce, @request, @requester, @revision, @expires);
+                """, ct, ("tenant", challenge.Tenant), ("nonce", challenge.Nonce), ("request", challenge.RequestId),
+                ("requester", challenge.Requester), ("revision", challenge.Revision), ("expires", challenge.ExpiresAt));
+
+        public async ValueTask<EvidenceChallenge?> FindChallengeAsync(RequestCase saved, string nonce,
+            DateTimeOffset now, CancellationToken ct)
+        {
+            var expires = await Scalar(connection, transaction, """
+                SELECT expires_at FROM requests.evidence_challenges
+                WHERE tenant_id = @tenant AND nonce = @nonce AND request_id = @request AND requester_id = @requester
+                  AND review_revision = @revision AND expires_at > @now AND consumed_at IS NULL;
+                """, ct, ("tenant", saved.Tenant), ("nonce", nonce), ("request", saved.Id),
+                ("requester", saved.Requester), ("revision", saved.Revision), ("now", now));
+            return expires is DateTime instant
+                ? new EvidenceChallenge(saved.Tenant, saved.Id, nonce, saved.Revision, saved.Requester,
+                    new DateTimeOffset(DateTime.SpecifyKind(instant, DateTimeKind.Utc)))
+                : null;
+        }
+
+        public async ValueTask<bool> TryConsumeChallengeAsync(string tenant, string nonce, DateTimeOffset now,
+            CancellationToken ct) =>
+            await Execute(connection, transaction, """
+                UPDATE requests.evidence_challenges SET consumed_at = @now
+                WHERE tenant_id = @tenant AND nonce = @nonce AND consumed_at IS NULL AND expires_at > @now;
+                """, ct, ("tenant", tenant), ("nonce", nonce), ("now", now)) == 1;
+
+        public async ValueTask RecordEvidenceAsync(EvidenceReceipt receipt, CancellationToken ct) =>
+            await Execute(connection, transaction, """
+                INSERT INTO requests.evidence_receipts
+                    (tenant_id, request_id, review_revision, subject_id, source, accepted_at, expires_at)
+                VALUES (@tenant, @request, @revision, @subject, @source, @accepted, @expires)
+                ON CONFLICT (tenant_id, request_id, review_revision) DO UPDATE
+                SET subject_id = excluded.subject_id, source = excluded.source,
+                    accepted_at = excluded.accepted_at, expires_at = excluded.expires_at;
+                """, ct, ("tenant", receipt.Tenant), ("request", receipt.RequestId), ("revision", receipt.Revision),
+                ("subject", receipt.Subject), ("source", receipt.Source), ("accepted", receipt.AcceptedAt),
+                ("expires", receipt.ExpiresAt));
+
+        // A unit of work that joined a consumer's transaction leaves the commit and the connection to that consumer.
+        public async ValueTask CommitAsync(CancellationToken ct)
+        {
+            if (owned)
+                await transaction.CommitAsync(ct);
+        }
 
         public async ValueTask DisposeAsync()
         {
+            if (!owned)
+                return;
             await transaction.DisposeAsync();
             await connection.DisposeAsync();
         }

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Chapter 31's benchmark for CheckEligibility. It compiles the eligibility host's own query, handler, duration rule
+    and lab caller policy, and names its Sinew module Eligibility, so the generator emits the same protected route and
+    AddEligibilityModule() registration that src/ServiceMind.Eligibility uses.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SinewModuleName>Eligibility</SinewModuleName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\ServiceMind.Eligibility\Core\RequestPolicy.cs" Link="Eligibility\RequestPolicy.cs" />
+    <Compile Include="..\..\src\ServiceMind.Eligibility\Features\CheckEligibility.cs" Link="Eligibility\CheckEligibility.cs" />
+    <Compile Include="..\..\src\ServiceMind.Eligibility\LabCaller.cs" Link="Eligibility\LabCaller.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The dependency injection container the HTTP host uses comes with the ASP.NET Core shared framework. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="BenchmarkDotNet" />
+    <PackageReference Include="Sinew" />
+  </ItemGroup>
+</Project>

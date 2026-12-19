@@ -16,8 +16,10 @@ function Start-LabHost {
     $process = [Diagnostics.Process]::new()
     $process.StartInfo = $info
     $lines = [Collections.Generic.List[string]]::new()
+    $started = $false
     try {
         if (-not $process.Start()) { throw 'Host process did not start.' }
+        $started = $true
         $stderr = $process.StandardError.ReadToEndAsync()
         $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)
         while ([DateTime]::UtcNow -lt $deadline) {
@@ -37,7 +39,8 @@ function Start-LabHost {
         throw "Host did not announce loopback readiness. $($lines -join [Environment]::NewLine)"
     }
     catch {
-        if (-not $process.HasExited) { $process.Kill($true); $process.WaitForExit() }
+        # A process that never started has no state to query; keep the original start error.
+        if ($started -and -not $process.HasExited) { $process.Kill($true); $process.WaitForExit() }
         $process.Dispose()
         throw
     }

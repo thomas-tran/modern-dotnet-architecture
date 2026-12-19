@@ -82,7 +82,8 @@ internal sealed class ApproveRequestHandler(
         {
             State = CaseStates.Approved,
             DecisionId = decision.DecisionId,
-            OperationId = decision.OperationId
+            OperationId = decision.OperationId,
+            DecidedAt = decision.DecidedAt
         });
     }
 

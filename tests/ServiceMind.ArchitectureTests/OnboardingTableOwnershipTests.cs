@@ -3,75 +3,59 @@ using System.Text.RegularExpressions;
 namespace ServiceMind.ArchitectureTests;
 
 /// <summary>
-/// Chapter 7 applied to the onboarding demo, where every component still shares one database and one partial store
-/// class. Each table has one owning component. Reading or writing another component's table is a module boundary
-/// violation. The violations that exist today are listed in <see cref="Baseline"/>. A new violation fails the build,
-/// and so does a listed one that has gone, so the list only ever shrinks.
+/// Chapter 7 applied to the onboarding host. Requests and Fulfilment are modules with their own schemas and stores; the
+/// host keeps only the parts that have no module yet (timeline, notifications, demo controls) and the local relay. Each
+/// table has one owning component, and reading or writing another component's table is a boundary violation. A new one
+/// fails the build.
 /// </summary>
 public sealed partial class OnboardingTableOwnershipTests
 {
     // Which component owns each source file. A new file must be placed here before the tests pass.
     private static readonly Dictionary<string, string> Components = new(StringComparer.Ordinal)
     {
-        ["Data/DemoStore.cs"] = "Requests",
-        ["Features/OnboardingEndpoints.cs"] = "Requests",
-        ["Features/PlanSlices.cs"] = "Requests",
-        ["Features/StreamPlanProgress.cs"] = "Requests",
-        ["Features/IntakeAnalysis.cs"] = "Analysis",
-        ["Data/WorkflowStore.cs"] = "Fulfilment",
-        ["Fulfilment/IResourceProvider.cs"] = "Fulfilment",
-        ["Fulfilment/ProviderSimulator.cs"] = "Fulfilment",
-        ["Fulfilment/WorkflowWorker.cs"] = "Fulfilment",
-        ["Production/AzureResourceProvider.cs"] = "Fulfilment",
-        ["Production/HttpResourceProvider.cs"] = "Fulfilment",
-        ["Production/IntegrationResourceProvider.cs"] = "Fulfilment",
-        ["Production/MoodleConnector.cs"] = "Fulfilment",
-        ["Data/EvidenceStore.cs"] = "Credentials",
-        ["Features/CredentialLab.cs"] = "Credentials",
-        ["Production/BrokerMessaging.cs"] = "Messaging",
-        ["Program.cs"] = "Host",
-        ["DemoContracts.cs"] = "Host",
+        ["Data/DemoStore.cs"] = "Host",
+        ["Data/TimelineStore.cs"] = "Timeline",
+        ["Data/NotificationStore.cs"] = "Notifications",
+        ["Data/RelayStore.cs"] = "Messaging",
+        ["Data/MessageLedger.cs"] = "Messaging",
         ["Data/Sql.cs"] = "Host",
-        ["Hosting/DispatchHttp.cs"] = "Host",
+        ["Features/OnboardingEndpoints.cs"] = "Host",
+        ["Features/PlanViews.cs"] = "Host",
+        ["Features/StreamPlanProgress.cs"] = "Host",
+        ["Features/IntakeAnalysis.cs"] = "Analysis",
+        ["Features/CredentialLab.cs"] = "Credentials",
+        ["Hosting/DemoAdapters.cs"] = "Host",
         ["Hosting/RequestId.cs"] = "Host",
+        ["Messaging/DemoHistory.cs"] = "Host",
+        ["Messaging/LocalRelay.cs"] = "Messaging",
+        ["Messaging/MessageRoutes.cs"] = "Messaging",
+        ["Production/BrokerMessaging.cs"] = "Messaging",
         ["Production/PostgreSqlReadiness.cs"] = "Host",
-        ["Production/ProductionProfile.cs"] = "Host"
+        ["Production/ProductionProfile.cs"] = "Host",
+        ["Program.cs"] = "Host",
+        ["DemoContracts.cs"] = "Host"
     };
 
-    // The owner of each table, following the module names of the reference architecture.
+    // The owner of each table the host could name. The statement pattern stops at a schema's dot, so a schema name
+    // stands for every table in it. Requests and Fulfilment tables belong to the modules: the host reaches them only
+    // through the modules' operations and readers.
     private static readonly Dictionary<string, string> Owners = new(StringComparer.Ordinal)
     {
-        ["plans"] = "Requests", ["revisions"] = "Requests", ["approval_receipts"] = "Requests",
-        ["plan_authority"] = "Requests", ["grants"] = "Requests",
-        ["tasks"] = "Fulfilment", ["effects"] = "Fulfilment", ["provider_retry"] = "Fulfilment",
-        ["resource_expiries"] = "Fulfilment", ["controls"] = "Fulfilment",
-        ["challenges"] = "Credentials", ["training_checks"] = "Credentials", ["training_receipts"] = "Credentials",
+        ["controls"] = "Host",
         ["timeline"] = "Timeline", ["notifications"] = "Notifications",
-        ["outbox"] = "Messaging", ["deliveries"] = "Messaging"
+        ["outbox"] = "Messaging", ["relay_messages"] = "Messaging", ["relay_deliveries"] = "Messaging",
+        ["servicemind_messages"] = "Messaging",
+        ["requests"] = "Requests", ["cases"] = "Requests", ["revisions"] = "Requests", ["decisions"] = "Requests",
+        ["reviewer_grants"] = "Requests", ["approval_receipts"] = "Requests", ["delegations"] = "Requests",
+        ["evidence_challenges"] = "Requests", ["evidence_receipts"] = "Requests",
+        ["fulfilment"] = "Fulfilment", ["jobs"] = "Fulfilment", ["tasks"] = "Fulfilment", ["effects"] = "Fulfilment"
     };
 
-    // Accesses to another component's tables found when the baseline was taken (phase 1, December 2026).
-    // Timeline and Notifications own no code yet, and the bespoke outbox is the "double outbox" of the review.
-    private static readonly string[] Baseline =
-    [
-        "Data/DemoStore.cs (Requests) reads outbox (Messaging)",
-        "Data/DemoStore.cs (Requests) reads tasks (Fulfilment)",
-        "Data/DemoStore.cs (Requests) writes controls (Fulfilment)",
-        "Data/DemoStore.cs (Requests) writes outbox (Messaging)",
-        "Data/DemoStore.cs (Requests) writes tasks (Fulfilment)",
-        "Data/EvidenceStore.cs (Credentials) reads plan_authority (Requests)",
-        "Data/EvidenceStore.cs (Credentials) reads plans (Requests)",
-        "Data/EvidenceStore.cs (Credentials) reads tasks (Fulfilment)",
-        "Data/WorkflowStore.cs (Fulfilment) reads deliveries (Messaging)",
-        "Data/WorkflowStore.cs (Fulfilment) reads outbox (Messaging)",
-        "Data/WorkflowStore.cs (Fulfilment) reads plan_authority (Requests)",
-        "Data/WorkflowStore.cs (Fulfilment) reads plans (Requests)",
-        "Data/WorkflowStore.cs (Fulfilment) reads training_receipts (Credentials)",
-        "Data/WorkflowStore.cs (Fulfilment) writes deliveries (Messaging)",
-        "Data/WorkflowStore.cs (Fulfilment) writes notifications (Notifications)",
-        "Data/WorkflowStore.cs (Fulfilment) writes outbox (Messaging)",
-        "Data/WorkflowStore.cs (Fulfilment) writes timeline (Timeline)"
-    ];
+    private static readonly string[] Modules = ["Requests", "Fulfilment"];
+
+    // Accesses to another component's tables that are still allowed. The first baseline listed seventeen. Moving
+    // Requests and Fulfilment into modules with their own schemas removed every one.
+    private static readonly string[] Baseline = [];
 
     [Fact]
     public void Every_onboarding_source_file_belongs_to_a_component()
@@ -102,6 +86,15 @@ public sealed partial class OnboardingTableOwnershipTests
             + string.Join('\n', added));
         Assert.True(removed.Length == 0, "These baseline entries no longer occur. Delete them from the baseline:\n"
             + string.Join('\n', removed));
+    }
+
+    [Fact]
+    public void The_onboarding_host_names_no_module_table()
+    {
+        Assert.DoesNotContain(Components.Values, Modules.Contains);
+        var module = CrossComponentAccess().Where(access => Modules.Any(name => access.EndsWith($"({name})",
+            StringComparison.Ordinal)));
+        Assert.Empty(module);
     }
 
     private static IEnumerable<string> CrossComponentAccess()

@@ -3,9 +3,10 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using ServiceMind.Demo;
+using ServiceMind.Fulfilment;
+using ServiceMind.Requests;
+using ServiceMind.Requests.Contracts;
 using Sinew;
-using Sinew.Messaging;
-using Sinew.Store.PostgreSql;
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
@@ -33,49 +34,100 @@ builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
 builder.Logging.AddFilter("Microsoft.Hosting.Lifetime", LogLevel.Information);
 
 using var database = profile?.Database();
-if (profile?.Role == "migrate")
-{
-    var sql = new Sql(database!);
-    new DemoStore(sql).Initialise();
-    await PostgreSqlSchema.EnsureAsync(database!, BrokerMessaging.Schema, TimeProvider.System, CancellationToken.None);
-    return;
-}
-
+var migrate = profile?.Role == "migrate";
 var data = demo ? Path.GetFullPath(config["Demo:Data"] ?? "artifacts/demo") : null;
 if (data is not null) Directory.CreateDirectory(data);
 using var dataLock = demo ? new FileStream(Path.Combine(data!, "host.lock"), FileMode.OpenOrCreate,
     FileAccess.ReadWrite, FileShare.None) : null;
 
+// The modules keep their own data: a SQLite file each in the demo profile, one schema each in PostgreSQL, where they
+// stage their messages in Sinew's outbox in the same transaction. The host supplies identity, access policy and the
+// ports each module asks for.
+builder.Services.AddSingleton<IAccessPolicyEvaluator, DemoAccessPolicy>();
+builder.Services.AddSingleton<IRequesterProfiles, DemoRequesterProfiles>();
+builder.Services.AddSingleton<ITrainingAssignments, FulfilmentTrainingAssignments>();
+builder.Services.AddRequestsModule(requests =>
+{
+    if (demo)
+    {
+        requests.UseSqlite(Path.Combine(data!, "requests.db"));
+        requests.Reviewers.Add(new RequestsReviewer("inventory", "priya"));
+        requests.AllowDatabaseReuse(3, "maya");
+        return;
+    }
+
+    requests.UsePostgreSql(database!);
+    requests.MessagingSchema = BrokerMessaging.Schema;
+    // The migrate role records the configured reviewer's grant for the configured tenant.
+    if (Guid.TryParse(config["Identity:TenantId"], out var tenant)
+        && Guid.TryParse(config["Identity:ReviewerObjectId"], out var reviewer))
+        requests.Reviewers.Add(new RequestsReviewer(tenant.ToString(), reviewer.ToString()));
+});
+builder.Services.AddFulfilmentModule(fulfilment =>
+{
+    if (demo)
+    {
+        fulfilment.UseSqlite(Path.Combine(data!, "fulfilment.db"));
+        return;
+    }
+
+    fulfilment.UsePostgreSql(database!);
+    fulfilment.MessagingSchema = BrokerMessaging.Schema;
+});
+
+if (migrate)
+{
+    // Creates every module's schema, Sinew's messaging schema and the history tables the host still keeps.
+    new DemoStore(new Sql(database!)).Initialise();
+    await using var migration = builder.Build();
+    await migration.Services.InitialiseRequestsModuleAsync();
+    await migration.Services.InitialiseFulfilmentModuleAsync();
+    return;
+}
+
 ProductionIdentity? identity = null;
-var applicationSql = demo ? new Sql(Path.Combine(data!, "application.db")) : new Sql(database!);
 if (demo)
 {
-    var store = new DemoStore(applicationSql);
-    var provider = new ProviderSimulator(Path.Combine(data!, "provider.db"));
+    var store = new DemoStore(new Sql(Path.Combine(data!, "application.db")));
     store.Initialise();
-    provider.Initialise();
+    var simulator = FulfilmentProviders.Simulator(Path.Combine(data!, "provider.db"));
+    simulator.Initialise();
+    (string, Sql)[] outboxes =
+    [
+        ("requests", new Sql(Path.Combine(data!, "requests.db"))),
+        ("fulfilment", new Sql(Path.Combine(data!, "fulfilment.db")))
+    ];
     builder.Services.AddSingleton(store);
-    builder.Services.AddSingleton(provider);
-    builder.Services.AddSingleton<IResourceProvider>(provider);
-    builder.Services.AddHostedService<WorkflowWorker>();
+    builder.Services.AddSingleton(simulator);
+    builder.Services.AddSingleton<IProviderWorkGate, DemoProviderGate>();
+    builder.Services.AddFulfilmentWorker(_ => new DemoProvider(simulator, store));
+    builder.Services.AddSingleton<IMessageLedger>(new LocalMessageLedger(store, outboxes));
+    builder.Services.AddHostedService(services => new LocalRelay(store, outboxes,
+        services.GetRequiredService<IServiceScopeFactory>(), services.GetRequiredService<ILogger<LocalRelay>>()));
 }
 else
 {
     builder.Services.AddSingleton(database!);
-    builder.Services.AddSingleton(new DemoStore(applicationSql));
+    builder.Services.AddSingleton(new DemoStore(new Sql(database!)));
+    builder.Services.AddSingleton<IMessageLedger>(new SinewMessageLedger(database!));
     builder.Services.AddHealthChecks().AddCheck<PostgreSqlReadiness>("postgresql");
     if (workerOnly)
     {
-        builder.Services.AddSingleton<IResourceProvider>(_ =>
+        // Only the worker holds provider and learning-system credentials.
+        var provider = profile!.Integration
+            ? string.IsNullOrEmpty(config["Moodle:BaseUrl"])
+                ? FulfilmentProviders.HttpProvisioner(config, integration: true)
+                : FulfilmentProviders.Integration(config)
+            : config["Provisioner:Mode"] == "azure"
+                ? FulfilmentProviders.Azure(config)
+                : FulfilmentProviders.HttpProvisioner(config, integration: false);
+        builder.Services.AddFulfilmentWorker(_ => provider);
+        if (provider is ITrainingCompletionSource training)
         {
-            if (profile!.Integration && !string.IsNullOrEmpty(config["Moodle:BaseUrl"]))
-                return new IntegrationResourceProvider(config);
-            return !profile.Integration && config["Provisioner:Mode"] == "azure"
-                ? new AzureResourceProvider(config)
-                : new HttpResourceProvider(config, profile.Integration);
-        });
-        builder.Services.AddProductionMessaging(database!, config, profile!.Integration);
-        builder.Services.AddHostedService<WorkflowWorker>();
+            builder.Services.AddSingleton(training);
+            builder.Services.AddRequestsTrainingPoller();
+        }
+        builder.Services.AddProductionMessaging(database!, config, profile.Integration);
     }
     else
     {
@@ -86,13 +138,18 @@ else
 if (!workerOnly)
 {
     builder.Services.AddSingleton<CredentialLab>();
-    // The generated module describes both the API and broker handlers.
-    builder.Services.AddScoped<StoreTransactionAccessor>();
+    builder.Services.AddSingleton<IEvidenceVerifier>(services => services.GetRequiredService<CredentialLab>());
+    builder.Services.AddScoped<PlanViews>();
 }
 builder.Services.AddSingleton(_ => new IntakeAnalysis(config));
 builder.Services.AddSinew().AddDemoModule();
 
 var app = builder.Build();
+if (demo)
+{
+    await app.Services.InitialiseRequestsModuleAsync();
+    await app.Services.InitialiseFulfilmentModuleAsync();
+}
 app.Use(async (http, next) =>
 {
     if (demo && !container && !IPAddress.IsLoopback(http.Connection.RemoteIpAddress ?? IPAddress.None))

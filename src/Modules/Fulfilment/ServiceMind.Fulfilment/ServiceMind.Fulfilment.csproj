@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The Fulfilment module. It consumes the Requests instructions, owns the task rows, attempts, leases, retries,
+    cancellation transitions and resource expiries, and calls the resource providers. Hosts use AddFulfilmentModule();
+    only a host that runs AddFulfilmentWorker() needs provider credentials. Other modules use
+    ServiceMind.Fulfilment.Contracts.
+  -->
+  <PropertyGroup>
+    <!-- Sinew generates AddFulfilmentFeaturesModule(); FulfilmentModule.cs wraps it in AddFulfilmentModule(). -->
+    <SinewModuleName>FulfilmentFeatures</SinewModuleName>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ServiceMind.Fulfilment.Contracts\ServiceMind.Fulfilment.Contracts.csproj" />
+    <ProjectReference Include="..\..\Requests\ServiceMind.Requests.Contracts\ServiceMind.Requests.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Azure.Identity" />
+    <!-- Lifts the vulnerable transitive version Azure.Identity brings. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Sinew" />
+    <PackageReference Include="Sinew.Store.PostgreSql" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ServiceMind.Fulfilment.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Parity scenarios for the onboarding demo, run against the built ServiceMind.Demo host as a separate process on
+    HTTP loopback with a fresh data directory. The recorded baseline was taken from the Demo before the Requests and
+    Fulfilment modules replaced its plan, receipt, grant and task code; AcceptedDifferences.cs lists every change.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Build the host first; the tests start its output rather than loading it. -->
+    <ProjectReference Include="../../src/ServiceMind.Demo/ServiceMind.Demo.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="xunit.v3" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>RepositoryRoot</_Parameter1>
+      <_Parameter2>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)/../..'))</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>Configuration</_Parameter1>
+      <_Parameter2>$(Configuration)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="parity-baseline.txt" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+</Project>

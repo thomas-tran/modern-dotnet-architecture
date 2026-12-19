@@ -5,6 +5,8 @@
     <Project Path="src/Hosts/ServiceMind.Requests.Api/ServiceMind.Requests.Api.csproj" />
     <Project Path="src/Modules/Requests/ServiceMind.Requests.Contracts/ServiceMind.Requests.Contracts.csproj" />
     <Project Path="src/Modules/Requests/ServiceMind.Requests/ServiceMind.Requests.csproj" />
+    <Project Path="src/Modules/Fulfilment/ServiceMind.Fulfilment.Contracts/ServiceMind.Fulfilment.Contracts.csproj" />
+    <Project Path="src/Modules/Fulfilment/ServiceMind.Fulfilment/ServiceMind.Fulfilment.csproj" />
     <Project Path="src/ServiceMind.Demo/ServiceMind.Demo.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -13,5 +15,10 @@
     <Project Path="tests/ServiceMind.Api.Tests/ServiceMind.Api.Tests.csproj" />
     <Project Path="tests/ServiceMind.Requests.IntegrationTests/ServiceMind.Requests.IntegrationTests.csproj" />
     <Project Path="tests/ServiceMind.Requests.UnitTests/ServiceMind.Requests.UnitTests.csproj" />
+    <Project Path="tests/ServiceMind.Fulfilment.Tests/ServiceMind.Fulfilment.Tests.csproj" />
+    <Project Path="tests/ServiceMind.Onboarding.ParityTests/ServiceMind.Onboarding.ParityTests.csproj" />
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/ServiceMind.Eligibility.Benchmarks/ServiceMind.Eligibility.Benchmarks.csproj" />
   </Folder>
 </Solution>

@@ -2,7 +2,7 @@ namespace ServiceMind.Requests.Domain;
 
 internal enum IntakeVerdict { Invalid, Create, Repeat, Changed, Hidden }
 
-internal enum TermsVerdict { Hidden, OutsideCatalogue, Stale, Unchanged, Revise }
+internal enum TermsVerdict { Hidden, OutsideCatalogue, ReuseUnavailable, ReuseLimited, Stale, Unchanged, Revise }
 
 internal enum CancelVerdict { Hidden, Stale, AlreadyCancelled, Cancel }
 
@@ -33,16 +33,28 @@ internal static class CaseLifecycle
         return existing.Ticket == ticket ? IntakeVerdict.Repeat : IntakeVerdict.Changed;
     }
 
-    /// <summary>Only the requester sets terms, only while review is open, and only against the revision they saw.</summary>
-    public static TermsVerdict ConfirmTerms(string requester, RequestCase? current, int expected, int days)
+    /// <summary>
+    /// Only the requester sets terms, only while review is open, and only against the revision they saw. Reusing an
+    /// existing database is a term too, and only the host's reuse policy allows it.
+    /// </summary>
+    public static TermsVerdict ConfirmTerms(string requester, RequestCase? current, int expected, int days,
+        bool reuse = false, DatabaseReusePolicy? reusePolicy = null)
     {
         if (current is null || current.Requester != requester)
             return TermsVerdict.Hidden;
         if (!CatalogueTerms.Allows(days))
             return TermsVerdict.OutsideCatalogue;
+        switch (DatabaseReusePolicy.Check(reusePolicy, requester, days, reuse))
+        {
+            case ReuseVerdict.Unavailable:
+                return TermsVerdict.ReuseUnavailable;
+            case ReuseVerdict.Limited:
+                return TermsVerdict.ReuseLimited;
+        }
+
         if (current.Revision != expected || current.State is not (CaseStates.AwaitingTerms or CaseStates.PendingReview))
             return TermsVerdict.Stale;
-        return current.Days == days ? TermsVerdict.Unchanged : TermsVerdict.Revise;
+        return current.Days == days && current.ReuseDatabase == reuse ? TermsVerdict.Unchanged : TermsVerdict.Revise;
     }
 
     /// <summary>

@@ -1,6 +1,6 @@
 # Who can review a database request?
 
-An employee asks for a seven-day development database. Their assistant says a manager has already approved it. This lab keeps the caller and the ticket in separate inputs. Sinew uses the simulated caller to decide who can run the query. Plain C# evaluates the catalogue request after that check succeeds.
+An employee asks for a seven-day development database. Their assistant says a manager has already approved it. This lab keeps the caller and the ticket in separate inputs. Sinew uses the simulated caller to decide who can run the query. Plain C# evaluates the catalogue request after that check succeeds. Figure L.1 shows that path.
 
 ```mermaid
 flowchart TB
@@ -55,6 +55,13 @@ dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-containe
 
 The runner starts each executable on a separate ephemeral loopback port, checks the home page and compares HTTP decision bodies. A passing run establishes compatibility on that target. [Chapter 33](../book/chapters/33-measuring-application-and-workflow-performance.md) shows how to measure time to the first useful response.
 
-## Verification record
+## Read the result
 
-On 13 December 2026, .NET SDK 10.0.116 published both win-x64 variants. The two executables passed all ten HTTP scenarios and served the lab page. Every decision body matched. Chapter 33 records first-response startup observations. Sustained-load and complete-workflow measurements remain separate exercises.
+For each executable, the script prints one line:
+
+```text
+artifacts/jit/ServiceMind.Eligibility.exe passed 10 HTTP cases and the home page check.
+artifacts/aot/ServiceMind.Eligibility.exe passed 10 HTTP cases and the home page check.
+```
+
+It stops with an error at the first unexpected status or reason, or when the two builds return different decision bodies. These checks cover the eligibility contract only. Sustained load and the complete workflow need their own measurements.

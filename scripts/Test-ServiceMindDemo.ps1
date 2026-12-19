@@ -57,6 +57,16 @@ function Wait-Plan($Actor, $Id, [scriptblock]$Until) {
     throw "Timed out waiting for $Id. Last observation was $($current | ConvertTo-Json -Compress -Depth 8)"
 }
 
+function Wait-Ledger($Id, [scriptblock]$Until) {
+    $limit = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $current = Request oliver GET "/api/operator/plans/$Id/ledger" $null
+        if (& $Until $current) { return $current }
+        Start-Sleep -Milliseconds 140
+    } while ($limit.Elapsed.TotalSeconds -lt 15)
+    throw "Timed out waiting for the $Id ledger. Last observation was $($current | ConvertTo-Json -Compress -Depth 8)"
+}
+
 function Set-Controls($Relay, $Timeline, $Provider, $LostReply, $PauseAfterLoss = $false) {
     $null = Request oliver PUT /api/operator/controls @{
         pauseRelay = $Relay; pauseTimeline = $Timeline; pauseProvider = $Provider; loseNextReply = $LostReply
@@ -110,11 +120,15 @@ try {
     $ledger = Request oliver GET /api/operator/plans/P12/ledger $null
     $dbEffect = @($ledger.provider | Where-Object kind -EQ 'database')
     Require ($dbEffect.Count -eq 1 -and $dbEffect[0].attributable) 'Provider recovery created the wrong database count.'
-    Require (@($ledger.caseLedger.outbox | Where-Object kind -EQ 'ProviderReplyLost').Count -ge 1) 'Lost reply was not recorded.'
+    $activity = Request maya GET /api/plans/P12 $null
+    Require (@($activity.activity | Where-Object kind -EQ 'ProviderReplyLost').Count -ge 1) 'Lost reply was not recorded.'
     Set-Controls $false $false $false $false
     $null = Request oliver POST /api/plans/P12/training $null
     $full = Wait-Plan maya P12 { param($plan) $plan.progress -eq 'complete' -and @($plan.timeline).Count -gt 0 }
     Require (@($full.tasks).Count -eq 5) 'The plan does not cover all five tasks.'
+    Require ($full.state -eq 'ready') 'Requests did not accept readiness.'
+    $accepted = Request oliver GET /api/operator/plans/P12/ledger $null
+    Require (@($accepted.caseLedger.outcomes | Where-Object accepted).Count -eq 5) 'Requests did not accept each task outcome.'
 
     $null = Request assistant POST /api/assistant/status @{ planId = 'P12' } 404
     $null = Request maya POST /api/plans/P12/grant @{ enabled = $true }
@@ -152,6 +166,8 @@ try {
     $after = @($releasedLedger.provider | Where-Object kind -EQ 'database')
     Require ($after.Count -eq 1 -and $after[0].reference -eq $dbEffect[0].reference -and $after[0].released -and
         $after[0].releaseKey -eq ('release-' + $dbEffect[0].operation)) 'Release did not target the original database.'
+    $confirmed = Wait-Ledger P12 { param($ledger) @($ledger.caseLedger.outcomes | Where-Object released).Count -eq 3 }
+    Require (@($confirmed.caseLedger.outbox | Where-Object kind -EQ 'ReleaseResource').Count -eq 3) 'Requests did not release each created resource once.'
     Write-Output 'Maya: lost provider reply recovered one resource. Timeline caught up, assistant revocation held, and cancellation preserved existing access.'
 
     $daniel = Request daniel POST /api/plans @{ id = 'P84'; ticket = 'Inventory database until sprint end and team onboarding.' } 201
@@ -185,6 +201,13 @@ try {
     Set-Controls $false $false $false $false
     $settled = Wait-Plan maya P13 { param($plan) $plan.progress -eq 'cancelled-settled' }
     Require (@($settled.tasks | Where-Object { $_.kind -eq 'database' -and $_.state -eq 'released' }).Count -eq 1) 'Cancellation failed to release the late allocation.'
+    $lateLedger = Wait-Ledger P13 {
+        param($ledger) @($ledger.caseLedger.outcomes | Where-Object { $_.task -eq 'database' -and $_.released }).Count -eq 1
+    }
+    $late = @($lateLedger.caseLedger.outcomes | Where-Object task -EQ 'database')
+    $lateEffect = @($lateLedger.provider | Where-Object kind -EQ 'database')
+    Require ($late.Count -eq 1 -and $late[0].reason -eq 'cancelled' -and $late[0].released -and
+        $lateEffect.Count -eq 1 -and $lateEffect[0].releaseKey -eq $late[0].releaseKey) 'The late success was not released once under its release key.'
     Write-Output 'Maya: a cancellation during an uncertain provider result released only that allocation.'
 
     if ($null -ne $server) {
@@ -204,7 +227,11 @@ try {
         param($plan)
         @($plan.tasks | Where-Object { $_.kind -eq 'database' -and $_.state -eq 'released' }).Count -eq 1
     }
-    Require ($expired.state -eq 'approved' -and $expired.progress -eq 'needs-attention') 'Expiry changed the approval or left readiness in place.'
+    Require ($expired.state -eq 'ready' -and $expired.progress -eq 'needs-attention') 'Expiry changed the case state or left the plan complete.'
+    Require (@($expired.activity | Where-Object kind -EQ 'DatabaseExpired').Count -eq 1) 'Expiry was not recorded.'
+    $null = Wait-Ledger P84 {
+        param($ledger) @($ledger.caseLedger.outcomes | Where-Object { $_.task -eq 'database' -and $_.released }).Count -eq 1
+    }
     Write-Output 'Daniel: database expiry released the exact allocation and retained the approval history.'
 }
 finally {

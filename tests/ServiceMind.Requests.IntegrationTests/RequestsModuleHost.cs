@@ -42,16 +42,19 @@ internal sealed class RequestsModuleHost : IAsyncDisposable
 
     public static FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 12, 19, 9, 30, 0, TimeSpan.Zero));
 
-    public static async Task<RequestsModuleHost> StartAsync(Action<RequestsOptions> engine, CancellationToken ct)
+    public static async Task<RequestsModuleHost> StartAsync(Action<RequestsOptions> engine, CancellationToken ct,
+        Action<IServiceCollection>? register = null, Action<RequestsOptions>? options = null)
     {
         var collection = new ServiceCollection();
         collection.AddLogging();
         collection.AddSingleton<TimeProvider>(Time);
         collection.AddSingleton<IAccessPolicyEvaluator, RolePolicy>();
+        register?.Invoke(collection);
         collection.AddRequestsModule(requests =>
         {
             engine(requests);
             requests.Reviewers.Add(new RequestsReviewer("inventory", "priya"));
+            options?.Invoke(requests);
         });
         var services = collection.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         await services.InitialiseRequestsModuleAsync(ct);
@@ -84,6 +87,16 @@ internal sealed class RequestsModuleHost : IAsyncDisposable
     {
         Assert.True(result.IsSuccess, $"Dispatch failed: {result.Problem?.Code}");
         Assert.Equal(RequestCodes.Changed, Assert.IsType<RequestOutcome.Conflict>(result.Value).Code);
+    }
+
+    public IServiceProvider Services => services;
+
+    public async Task<DispatchResult<RequestOutcome>> QueryAsync(ICallerContext caller, IQuery<RequestOutcome> query)
+    {
+        await using var scope = services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<ICallerContextAccessor>().Set(caller);
+        return await scope.ServiceProvider.GetRequiredService<IDispatcher>()
+            .TrySendAsync(query, TestContext.Current.CancellationToken);
     }
 
     public async ValueTask DisposeAsync() => await services.DisposeAsync();

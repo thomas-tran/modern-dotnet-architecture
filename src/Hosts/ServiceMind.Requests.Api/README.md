@@ -36,7 +36,7 @@ A stale revision returns 409. A read outside the actor's scope returns 404. A di
 
 Every refusal is an `application/problem+json` body with `type`, `title`, `status`, `detail` and a stable `reason`, such as `request-changed` or `caller-kind-not-allowed`. Scripts should match on `reason`. The host checks the caller before it reads a request body, so a missing actor returns 401 even when the body is malformed.
 
-Approval commits the case state, decision, directed allocation work and approval fact. Cancelling an approved case retains the decision and stages a separate instruction for the original operation. Sinew's message stager writes those envelopes in the same transaction: into the SQLite file's `outbox` table here, or into Sinew's PostgreSQL outbox on the durable stack. The SQLite outbox contains the work available for the next relay milestone. The companion's broker and provider walkthroughs describe the next integration.
+Approval commits the case state, decision, directed allocation work and approval fact. Cancelling an approved case retains the decision and stages a separate instruction for the original operation. Sinew's message stager writes those envelopes in the same transaction: into the SQLite file's `outbox` table here, or into Sinew's PostgreSQL outbox on the durable stack. This host runs no relay, so the SQLite outbox keeps those envelopes for inspection. The [onboarding demo](../../../guide/02-servicemind-demo.md) runs the relay, the broker and Fulfilment.
 
 ## Verify the lifecycle
 
@@ -49,4 +49,4 @@ $db = "artifacts/requests-$([Guid]::NewGuid().ToString('N')).db"
 & ./scripts/Test-Requests.ps1 -Binary $binary -Database $db
 ```
 
-The test exercises seven-day and three-day terms, rejected stale approval, denied callers and simultaneous competing approvals. The final read must show cancellation of revision 2 and the original decision and operation IDs. The script prints the retained SQLite path.
+The test exercises seven-day and three-day terms, rejected stale approval, denied callers and simultaneous competing approvals. It then replays the winning approval with its Idempotency-Key and expects the original decision, and expects 409 for the same key with revision 1 and for a new key. The final read must show cancellation of revision 2 and the original decision and operation IDs. The script prints the retained SQLite path.

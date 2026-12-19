@@ -36,12 +36,22 @@ internal static class Actors
     public static RequestsReviewer[] Grants { get; } = [new("inventory", "priya")];
 }
 
-/// <summary>The same rule as the lab host: the review policy admits the reviewer role.</summary>
+/// <summary>
+/// The same rule as the lab host: the review policy admits the reviewer role. The training policy admits the trainer
+/// role, which only the onboarding tests' callers carry.
+/// </summary>
 internal sealed class RolePolicy : IAccessPolicyEvaluator
 {
     public ValueTask<AccessDecision> EvaluateAsync(string policy, ICallerContext caller, CancellationToken ct) =>
-        new(policy == RequestsAccess.ReviewPolicy
-            && caller.Claims.Any(claim => claim.Type == ClaimTypes.Role && claim.Value == RequestsAccess.ReviewerRole)
-                ? AccessDecision.Allow
-                : AccessDecision.Deny("reviewer-required"));
+        new(policy switch
+        {
+            RequestsAccess.ReviewPolicy => Holds(caller, RequestsAccess.ReviewerRole),
+            RequestsAccess.TrainingPolicy => Holds(caller, RequestsAccess.TrainerRole),
+            _ => false
+        }
+            ? AccessDecision.Allow
+            : AccessDecision.Deny(policy == RequestsAccess.ReviewPolicy ? "reviewer-required" : "trainer-required"));
+
+    private static bool Holds(ICallerContext caller, string role) =>
+        caller.Claims.Any(claim => claim.Type == ClaimTypes.Role && claim.Value == role);
 }

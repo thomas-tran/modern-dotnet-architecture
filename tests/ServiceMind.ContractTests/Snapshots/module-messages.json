@@ -1,0 +1,83 @@
+[
+  {
+    "type": "ServiceMind.Requests.Contracts.FulfilRequestV1",
+    "name": "requests.fulfil-request",
+    "version": 1,
+    "kind": "event",
+    "destination": "fulfilment",
+    "payload": {
+      "requestId": "R42",
+      "revision": 2,
+      "operationId": "0f8e5d7c6b5a49382716f5e4d3c2b1a0",
+      "service": "database.dev",
+      "days": 3
+    }
+  },
+  {
+    "type": "ServiceMind.Requests.Contracts.CancelOperationV1",
+    "name": "requests.cancel-operation",
+    "version": 1,
+    "kind": "event",
+    "destination": "fulfilment",
+    "payload": {
+      "requestId": "R42",
+      "revision": 2,
+      "operationId": "0f8e5d7c6b5a49382716f5e4d3c2b1a0",
+      "cancelledAt": "2026-12-19T09:30:00+00:00"
+    }
+  },
+  {
+    "type": "ServiceMind.Requests.Contracts.RequestApprovedV1",
+    "name": "requests.request-approved",
+    "version": 1,
+    "kind": "integration-event",
+    "destination": "approvals",
+    "payload": {
+      "requestId": "R42",
+      "revision": 2,
+      "decisionId": "5c1d6e2f7a8b49c0b1d2e3f405162738",
+      "decidedAt": "2026-12-19T09:30:00+00:00"
+    }
+  },
+  {
+    "type": "ServiceMind.Requests.Contracts.ReleaseResourceV1",
+    "name": "requests.release-resource",
+    "version": 1,
+    "kind": "event",
+    "destination": "fulfilment",
+    "payload": {
+      "requestId": "R42",
+      "operationId": "0f8e5d7c6b5a49382716f5e4d3c2b1a0",
+      "reference": "db-r42",
+      "releaseKey": "release-0f8e5d7c6b5a49382716f5e4d3c2b1a0"
+    }
+  },
+  {
+    "type": "ServiceMind.Fulfilment.Contracts.ResourceProvisionedV1",
+    "name": "fulfilment.resource-provisioned",
+    "version": 1,
+    "kind": "integration-event",
+    "destination": "resource-outcomes",
+    "payload": {
+      "requestId": "R42",
+      "revision": 2,
+      "operationId": "0f8e5d7c6b5a49382716f5e4d3c2b1a0",
+      "task": "database",
+      "reference": "db-r42",
+      "attributable": true
+    }
+  },
+  {
+    "type": "ServiceMind.Fulfilment.Contracts.ResourceReleasedV1",
+    "name": "fulfilment.resource-released",
+    "version": 1,
+    "kind": "integration-event",
+    "destination": "resource-outcomes",
+    "payload": {
+      "requestId": "R42",
+      "operationId": "0f8e5d7c6b5a49382716f5e4d3c2b1a0",
+      "releaseKey": "release-0f8e5d7c6b5a49382716f5e4d3c2b1a0",
+      "outcome": "released"
+    }
+  }
+]

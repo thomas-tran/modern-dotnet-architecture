@@ -1,0 +1,97 @@
+intake.anonymous-list: 401
+intake.create: 201 state=draft revision=0 days=null reuse=false decision=none contractor=false training=false grant=false candidate=null/rules fallback progress=draft tasks=[]
+intake.repeat: 200 state=draft revision=0 days=null reuse=false decision=none contractor=false training=false grant=false candidate=null/rules fallback progress=draft tasks=[]
+intake.changed-ticket: 409
+intake.other-owner: 404
+intake.invalid-id: 400
+intake.long-ticket: 400
+intake.reviewer-submits: 403
+intake.agent-submits: 403
+intake.read-as-maya: 200 state=draft revision=0 days=null reuse=false decision=none contractor=false training=false grant=false candidate=null/rules fallback progress=draft tasks=[]
+intake.read-as-daniel: 404
+intake.read-as-priya: 200 state=draft revision=0 days=null reuse=false decision=none contractor=false training=false grant=false candidate=null/rules fallback progress=draft tasks=[]
+intake.read-as-other-reviewer: 404
+intake.read-as-oliver: 200 state=draft revision=0 days=null reuse=false decision=none contractor=false training=false grant=false candidate=null/rules fallback progress=draft tasks=[]
+intake.read-as-assistant: 404
+intake.list-as-maya: 200 ids=[P21]
+intake.list-as-daniel: 200 ids=[]
+intake.list-as-priya: 200 ids=[P21]
+intake.list-as-oliver: 200 ids=[P21]
+terms.create: 201 state=draft revision=0 days=null reuse=false decision=none contractor=false training=false grant=false candidate=null/rules fallback progress=draft tasks=[]
+terms.zero-days: 400
+terms.eight-days: 400
+terms.reuse-five-days: 400
+terms.reuse-three-days: 200 state=pending-review revision=1 days=3 reuse=true decision=none contractor=false training=false grant=false candidate=null/rules fallback progress=pending-review tasks=[]
+terms.unchanged: 200 state=pending-review revision=1 days=3 reuse=true decision=none contractor=false training=false grant=false candidate=null/rules fallback progress=pending-review tasks=[]
+terms.stale: 409
+terms.other-owner: 404
+terms.reviewer: 404
+terms.agent: 403
+terms.daniel-create: 201 state=draft revision=0 days=null reuse=false decision=none contractor=true training=false grant=false candidate=3/rules fallback progress=draft tasks=[]
+terms.daniel-reuse: 400
+terms.daniel-separate: 200 state=pending-review revision=1 days=3 reuse=false decision=none contractor=true training=false grant=false candidate=3/rules fallback progress=pending-review tasks=[]
+approval.terms: 200 state=pending-review revision=1 days=3 reuse=false decision=none contractor=false training=false grant=false candidate=null/rules fallback progress=pending-review tasks=[]
+approval.owner: 403
+approval.agent: 403
+approval.other-tenant: 404
+approval.stale: 409
+approval.long-key: 400
+approval.race: 200,409
+approval.winner: 200 revision=1 decision=D1
+approval.replay-winner: 200 revision=1 decision=D1
+approval.replay-loser: 409
+approval.key-other-revision: 409
+approval.new-key: 409
+approval.read: 200 state=approved revision=1 days=3 reuse=false decision=D1 contractor=false training=false grant=false candidate=null/rules fallback progress=awaiting-fulfilment tasks=[database:retained:O1:owned=false,repository:retained:O2:owned=false,tools:retained:O3:owned=false,training:retained:O4:owned=false,workspace:retained:O5:owned=false]
+approval.read-again: 200 state=approved revision=1 days=3 reuse=false decision=D1 contractor=false training=false grant=false candidate=null/rules fallback progress=awaiting-fulfilment tasks=[database:retained:O1:owned=false,repository:retained:O2:owned=false,tools:retained:O3:owned=false,training:retained:O4:owned=false,workspace:retained:O5:owned=false]
+approval.ledger: 200 staged=[LaunchPlanx1,PlanApprovedx1,PlanSubmittedx1,TermsConfirmedx1]
+approval.ledger-as-maya: 403
+approval.key-97-characters: 400
+cancel-before.stale: 409
+cancel-before.other-owner: 404
+cancel-before.cancel: 200 state=cancelled revision=1 days=3 reuse=false decision=none contractor=false training=false grant=false candidate=null/rules fallback progress=cancelled-settled tasks=[]
+cancel-before.repeat: 200 state=cancelled revision=1 days=3 reuse=false decision=none contractor=false training=false grant=false candidate=null/rules fallback progress=cancelled-settled tasks=[]
+cancel-before.approve: 409
+cancel-before.terms: 409
+cancel-before.ledger: 200 staged=[PlanCancelledx1,PlanSubmittedx1,TermsConfirmedx1]
+cancel-after.approve: 200 revision=1 decision=D2
+cancel-after.stale: 409
+cancel-after.cancel: 200 state=cancelled revision=1 days=3 reuse=false decision=D2 contractor=false training=false grant=false candidate=null/rules fallback progress=cancelled-settled tasks=[database:cancelled:O6:owned=false,repository:cancelled:O7:owned=false,tools:cancelled:O8:owned=false,training:cancelled:O9:owned=false,workspace:cancelled:O10:owned=false]
+cancel-after.replay-approval: 200 revision=1 decision=D2
+cancel-after.ledger: 200 staged=[LaunchPlanx1,PlanApprovedx1,PlanCancelledx1,PlanSubmittedx1,TermsConfirmedx1]
+grant.agent-before: 404
+grant.status-before: 404
+grant.enable: 200 durationMinutes=10 enabled=true
+grant.agent-read: 200 fields=[id,progress,revision,state,tasks] state=draft progress=draft
+grant.status: 200 fields=[id,progress,revision,state,tasks] state=draft progress=draft
+grant.status-as-user: 403
+grant.agent-terms: 403
+grant.agent-stream: 200 {"id":"P26","state":"draft","revision":0,"progress":"draft","tasks":[]}
+grant.other-owner: 404
+grant.daniel-own-plan: 404
+grant.disable: 200 durationMinutes=10 enabled=false
+grant.agent-after-disable: 404
+grant.re-enable: 200 durationMinutes=10 enabled=true
+grant.agent-after-expiry: 404
+grant.owner-view: 200 state=draft revision=0 days=null reuse=false decision=none contractor=false training=false grant=false candidate=null/rules fallback progress=draft tasks=[]
+evidence.challenge-as-maya: 404
+evidence.challenge: 201 revision=1 nonce-length=48
+evidence.revise-terms: 200 state=pending-review revision=2 days=2 reuse=false decision=none contractor=true training=false grant=false candidate=3/rules fallback progress=pending-review tasks=[]
+evidence.verify-old-revision: 409
+evidence.challenge-current: 201 revision=2 nonce-length=48
+evidence.present-current: 200 True
+evidence.verify-as-maya: 409
+evidence.verify: 200 revision=2 verified=true course=inventory-safe-development disclosed=[course,trainingPassed]
+evidence.replay: 409
+evidence.read: 200 state=pending-review revision=2 days=2 reuse=false decision=none contractor=true training=true grant=false candidate=3/rules fallback progress=pending-review tasks=[]
+evidence.ledger: 200 staged=[PlanSubmittedx1,TermsConfirmedx2,TrainingVerifiedx1]
+fulfilment.training-too-early: 409
+fulfilment.waiting-training: 200 state=approved revision=1 days=3 reuse=false decision=D1 contractor=false training=false grant=false candidate=null/rules fallback progress=waiting-training tasks=[database:ready:O1:ref=database-<id>:owned=true,repository:waiting-training:O2:owned=false,tools:ready:O3:ref=tools-<id>:owned=true,training:ready:O4:ref=training-<id>:owned=false,workspace:waiting-training:O5:owned=false]
+fulfilment.training-as-maya: 403
+fulfilment.training: 200 assistantGrant=false contractor=false days=3 reuseDatabase=false revision=1 trainingCurrent=true
+fulfilment.complete: 200 state=approved revision=1 days=3 reuse=false decision=D1 contractor=false training=true grant=false candidate=null/rules fallback progress=complete tasks=[database:ready:O1:ref=database-<id>:owned=true,repository:ready:O2:ref=inventory-contributor-maya:owned=false,tools:ready:O3:ref=tools-<id>:owned=true,training:ready:O4:ref=training-<id>:owned=false,workspace:ready:O5:ref=workspace-<id>:owned=true]
+fulfilment.cancelled-after-approval: 200 state=cancelled revision=1 days=3 reuse=false decision=D2 contractor=false training=false grant=false candidate=null/rules fallback progress=cancelled-settled tasks=[database:cancelled:O6:owned=false,repository:cancelled:O7:owned=false,tools:cancelled:O8:owned=false,training:cancelled:O9:owned=false,workspace:cancelled:O10:owned=false]
+fulfilment.cancel: 200 state=cancelled revision=1 days=3 reuse=false decision=D1 contractor=false training=true grant=false candidate=null/rules fallback progress=cancelled-cleanup-pending tasks=[database:release-pending:O1:ref=database-<id>:owned=true,repository:preserved:O2:ref=inventory-contributor-maya:owned=false,tools:release-pending:O3:ref=tools-<id>:owned=true,training:preserved:O4:ref=training-<id>:owned=false,workspace:release-pending:O5:ref=workspace-<id>:owned=true]
+fulfilment.cancelled: 200 state=cancelled revision=1 days=3 reuse=false decision=D1 contractor=false training=true grant=false candidate=null/rules fallback progress=cancelled-settled tasks=[database:released:O1:ref=database-<id>:owned=true,repository:preserved:O2:ref=inventory-contributor-maya:owned=false,tools:released:O3:ref=tools-<id>:owned=true,training:preserved:O4:ref=training-<id>:owned=false,workspace:released:O5:ref=workspace-<id>:owned=true]
+fulfilment.ledger: 200 staged=[LaunchPlanx1,PlanApprovedx1,PlanCancelledx1,PlanSubmittedx1,ResourceReleasedx3,TaskOutcomex5,TermsConfirmedx1,TrainingVerifiedx1]
+fulfilment.ledger-cancelled-after-approval: 200 staged=[LaunchPlanx1,PlanApprovedx1,PlanCancelledx1,PlanSubmittedx1,TermsConfirmedx1]

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The public surface of the Fulfilment module: the version 1 resource outcomes it publishes for Requests, their
+    destination and JSON metadata, and the reader other modules and hosts use for task state and activity. Other
+    modules may reference this project; they never reference ServiceMind.Fulfilment itself.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Sinew.Abstractions" />
+  </ItemGroup>
+</Project>

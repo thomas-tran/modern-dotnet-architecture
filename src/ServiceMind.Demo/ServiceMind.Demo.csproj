@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
+    <!-- The host composes the modules. It may use their public entry points; other modules see only contracts. -->
+    <ProjectReference Include="../Modules/Requests/ServiceMind.Requests/ServiceMind.Requests.csproj" />
+    <ProjectReference Include="../Modules/Fulfilment/ServiceMind.Fulfilment/ServiceMind.Fulfilment.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="SdJwt.Net" />
     <PackageReference Include="Sinew" />

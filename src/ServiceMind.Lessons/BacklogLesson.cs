@@ -5,9 +5,9 @@ internal static class BacklogLesson
     public static (long Pending, long Seconds) Calculate(int arrival, int service,
         int outageSeconds)
     {
-        if (arrival < 0 || service < 0 || outageSeconds < 0)
-            throw new ArgumentOutOfRangeException(nameof(arrival),
-                "Rates and outage must be non-negative.");
+        ArgumentOutOfRangeException.ThrowIfNegative(arrival);
+        ArgumentOutOfRangeException.ThrowIfNegative(service);
+        ArgumentOutOfRangeException.ThrowIfNegative(outageSeconds);
         var pending = checked((long)arrival * outageSeconds);
         if (pending == 0) return (0, 0);
         if (service <= arrival)

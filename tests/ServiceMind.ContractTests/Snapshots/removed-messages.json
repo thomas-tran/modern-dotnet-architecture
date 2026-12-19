@@ -1,0 +1,7 @@
+[
+  {
+    "name": "fulfilment.task-progressed",
+    "version": 1,
+    "reason": "Task activity is a local read through IFulfilmentReader; Requests learns outcomes from resource-outcomes."
+  }
+]
