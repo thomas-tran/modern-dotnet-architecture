@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Data.Common;
-using Npgsql;
 
 namespace ServiceMind.Demo;
 
@@ -10,8 +9,7 @@ public sealed partial class DemoStore
     private static readonly string[] TaskKinds = ["repository", "database", "tools", "workspace", "training"];
     private readonly Sql sql;
 
-    public DemoStore(string file) => sql = new(file);
-    internal DemoStore(NpgsqlDataSource database) => sql = new(database);
+    internal DemoStore(Sql sql) => this.sql = sql;
     private static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
     internal void Initialise() => sql.Write(session =>
@@ -86,9 +84,6 @@ public sealed partial class DemoStore
         CREATE INDEX IF NOT EXISTS tasks_state ON tasks(state,tenant,plan);
         """;
 
-    internal static bool ValidId(string? id) => id is { Length: > 0 and <= 64 }
-        && id.All(c => char.IsAsciiLetterOrDigit(c) || c == '-');
-
     internal object List(DemoActor actor) => sql.Read(session =>
     {
         if (actor.Kind != Sinew.CallerKind.User) return Array.Empty<object>();
@@ -131,7 +126,8 @@ public sealed partial class DemoStore
         if (plan is null) return Hidden();
         if (actor.Kind == Sinew.CallerKind.Agent)
         {
-            if (actor.ServiceId != "assistant" || (actor.IsFixture && actor.ActingFor != plan.Owner) || !HasGrant(session, plan))
+            // The agent reads only for the person it acts for. No acting-for, no access, in every profile.
+            if (actor.ServiceId != "assistant" || actor.ActingFor is null || actor.ActingFor != plan.Owner || !HasGrant(session, plan))
                 return Hidden();
             return DemoReply.Ok(ProgressView(session, plan));
         }

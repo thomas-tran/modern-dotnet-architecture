@@ -22,6 +22,7 @@ flowchart TB
     Confirm --> Current[Guard current input version]
     Current --> Review[Create reviewable terms]
     Review --> Human[Separate human approval]
+    class Confirm,Human person
 ```
 
 *Figure 20.1. Checks accumulate evidence for a particular purpose. A later decision must not assume a property that no earlier stage established.*
@@ -31,6 +32,8 @@ Treat duplicate JSON members as ambiguous input at this boundary. If one compone
 Use exact fields for this candidate write contract. An extra `approved` field asks the receiver to interpret authority that the model cannot establish. Reject it. This policy differs from the tolerant old-reader example in Chapter 12 because the purposes of those boundaries differ.
 
 Null duration represents missing information. Replacing it with the catalogue maximum invents a request. Unknown resource codes require a catalogue choice or clarification, rather than being passed to a provider as free text.
+
+**Alternatives.** Microsoft.Extensions.AI offers `GetResponseAsync<T>` on `IChatClient`. It derives a JSON schema from a C# type, requests that format and returns a `ChatResponse<T>` whose `TryGetResult` deserialises the reply. Its documentation warns that models are not guaranteed to honour the requested schema. Unless you pass your own `JsonSerializerOptions`, it deserialises with `AIJsonUtilities.DefaultOptions`, which keeps the lenient System.Text.Json defaults: an extra `approved` member is skipped and a repeated `durationDays` keeps its last value. `JsonSerializerOptions.Strict`, added in .NET 10, rejects both. The typed method can replace hand-written schema and decoding code. It cannot replace the catalogue, evidence and freshness checks, which still decide whether a typed value may proceed. [Typed chat responses and TryGetResult](https://learn.microsoft.com/dotnet/api/microsoft.extensions.ai.chatresponse-1) · [Strict JSON options in .NET 10](https://learn.microsoft.com/dotnet/core/whats-new/dotnet-10/libraries#strict-json-serialization-options)
 
 ## Run the saved candidate through a validator
 
@@ -164,6 +167,18 @@ A model-selected tool call is also a structured proposal. Even perfect schema co
 ### Exercise the acceptance decision
 
 Start with the saved null-duration candidate. Change the duration to 7. Predict the validator's result and explain why it is still insufficient. Then change the phrase to words absent from the ticket. The first is a semantic problem left open by the fixture. The second is a support check the fixture can reject.
+
+## Run, expect, break
+
+**Run.** From the repository root, run the validator from "Run the saved candidate through a validator" on the fixture saved in Chapter 19.
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- candidate artifacts/reader-labs/ai/candidate.json
+```
+
+**Expect.** The command ends with `Saved sprint-end candidate: clarify`, after `Boundary checks pass; semantic negation still needs the task rubric.`
+
+**Break.** Give the saved object two duration members instead of one: `{"serviceCode":"database.dev","durationDays":null,"durationDays":7,"evidence":"until sprint end"}`. Run the same command. It prints the boundary-check line, then `InvalidDataException: Duplicate JSON member.` and exits with code 1. The parser rejects the ambiguous object before any field check, so no later component can choose between the unknown duration and seven days.
 
 Now consider Maya asking “What is the maximum duration Inventory permits?” That is a different question from how long she needs the database. The catalogue can answer the limit, and narrative documentation may explain why it exists. Chapter 21 obtains permitted source material without letting the explanation rewrite the accepted terms.
 

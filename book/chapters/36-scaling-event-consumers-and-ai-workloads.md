@@ -24,6 +24,9 @@ flowchart TB
     F2 --> P
     A[Approval topic] --> N[Notifications subscription]
     A --> T[Timeline subscription]
+    class Q,A,N,T messaging
+    class S store
+    class P external
 ```
 
 *Figure 36.1. Replicas share work within one logical recipient. Separate subscribers retain independent delivery, while all Fulfilment replicas remain subject to the same provider quota.*
@@ -36,7 +39,7 @@ The same rule applies to provider operations. The retry remains an attempt at O7
 
 Chapter 35's model accumulated 2,400 operations during a sixty-second outage at forty arrivals per second. At sixty completions per second after recovery, twenty per second remain available for draining. The ideal drain time is 120 seconds.
 
-Change the available completion rate to forty. New arrivals consume the whole capacity, so the backlog stays at 2,400. Reduce arrivals to thirty while retaining forty completions per second and the ideal drain time becomes 240 seconds.
+Change the available completion rate to forty. New arrivals consume the whole capacity, so the backlog stays at 2,400. Keep the 2,400 already pending, reduce arrivals to thirty and retain forty completions per second: the ideal drain time becomes 240 seconds. The companion's `backlog 30 40 60` command gives 180 seconds instead, because it also lowers the arrivals during the outage, leaving a smaller backlog of 1,800.
 
 These calculations assume steady rates, no retries and equally sized operations. Use them to expose an impossible expectation before running a test. Real drain time also depends on the distribution of provider delays, database contention and failures.
 
@@ -52,7 +55,9 @@ A process-local limiter coordinates one process. If two replicas each use the ac
 
 Transport **prefetch** receives deliveries ahead of available handlers. It can reduce receive latency but also retains work inside a busy client. Large prefetch cannot repair provider saturation. It can make redistribution slower and consume message-lock time before useful processing begins.
 
-Start with bounded handler concurrency and prefetch, then inspect the chosen Sinew transport's actual controls. The pinned adapters have different settlement and ordering behaviours. Do not assume that an option name carries identical guarantees across RabbitMQ and Service Bus. [RabbitMQ adapter](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/transports/rabbitmq.md) · [Service Bus adapter](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/transports/azure-service-bus.md)
+Start with bounded handler concurrency and prefetch, then inspect the chosen Sinew transport's actual controls. The pinned adapters have different settlement and ordering behaviours. Do not assume that an option name carries identical guarantees across RabbitMQ and Service Bus. [RabbitMQ adapter](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/transports/rabbitmq.md) · [Service Bus adapter](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/transports/azure-service-bus.md)
+
+**Alternatives.** Azure Container Apps scales replicas through KEDA rules. A custom rule such as the Service Bus scaler sets the desired replica count to the queue length divided by a `messageCount` target, up to `maxReplicas`. It measures waiting work, not provider capacity, so under this chapter's quota it would add replicas that only wait. Use it where the downstream stage has spare capacity, with `maxReplicas` kept within the shared quota. `System.Threading.RateLimiting` provides token bucket, fixed window, sliding window and concurrency limiters. Sinew 1.0.0 has no consumer-side rate limiter, so a limiter around the provider call is a reasonable addition. Its counters live in each process, so give each replica a share of the account's allowance. [Set scaling rules in Azure Container Apps](https://learn.microsoft.com/azure/container-apps/scale-app) · [Rate limiting with multiple app instances](https://learn.microsoft.com/aspnet/core/performance/rate-limit#rate-limiting-with-multiple-app-instances)
 
 ## Preserve order where the business needs it
 
@@ -63,6 +68,56 @@ Give R42 its own ordered queue and follow two inputs. The provider is preparing 
 Transport features also differ in scope. RabbitMQ's single-active-consumer configuration concerns a queue. Service Bus sessions can group related deliveries under a session identifier when the client and receiver are configured accordingly. Neither establishes that every path changing the same case has joined one global ordering mechanism.
 
 Test one slow case alongside many independent cases. Require unrelated work to progress within the declared objective. Then deliver a late success for the cancelled operation and require the original cleanup obligation to survive. A throughput improvement that revives a cancelled case fails the experiment.
+
+Before Alex changes a replica count, the capacity, quota and ordering rules can be checked together. Save the complete listing as Chapter36.cs outside another project. With .NET 10, run `dotnet run --file Chapter36.cs`.
+
+Each case is a replica plan: how many Fulfilment replicas run, how many provider starts each may make per second, the arrival rate, and whether deliveries for one case reach one handler at a time. The backlog is the 2,400 pending allocations from Chapter 35.
+
+```csharp
+// May Fulfilment run this replica plan against the provider account's quota?
+const int AccountLimit = 40; // provider starts per second, across the whole account
+const int Backlog = 2400;    // pending allocations after Chapter 35's outage
+
+var cases = new (string Name, Plan Plan, string Expected)[]
+{
+    ("one replica, arrivals 30/s", new(1, 40, 30, OrderedByCase: true), "drains in 240 s"),
+    ("two replicas at 40/s each", new(2, 40, 30, true),
+        "refused: 80 starts/s exceeds the account's 40"),
+    ("two replicas sharing 40/s", new(2, 20, 30, true), "drains in 240 s"),
+    ("two replicas, arrivals 40/s", new(2, 20, 40, true),
+        "refused: no spare capacity, 2400 stay pending"),
+    ("two replicas, no per-case order", new(2, 20, 30, false),
+        "refused: R42's deliveries could overtake each other"),
+};
+
+foreach (var (name, plan, expected) in cases)
+{
+    var actual = Capacity.Check(plan, AccountLimit, Backlog);
+    Console.WriteLine($"{name} -> {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException(name);
+}
+
+record Plan(int Replicas, int StartsPerReplica, int Arrivals, bool OrderedByCase);
+
+static class Capacity
+{
+    public static string Check(Plan plan, int accountLimit, int backlog)
+    {
+        var starts = plan.Replicas * plan.StartsPerReplica;
+        if (starts > accountLimit)
+            return $"refused: {starts} starts/s exceeds the account's {accountLimit}";
+        if (plan.Replicas > 1 && !plan.OrderedByCase)
+            return "refused: R42's deliveries could overtake each other";
+        var spare = starts - plan.Arrivals;
+        if (spare <= 0)
+            return $"refused: no spare capacity, {backlog} stay pending";
+        return $"drains in {(backlog + spare - 1) / spare} s";
+    }
+}
+```
+
+Two replicas sharing the allowance drain in the same 240 seconds as one replica. The second replica may help availability, but it cannot shorten the drain while the provider remains the limit. Refusing the other plans here costs less than discovering them as provider refusals during recovery.
 
 ## Separate inference admission from fulfilment
 
@@ -114,6 +169,33 @@ Retain an improvement only when its stated benefit appears without violating the
 One Fulfilment replica and the web host compete for memory with local inference. The provider quota is unchanged. Would another Fulfilment replica help?
 
 First separate the hypotheses. Is memory pressure delaying the web path, or is the provider limiting completion? A separate inference host may protect request latency without increasing allocation throughput. A provider quota change may improve completion without fixing memory pressure. These require different measurements and different changes.
+
+## Run, expect, break
+
+**Run.** Save the listing from "Preserve order where the business needs it" as Chapter36.cs in an empty folder outside another project, then run it from that folder.
+
+```powershell
+dotnet run --file Chapter36.cs
+```
+
+**Expect.** Five lines, one per plan. The first three show that sharing the quota between two replicas leaves the drain unchanged, while giving each replica the full allowance is refused:
+
+```text
+one replica, arrivals 30/s -> drains in 240 s
+two replicas at 40/s each -> refused: 80 starts/s exceeds the account's 40
+two replicas sharing 40/s -> drains in 240 s
+```
+
+**Break.** In `Capacity.Check`, delete the two lines that compare `starts` with `accountLimit`, so each replica's own setting is trusted. The run stops at the second plan:
+
+```text
+two replicas at 40/s each -> drains in 48 s
+Unhandled exception. System.InvalidOperationException: two replicas at 40/s each
+```
+
+Without the account-wide check, the calculation promises a 48-second drain that the provider would answer with refusals and retries. A limit checked one replica at a time cannot see the other replica's starts.
+
+**Companion lab.** The service-desk companion bounds remediation, paging and inference work with leases and rate limits. [Companion labs and pilot evidence](../COMPANION-LABS.md)
 
 If a second worker moves waiting jobs from the broker into the provider table, splitting Fulfilment into another service would move the same wait again. If inference bursts exhaust the web host’s memory, moving the model process could protect intake immediately. Chapter 37 uses those two findings to choose the smallest change that addresses each pressure.
 

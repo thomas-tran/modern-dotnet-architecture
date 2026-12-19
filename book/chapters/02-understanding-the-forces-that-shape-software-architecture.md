@@ -124,6 +124,62 @@ Use the following review for the proposed approval path.
 5. **Define the evidence.** Inspect the saved decision, pending work and eventual delivery. Repeating approval must leave one intended decision.
 6. **Record the cost.** The team accepts a worker and backlog monitoring. Agree who investigates work that remains pending.
 
+Save the complete listing as Chapter02.cs outside another project. With .NET 10, run `dotnet run --file Chapter02.cs`.
+
+The listing applies this scenario to three designs for the approval path. It also applies the constraint from the start of the chapter: the first exercise must run on a developer's computer. Predict which design survives before running it.
+
+```csharp
+// Scenario: Priya approves while one dependency is down.
+// Constraint: the first exercise must run on a developer's computer.
+var direct = new Design("email in the request", KeepsObligation: false, NeedsCloud: false);
+var cloud = new Design("managed cloud queue", KeepsObligation: true, NeedsCloud: true);
+var outbox = new Design("decision with obligation", KeepsObligation: true, NeedsCloud: false);
+
+var cases = new[]
+{
+    (direct, Outage.Nothing, Reply.Recorded),
+    (direct, Outage.Email, Reply.ErrorAfterSave),
+    (cloud, Outage.Email, Reply.BreaksConstraint),
+    (outbox, Outage.Email, Reply.RecordedEmailPending),
+    (outbox, Outage.Database, Reply.NotRecorded)
+};
+
+foreach (var (design, outage, expected) in cases)
+{
+    var actual = Review.Answer(design, outage);
+    Console.WriteLine($"{design.Name}, {outage.ToString().ToLower()} down -> {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException(design.Name);
+}
+
+var chosen = new[] { direct, cloud, outbox }.Single(Review.Acceptable);
+Console.WriteLine($"Chosen: {chosen.Name}");
+if (chosen != outbox)
+    throw new InvalidOperationException("Wrong design chosen.");
+
+record Design(string Name, bool KeepsObligation, bool NeedsCloud);
+enum Outage { Nothing, Email, Database }
+enum Reply { Recorded, RecordedEmailPending, NotRecorded, ErrorAfterSave, BreaksConstraint }
+
+static class Review
+{
+    public static Reply Answer(Design design, Outage outage)
+    {
+        if (design.NeedsCloud) return Reply.BreaksConstraint;
+        if (outage == Outage.Database) return Reply.NotRecorded;
+        if (outage == Outage.Nothing) return Reply.Recorded;
+        return design.KeepsObligation ? Reply.RecordedEmailPending : Reply.ErrorAfterSave;
+    }
+
+    // A design passes when no outage leaves Priya unsure and no constraint is broken.
+    public static bool Acceptable(Design design) => Enum.GetValues<Outage>()
+        .All(outage => Answer(design, outage)
+            is not (Reply.ErrorAfterSave or Reply.BreaksConstraint));
+}
+```
+
+The first two lines replay Oliver's request from the opening: the same design passes with nothing down and fails when email is down. The managed queue would keep the obligation, but the review refuses it first because it breaks a stated constraint. With the decision store down, the chosen design reports NotRecorded rather than a confirmation it cannot honour.
+
 Repeat the review with a cross-tenant read. This time the expected outcome is a denial with no disclosed case details. The design needs a trusted caller context and a scoped lookup. A worker or retry policy contributes little to that particular requirement.
 
 ## Exercise the trade-off
@@ -132,6 +188,27 @@ A support dashboard lists approved requests awaiting resources. The dashboard re
 
 Should the dashboard temporarily show an old status? For an investigation screen, that may be acceptable if the delay is visible. Should clicking Retry from that screen create another resource? That action must consult current authoritative state and the original operation before proceeding.
 
-Explain this distinction in a review note. Name the tolerated delay, the operation whose correctness must hold, and the evidence a test would collect. This gives a concrete foundation for the local application tour in Chapter 3.
+## Run, expect, break
+
+**Run.** Save the listing from "Walk through an architectural review" as Chapter02.cs in an empty directory outside another project, then run it from that directory.
+
+```powershell
+dotnet run --file Chapter02.cs
+```
+
+**Expect.** Five scenario lines, then the choice:
+
+```text
+email in the request, nothing down -> Recorded
+email in the request, email down -> ErrorAfterSave
+managed cloud queue, email down -> BreaksConstraint
+decision with obligation, email down -> RecordedEmailPending
+decision with obligation, database down -> NotRecorded
+Chosen: decision with obligation
+```
+
+**Break.** Delete the line `if (design.NeedsCloud) return Reply.BreaksConstraint;` from `Review.Answer` and run it again. The third line becomes `managed cloud queue, email down -> RecordedEmailPending`, and the program stops with `System.InvalidOperationException: managed cloud queue`. Without the constraint, the cloud design looks as reliable as the chosen one, so a review has to check stated constraints as well as quality scenarios.
+
+Explain the dashboard distinction from the exercise in a review note. Name the tolerated delay, the operation whose correctness must hold, and the evidence a test would collect. This gives a concrete foundation for the local application tour in Chapter 3.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](01-the-architecture-behind-a-simple-request.md) · [Next chapter](03-introducing-servicemind-our-reference-application.md)

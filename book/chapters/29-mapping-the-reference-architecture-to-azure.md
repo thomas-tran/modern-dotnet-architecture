@@ -40,14 +40,14 @@ Use a concrete route table.
 
 The two approval subscriptions are independent. Two replicas of Notifications share notification work. They must not take Timeline's messages or replace its inbox scope.
 
-A queue declaration alone does not determine business order. Repeated delivery and cross-destination ordering still need the application guards from Part III. The broker can suppress some duplicate deliveries. Fulfilment still tracks the original allocation (O7) so it can look up what the provider did if a reply goes missing.
+A queue declaration alone does not determine business order. Repeated delivery and cross-destination ordering still need the application guards from Part III. Service Bus duplicate detection discards a repeated send with the same message ID inside its window. It does nothing about a redelivery after a lost lock, so the consumer's inbox stays the authority. Fulfilment still tracks the original allocation (O7) so it can look up what the provider did if a reply goes missing.
 
 ```mermaid
 flowchart TB
     accTitle: Figure 29.1
     accDescr: The web role records changes in PostgreSQL and a relay sends committed work to Service Bus. Fulfilment uses its command queue and the provider. Notifications and Timeline each receive approvals from their own subscription. The outcome topic carries the provider result back to Requests.
     Client[Employee and reviewer] --> Web[Requests web and outcome role]
-    Web --> DB[Owned PostgreSQL records]
+    Web --> DB[(Owned PostgreSQL records)]
     DB --> Relay[Active outbox relay]
     Relay --> Commands[Service Bus fulfilment queue]
     Relay --> Approvals[Service Bus approvals topic]
@@ -58,6 +58,10 @@ flowchart TB
     F --> DB
     Relay --> Outcomes[Resource-outcomes topic]
     Outcomes --> Web
+    class Client person
+    class DB store
+    class Relay,Commands,Approvals,N,T,Outcomes messaging
+    class Provider external
 ```
 
 *Figure 29.1. The relay publishes committed work from its owned outgoing paths. Provider outcomes return through a separate subscription, while observers retain independent work.*
@@ -75,6 +79,58 @@ Container Apps supports declared scaling rules and replica limits. For an always
 Separate three observations in the test: oldest pending outbox age, broker delivery state and consumer job age. A zero broker depth may mean no work, an inactive publisher or work already held elsewhere.
 
 Do not use faster scale-out as a remedy for a permanently invalid contract. A rejected payload remains a contract problem regardless of replica count.
+
+### Refuse a mapping that drops a guarantee
+
+Each row of the first table names a responsibility before a product, because a cheaper product can look equivalent until a delivery repeats or the relay stops. The listing writes three guarantees from this chapter as flags and checks six proposed mappings against them. A mapping is accepted only when it provides every guarantee its responsibility needs.
+
+Save the complete listing as Chapter29.cs outside another project. With .NET 10, run `dotnet run --file Chapter29.cs`.
+
+```csharp
+var required = new Dictionary<string, Guarantee>
+{
+    ["Outbox relay"] = Guarantee.NoticesPendingRows,
+    ["Fulfilment inbox"] = Guarantee.DropsRepeatedSend | Guarantee.DropsRedelivery,
+    ["Timeline delivery"] = Guarantee.OwnRetainedPath,
+};
+
+var cases = new (string Responsibility, string Mapping, Guarantee Provides, string Expected)[]
+{
+    ("Outbox relay", "worker with one active replica",
+        Guarantee.NoticesPendingRows, "accept"),
+    ("Outbox relay", "scale to zero on queue depth",
+        Guarantee.None, "refuse: NoticesPendingRows"),
+    ("Fulfilment inbox", "PostgreSQL inbox per consumer and message",
+        Guarantee.DropsRepeatedSend | Guarantee.DropsRedelivery, "accept"),
+    ("Fulfilment inbox", "Service Bus duplicate detection",
+        Guarantee.DropsRepeatedSend, "refuse: DropsRedelivery"),
+    ("Timeline delivery", "own approvals subscription",
+        Guarantee.OwnRetainedPath, "accept"),
+    ("Timeline delivery", "share the notifications subscription",
+        Guarantee.None, "refuse: OwnRetainedPath"),
+};
+
+foreach (var (responsibility, mapping, provides, expected) in cases)
+{
+    var missing = required[responsibility] & ~provides;
+    var actual = missing == Guarantee.None ? "accept" : $"refuse: {missing}";
+    Console.WriteLine($"{responsibility} -> {mapping}: {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException($"{responsibility} -> {mapping}");
+}
+
+[Flags]
+enum Guarantee
+{
+    None = 0,
+    NoticesPendingRows = 1,
+    DropsRepeatedSend = 2,
+    DropsRedelivery = 4,
+    OwnRetainedPath = 8,
+}
+```
+
+Service Bus duplicate detection is a real broker feature, and it discards a repeated send inside its window. It still cannot stand in for the Fulfilment inbox, because the allocation command, M9, can be delivered again after a lost lock. Scaling the relay to zero on queue depth fails the 09:00 case above, and a shared subscription would let Notifications take Timeline's messages. [Duplicate detection and redelivery](https://learn.microsoft.com/azure/service-bus-messaging/service-bus-message-loss-and-duplicates)
 
 ## Separate identity, permission and reachability
 
@@ -94,7 +150,7 @@ A **control-plane operation** creates or configures resources. A **data-plane op
 
 A shared relay needs the deliberately granted store and send scope for the outgoing paths it serves. More isolated publishers can be introduced when that privilege boundary warrants another deployment. Neither choice should be implicit.
 
-The pinned Sinew Service Bus adapter uses Microsoft Entra credentials. Its upstream test scope is separate from a ServiceMind run in a real namespace. [Pinned transport guide](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/transports/azure-service-bus.md)
+The pinned Sinew Service Bus adapter uses Microsoft Entra credentials. Its upstream test scope is separate from a ServiceMind run in a real namespace. [Pinned transport guide](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/transports/azure-service-bus.md)
 
 Database authentication, owned table privileges, migration rights and network access also require configuration. Assigning a managed identity to a container does not establish them automatically.
 
@@ -136,6 +192,26 @@ Implement the mapping in order.
 8. **Stop the relay with the broker empty.** Accept another decision and inspect pending publication before restoring the publisher.
 
 These are application integration walkthroughs. The next chapter compiles the messaging foundation locally and shows the deployment procedure. Neither static compilation nor an emulator run establishes these cloud outcomes.
+
+## Run, expect, break
+
+**Run.** Save the listing from "Refuse a mapping that drops a guarantee" as Chapter29.cs in an empty folder outside the repository. Run it from that folder with the .NET 10 SDK.
+
+```powershell
+dotnet run --file Chapter29.cs
+```
+
+**Expect.** One line per proposed mapping. The three intended mappings print `accept`, and each substitute names the guarantee it lacks.
+
+```text
+Outbox relay -> scale to zero on queue depth: refuse: NoticesPendingRows
+Fulfilment inbox -> Service Bus duplicate detection: refuse: DropsRedelivery
+Timeline delivery -> share the notifications subscription: refuse: OwnRetainedPath
+```
+
+**Break.** Delete `| Guarantee.DropsRedelivery` from the `Fulfilment inbox` entry in `required` and run again. The duplicate-detection line now prints `accept`, and the program stops with `Unhandled exception. System.InvalidOperationException: Fulfilment inbox -> Service Bus duplicate detection`. The refusal came from the written requirement, not from the product, so a team that never writes down the redelivery guarantee will accept the cheaper mapping. Steps 7 and 8 of the walkthrough above test the same idea in a real sandbox.
+
+**Companion lab.** The service-desk companion maps its remediation, collector and paging integrations and a read-only Azure preflight. [Companion labs and pilot evidence](../COMPANION-LABS.md)
 
 The useful cloud result is not simply a green host. It is the same recoverable business journey under different identities, network paths and transport semantics. Chapter 30 makes those selected inputs inspectable in source.
 

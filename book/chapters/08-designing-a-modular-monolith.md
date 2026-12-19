@@ -42,7 +42,7 @@ flowchart TB
 
 *Figure 8.1. Runtime collaboration passes selected information between owners. Sharing a deployment does not combine their write authority.*
 
-The application intentionally holds related facts in several places. A timeline entry can repeat D4 and its decision time to support a history view. That copy is derived. It can lag without giving Timeline the right to alter D4.
+The application intentionally holds related facts in several places. A timeline entry can repeat Priya's approval decision, D4, and its decision time to support a history view. That copy is derived. It can lag without giving Timeline the right to alter D4.
 
 ## Make the source boundary reviewable
 
@@ -70,6 +70,52 @@ A common contracts assembly can be practical initially. Keep it narrow. Wire mes
 **Encapsulation** limits which implementation details another component may use. Internal types help within the source structure. Separate runtime credentials can later reinforce storage ownership. Within one process, code still shares a trust boundary, so architecture rules and review matter.
 
 Do not create an assembly for every table. Requests needs enough cohesion to preserve its case transition and decision together. Equally, a single onboarding module with unrestricted access to every record would conceal ownership of unrelated effects.
+
+Save the complete listing as Chapter08.cs outside another project. With .NET 10, run `dotnet run --file Chapter08.cs`.
+
+The listing states the rule of Figure 8.2 as a check over named references: a module may use its own parts and any contract another module publishes. The fifth case is the shortcut from the opening of the chapter, Timeline reaching into the Requests store.
+
+```csharp
+// Each module may use its own parts and the contracts other modules publish.
+string[] published = ["Requests.Contracts", "Fulfilment.Contracts", "Timeline.Contracts"];
+
+var cases = new[]
+{
+    ("Requests", "Requests.Store", Reference.Allowed),
+    ("Requests", "Fulfilment.Contracts", Reference.Allowed),
+    ("Timeline", "Requests.Contracts", Reference.Allowed),
+    ("Timeline", "Timeline.Store", Reference.Allowed),
+    ("Timeline", "Requests.Store", Reference.Forbidden),
+    ("Fulfilment", "Requests.Contracts", Reference.Allowed),
+    ("Fulfilment", "Requests.Store", Reference.Forbidden),
+    ("Analysis", "Requests.Policy", Reference.Forbidden)
+};
+
+foreach (var (module, target, expected) in cases)
+{
+    var actual = Boundary.Check(module, target, published);
+    Console.WriteLine($"{module} -> {target}: {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException($"{module} -> {target}");
+}
+
+enum Reference { Allowed, Forbidden }
+
+static class Boundary
+{
+    public static Reference Check(string module, string target, string[] published)
+    {
+        var owner = target.Split('.')[0];
+        return owner == module || published.Contains(target)
+            ? Reference.Allowed
+            : Reference.Forbidden;
+    }
+}
+```
+
+The names stand in for assemblies or namespaces. What matters is that the rule is written down and checked, so a forbidden reference fails before anyone reviews the write it would enable.
+
+**Alternatives.** Most .NET teams enforce these rules with architecture tests in an ordinary test framework such as xUnit.net. ArchUnitNET and NetArchTest inspect the types in compiled assemblies, so a rule such as "Timeline must not depend on the Requests store" checks real references rather than the listing's table of names. ArchUnitNET still publishes releases; NetArchTest's last NuGet release was in 2021. Testcontainers for .NET starts throwaway PostgreSQL or RabbitMQ containers from a test, given a Docker-compatible runtime, so write-authority and messaging checks can run against real dependencies. The companion uses self-checking programs and PowerShell scripts instead, so each exercise stays readable on its own. Adopt the libraries when a boundary must hold on every build. [ArchUnitNET](https://github.com/TNG/ArchUnitNET) · [Testcontainers for .NET](https://dotnet.testcontainers.org/)
 
 ## Work the provider result through the right owner
 
@@ -144,6 +190,23 @@ This is a useful test of the boundary. Can a new reader obtain selected facts wi
 A support screen needs to show whether a database is usable. Fulfilment can establish that Ref7 exists, while Requests can establish that R42 currently permits its use.
 
 Choose an authoritative query to Requests when the screen needs current state. Choose a derived view when visible delay is acceptable. In either case, the support component writes only its own state.
+
+## Run, expect, break
+
+**Run.** Save the listing from "Make the source boundary reviewable" as Chapter08.cs in an empty directory outside another project, then run it from that directory.
+
+```powershell
+dotnet run --file Chapter08.cs
+```
+
+**Expect.** Eight lines and no exception. Timeline's published route stays open while the shortcut from the opening is refused:
+
+```text
+Timeline -> Requests.Contracts: Allowed
+Timeline -> Requests.Store: Forbidden
+```
+
+**Break.** Add `"Requests.Store"` to the `published` array, as a developer might to make the shortcut compile, and run it again. The fifth line becomes `Timeline -> Requests.Store: Allowed`, and the program stops with `System.InvalidOperationException: Timeline -> Requests.Store`. One line in the published list removed the boundary, so changes to that list deserve the same review as the store itself. The support screen in the exercise above should need only the published contracts.
 
 The module map tells Alex where the eligibility decision belongs. Now send a request that should be refused. A folder boundary cannot stop that call. Chapter 9 traces the request from the web endpoint to the point where Sinew decides whether to invoke the handler.
 

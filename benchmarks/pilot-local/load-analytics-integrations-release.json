@@ -1,0 +1,791 @@
+{
+  "startedAt": "2026-12-17T14:27:44.822Z",
+  "origin": "http://127.0.0.1:60865",
+  "mode": "analytics",
+  "seconds": 15,
+  "requestedRate": 10,
+  "sent": 150,
+  "skipped": 0,
+  "succeeded": 150,
+  "statusCounts": {
+    "200": 150
+  },
+  "p50Ms": 76,
+  "p95Ms": 248,
+  "p99Ms": 267,
+  "routeMetrics": [
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "succeeded": 38,
+      "p95Ms": 267
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "succeeded": 38,
+      "p95Ms": 66
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "succeeded": 37,
+      "p95Ms": 120
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "succeeded": 37,
+      "p95Ms": 65
+    }
+  ],
+  "observations": [
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 65
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 267
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 106
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 55
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 68
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 253
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 113
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 65
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 63
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 248
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 105
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 53
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 58
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 228
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 105
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 55
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 57
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 252
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 107
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 55
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 56
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 229
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 99
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 52
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 57
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 232
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 115
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 54
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 60
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 232
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 104
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 57
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 59
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 249
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 112
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 57
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 55
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 231
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 98
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 52
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 56
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 230
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 99
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 53
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 55
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 228
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 98
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 52
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 54
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 228
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 118
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 59
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 57
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 228
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 99
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 55
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 62
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 240
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 107
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 55
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 65
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 272
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 108
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 54
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 55
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 235
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 103
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 52
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 55
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 230
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 99
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 52
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 60
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 234
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 98
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 76
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 59
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 246
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 120
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 55
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 58
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 233
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 98
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 53
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 66
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 248
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 108
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 59
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 60
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 247
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 99
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 54
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 59
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 237
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 100
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 53
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 55
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 227
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 100
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 55
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 56
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 234
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 115
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 54
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 56
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 234
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 99
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 51
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 61
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 236
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 103
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 55
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 59
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 255
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 113
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 58
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 59
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 233
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 100
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 53
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 58
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 242
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 108
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 52
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 57
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 230
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 124
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 54
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 58
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 230
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 98
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 53
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 54
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 229
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 99
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 52
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 57
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 236
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 105
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 60
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 59
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 256
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 112
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 52
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 56
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 234
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 100
+    },
+    {
+      "path": "/api/analytics/predictions?scope=enterprise&service=payroll&days=30",
+      "status": 200,
+      "elapsedMs": 53
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&service=vpn&days=30",
+      "status": 200,
+      "elapsedMs": 56
+    },
+    {
+      "path": "/api/analytics/dashboard?scope=enterprise&days=90",
+      "status": 200,
+      "elapsedMs": 227
+    }
+  ]
+}
+

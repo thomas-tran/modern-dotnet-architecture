@@ -1,0 +1,7 @@
+{
+  "accepted": 40,
+  "configuredProviderDelayMs": 100,
+  "peakConcurrentRequests": 2,
+  "distinctProviderKeys": 40,
+  "elapsedSeconds": 3.53
+}

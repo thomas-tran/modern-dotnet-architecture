@@ -10,7 +10,7 @@ A **lab** is a controlled exercise. The three caller identities here are synthet
 
 **.NET** supplies the tools and libraries used to build the application. The **.NET software development kit**, or SDK, includes the `dotnet` command. It downloads the project's dependencies, builds the C# code and starts the application. The **runtime** executes the built code. [The .NET SDK](https://learn.microsoft.com/en-us/dotnet/core/sdk)
 
-A **project** groups source files and build settings. In this repository, ServiceMind.Eligibility.csproj describes the eligibility web application. A **package** is a versioned dependency obtained through the configured package source. The project uses .NET 10 and Sinew 1.0.0-rc.2. Sinew is a .NET library that connects an operation to the code that carries it out.
+A **project** groups source files and build settings. In this repository, ServiceMind.Eligibility.csproj describes the eligibility web application. A **package** is a versioned dependency obtained through the configured package source. The project uses .NET 10 and Sinew 1.0.0. Sinew is a .NET library that connects an operation to the code that carries it out.
 
 **ASP.NET Core** is the web framework used by this application. Its host starts a server and routes incoming requests to application code. A **process** is the running instance of that application. A **browser** acts as a client that sends requests and displays results. [ASP.NET Core server](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/?view=aspnetcore-10.0)
 
@@ -22,7 +22,7 @@ A **query** asks for information. CheckEligibility asks whether recognised catal
 
 A **caller context** describes the actor invoking the operation. The lab has three synthetic, or simulated, callers: Employee, Manager and an assistant acting for a manager. The form lets you select them so you can observe access decisions reproducibly. A deployed application establishes identity through authentication.
 
-A **policy** is a named access rule. Requests.Review permits the lab manager to invoke this query. The **business rule** then determines whether the requested duration is within seven days. Permission to ask and the answer to the question are separate decisions in this operation.
+Chapter 1 described a policy as the rules used for one decision. An **access policy** is the policy that decides who may invoke an operation. Requests.Review is one: it permits the lab manager to invoke this query. The business rule then determines whether the requested duration is within seven days. Permission to ask and the answer to the question are separate decisions in this operation.
 
 A **deterministic fixture** is a deliberately fixed implementation used to produce repeatable observations. Here, the parser recognises a narrow catalogue sentence with a numeric duration. It uses no language model. The word manual-review in its response means the text fell outside that fixture’s recognised pattern.
 
@@ -59,7 +59,7 @@ sequenceDiagram
 
 Follow the prerequisites above. The address 127.0.0.1 is loopback, meaning this computer. The port number 5080 selects the listening application. Keep the terminal running while using the form. Chapter 34 introduces the separate native-compilation exercise and its compiler prerequisites. [Lab setup and verification](../../guide/01-onboarding-eligibility.md)
 
-If port 5080 is already occupied, start the same host with `dotnet run --project src/ServiceMind.Eligibility -- --urls http://127.0.0.1:5081`. Use that address for the browser and subsequent HTTP commands. A connection failure before the host starts is not a caller-policy denial.
+If port 5080 is already occupied, start the same host with `dotnet run --project src/ServiceMind.Eligibility -- --urls http://127.0.0.1:5090`. Use that address for the browser and subsequent HTTP commands. A connection failure before the host starts is not a caller-policy denial.
 
 1. **Start the lab.** From the repository root with the .NET 10 SDK, run `dotnet run --project src/ServiceMind.Eligibility`. Open <http://127.0.0.1:5080>. You should see the actor selector and a prefilled seven-day request.
 
@@ -87,6 +87,7 @@ flowchart TB
     OK --> Eligible[eligible: within catalogue rule]
     OK --> Outside[outside-policy: recognised but too long]
     OK --> Manual[manual-review: fixture cannot interpret]
+    class Denied refused
 ```
 
 *Figure 3.2. A completed query can return three business answers. Reading the body prevents HTTP success from being mistaken for approval.*
@@ -125,11 +126,30 @@ To finish the tour, explain the eight-day response to the developer who filed th
 
 ## Exercise and expected evidence
 
-Open the browser network panel and compare the bodies from the two HTTP 403 responses. Then compare those denials with the manager's HTTP 200 and ineligible result. You should be able to point to the decision layer from the response alone.
+Open the browser network panel and compare the bodies from the two HTTP 403 responses. Then compare those denials with the manager's HTTP 200 and `outside-policy` result for eight days. You should be able to point to the decision layer from the response alone.
 
 The [lab verification record](../../guide/01-onboarding-eligibility.md) describes the ten HTTP checks for the published Windows x64 builds. They exercise the running executables and compare their decision bodies.
 
 When you have finished, stop the server with Ctrl+C. The exercise creates no durable case. To repeat it, start the process and submit the same actor and ticket.
+
+## Run, expect, break
+
+**Run.** Start the host from the repository root as in step 1 of the first experiment. From a second PowerShell 7 terminal in any directory, send the manager's eight-day request. `-SkipHttpErrorCheck` makes Invoke-WebRequest return a 403 response as data instead of raising an error.
+
+```powershell
+$body = @{ actor = 'manager'; ticket = 'Development database for 8 days' } | ConvertTo-Json
+Invoke-WebRequest -Method Post -Uri 'http://127.0.0.1:5080/lab/eligibility' -ContentType 'application/json' -Body $body -SkipHttpErrorCheck | Select-Object StatusCode, Content
+```
+
+**Expect.** A completed query with an unfavourable business answer, as in the PowerShell exercise above:
+
+```text
+StatusCode Content
+---------- -------
+       200 {"status":"outside-policy","reason":"Development databases are limited to seven days."}
+```
+
+**Break.** In the first line, change `actor = 'manager'` to `actor = 'employee'`, keep the eight days and run both lines again. The row becomes `403 {"status":"denied","reason":"policy-denied"}`. The employee never learns that eight days exceeds the limit, because the dispatcher refused the caller before the handler could apply the duration rule. Stop the host with Ctrl+C when you have finished.
 
 ## Carry the decision forward
 

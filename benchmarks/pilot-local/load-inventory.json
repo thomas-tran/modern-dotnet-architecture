@@ -1,0 +1,791 @@
+{
+  "startedAt": "2026-12-17T23:46:30.620Z",
+  "origin": "http://127.0.0.1:50541",
+  "mode": "inventory",
+  "seconds": 15,
+  "requestedRate": 10,
+  "sent": 150,
+  "skipped": 0,
+  "succeeded": 150,
+  "statusCounts": {
+    "200": 150
+  },
+  "p50Ms": 6,
+  "p95Ms": 13,
+  "p99Ms": 22,
+  "routeMetrics": [
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "succeeded": 38,
+      "p95Ms": 14
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "succeeded": 38,
+      "p95Ms": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "succeeded": 37,
+      "p95Ms": 7
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "succeeded": 37,
+      "p95Ms": 20
+    }
+  ],
+  "observations": [
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 55
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 20
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 22
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 17
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 15
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/discovery/observations?service=payroll",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/cmdb/items/inventory-scale-vpn-1",
+      "status": 200,
+      "elapsedMs": 15
+    },
+    {
+      "path": "/api/cmdb/items?service=enterprise",
+      "status": 200,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/discovery/observations?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    }
+  ]
+}
+

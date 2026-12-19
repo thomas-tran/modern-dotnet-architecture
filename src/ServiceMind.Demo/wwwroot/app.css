@@ -72,6 +72,7 @@ dd { margin: 0; font-size: .86rem; overflow-wrap: anywhere; }
 .history li { padding: .45rem 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; }
 pre { max-height: 420px; overflow: auto; padding: .8rem; border-radius: 8px; background: #182d2a; color: #dfeee9; font-size: .84rem; }
 @media (max-width: 730px) {
+  .topbar { flex-wrap: wrap; }
   .layout, .columns { grid-template-columns: 1fr; }
   .actor { display: grid; gap: .2rem; font-size: .73rem; }
   .actor select { max-width: 175px; }

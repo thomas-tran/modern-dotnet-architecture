@@ -61,6 +61,7 @@ flowchart TB
         R -->|Approval fact| T[Timeline]
     end
     F -->|Operation and result| Provider[Resource provider]
+    class Provider external
 ```
 
 *Figure 4.1. The module view describes responsibilities and their collaboration. The enclosing application is one deployment unit. The recorded instruction and approval fact anticipate the durable workflow developed in Part III.*
@@ -114,6 +115,9 @@ flowchart LR
     Host <-->|Relay and consumer deliveries| Broker[RabbitMQ]
     Host --> Simulator[Provider simulator]
     Host -. optional inference .-> Model[Local model runner]
+    class DB store
+    class Broker messaging
+    class Simulator,Model external
 ```
 
 *Figure 4.3. The proposed local topology names runnable dependencies. It builds on the current single-process eligibility lab. The optional model runner supports later AI experiments.*
@@ -121,6 +125,8 @@ flowchart LR
 A simulator is valuable because the developer can choose when the provider succeeds, fails or loses a reply. It makes a cancellation race repeatable without allocating real resources. The cloud chapters will preserve the same logical workflow while changing identities, networks and managed messaging.
 
 Keeping those cloud differences at the application boundary helps local contributors. A duration rule should not need an Azure subscription to run its tests. A real Service Bus recovery exercise, however, must be verified on the configured transport. Shared contracts provide continuity across environments, while deployment-specific experiments establish the behaviour of each environment.
+
+**Alternatives.** The C4 model from Chapter 1 would draw Figure 4.3 as a container diagram, where a container is any runtime boundary, such as an application or a data store. Its fixed levels suit organisations that want every system drawn the same way. Conway's law, also from Chapter 1, names the force behind the one-team condition, so a second team with its own release reopens the deployment decision. Aspire, formerly .NET Aspire, composes a local topology in code. Its AppHost declares PostgreSQL, RabbitMQ and the .NET projects, starts them together and shows their logs and traces in one dashboard. Chapter 28 uses Docker Compose instead, which needs no extra .NET tooling. Prefer Aspire when several .NET services must start together and find each other through service discovery. [C4 containers](https://c4model.com/abstractions/container) · [What is Aspire?](https://aspire.dev/get-started/what-is-aspire/)
 
 ## Record the choice and its review triggers
 
@@ -138,6 +144,59 @@ Consider the privilege trigger. Sarah requires that the browser-facing process c
 
 That extraction introduces new tasks. Configuration must give the correct permissions to each host. Deployments must preserve compatible contracts. Oliver needs to observe both processes. The team must establish that the worker resumes existing operations after an upgrade. These costs belong in the decision alongside the security benefit.
 
+Save the complete listing as Chapter04.cs outside another project. With .NET 10, run `dotnet run --file Chapter04.cs`.
+
+The listing turns the record above into a review of deployment proposals. A revisit trigger opens the question of a second host. Evidence closes it: a web call to the provider that is denied, and existing operations that resume under the worker identity. Predict the verdict for a split proposed only because it looks tidier.
+
+```csharp
+// One team owns the first release. Sarah may later require that the
+// browser-facing process cannot allocate resources.
+var start = new Proposal(Hosts: 1, PrivilegeBoundary: false, ReleaseOwners: 1,
+    MeasuredConflict: false, WebCallDenied: false, ExistingWorkResumes: false);
+var sarah = start with { PrivilegeBoundary = true };
+
+var cases = new[]
+{
+    ("one deployment for the first release", start, Verdict.Accept),
+    ("separate Fulfilment host for tidiness", start with { Hosts = 2 }, Verdict.PrematureSplit),
+    ("Sarah's boundary as a folder", sarah, Verdict.FolderCannotEnforce),
+    ("separate host for Sarah, untested", sarah with { Hosts = 2 }, Verdict.AwaitEvidence),
+    ("separate host for Sarah, evidence shown", sarah with
+        { Hosts = 2, WebCallDenied = true, ExistingWorkResumes = true }, Verdict.Accept),
+    ("second team releases alone, untested", start with
+        { Hosts = 2, ReleaseOwners = 2 }, Verdict.AwaitEvidence)
+};
+
+foreach (var (description, proposal, expected) in cases)
+{
+    var actual = Deployment.Review(proposal);
+    Console.WriteLine($"{description} -> {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException(description);
+}
+
+record Proposal(int Hosts, bool PrivilegeBoundary, int ReleaseOwners,
+    bool MeasuredConflict, bool WebCallDenied, bool ExistingWorkResumes);
+enum Verdict { Accept, PrematureSplit, FolderCannotEnforce, AwaitEvidence }
+
+static class Deployment
+{
+    public static Verdict Review(Proposal p)
+    {
+        var trigger = p.PrivilegeBoundary || p.ReleaseOwners > 1 || p.MeasuredConflict;
+        if (p.Hosts == 1)
+            return p.PrivilegeBoundary ? Verdict.FolderCannotEnforce : Verdict.Accept;
+        if (!trigger)
+            return Verdict.PrematureSplit;
+        if (!p.WebCallDenied || !p.ExistingWorkResumes)
+            return Verdict.AwaitEvidence;
+        return Verdict.Accept;
+    }
+}
+```
+
+A folder cannot satisfy Sarah, because her requirement concerns the identity a running process holds. A second host without a trigger is premature. A second host with a trigger still waits for evidence, because the extraction tasks above have to be shown to work.
+
 ## Walk the starting decision
 
 1. **State the operating conditions.** One team owns the first release and local development must be practical.
@@ -148,4 +207,23 @@ That extraction introduces new tasks. Configuration must give the correct permis
 6. **Choose a revisit trigger.** A required privilege boundary, measured resource conflict or independent release owner can reopen the deployment decision.
 7. **Define the future evidence.** Before accepting a split, require a denied web-provider call and recovery of existing operations under the worker identity.
 
+## Run, expect, break
+
+**Run.** Save the listing from "Record the choice and its review triggers" as Chapter04.cs in an empty directory outside another project, then run it from that directory.
+
+```powershell
+dotnet run --file Chapter04.cs
+```
+
+**Expect.** Six verdicts and no exception. Two of them refuse a proposal for opposite reasons:
+
+```text
+separate Fulfilment host for tidiness -> PrematureSplit
+Sarah's boundary as a folder -> FolderCannotEnforce
+```
+
+**Break.** In `Deployment.Review`, delete the two lines `if (!trigger)` and `return Verdict.PrematureSplit;`, then run it again. The second line becomes `separate Fulfilment host for tidiness -> AwaitEvidence`, and the program stops with `System.InvalidOperationException: separate Fulfilment host for tidiness`. Without the revisit triggers, a split needs only evidence, so an extraction that merely looks tidier turns into work to finish instead of a decision to justify. Steps 6 and 7 of the walk keep the trigger and the evidence as separate questions.
+
 The full cutover procedure belongs to Chapter 38. The decision here establishes why the team starts together and what evidence would justify change.
+
+[Book contents](../CONTENTS.md) · [Previous chapter](03-introducing-servicemind-our-reference-application.md) · [Next chapter](05-rethinking-traditional-layered-architecture.md)

@@ -1,0 +1,259 @@
+{
+  "displayName": "ServiceMind Pilot",
+  "signInAudience": "AzureADMyOrg",
+  "api": {
+    "requestedAccessTokenVersion": 2,
+    "oauth2PermissionScopes": [
+      {
+        "id": "dca8b741-26ca-4833-b76b-12831b1a5c01",
+        "value": "ServiceMind.Access",
+        "type": "Admin",
+        "isEnabled": true,
+        "adminConsentDisplayName": "Access ServiceMind",
+        "adminConsentDescription": "Access ServiceMind using the signed-in pilot user's permissions."
+      }
+    ]
+  },
+  "appRoles": [
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Report and follow your own requests.",
+      "displayName": "Employee",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c10",
+      "isEnabled": true,
+      "value": "ServiceMind.Employee"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Report and follow your own contractor requests.",
+      "displayName": "Contractor",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c11",
+      "isEnabled": true,
+      "value": "ServiceMind.Contractor"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Review equipment requests assigned to you.",
+      "displayName": "Reviewer",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c12",
+      "isEnabled": true,
+      "value": "ServiceMind.Reviewer"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Handle equipment dispatch and onboarding operations.",
+      "displayName": "Operator",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c13",
+      "isEnabled": true,
+      "value": "ServiceMind.Operator"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Publish and withdraw knowledge articles.",
+      "displayName": "KnowledgePublisher",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c14",
+      "isEnabled": true,
+      "value": "ServiceMind.KnowledgePublisher"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Handle incidents in the Service Desk queue.",
+      "displayName": "Queue.ServiceDesk",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c15",
+      "isEnabled": true,
+      "value": "ServiceMind.Queue.ServiceDesk"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Handle incidents in Network Support.",
+      "displayName": "Queue.NetworkSupport",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c16",
+      "isEnabled": true,
+      "value": "ServiceMind.Queue.NetworkSupport"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Handle Payroll Support incidents and publish payroll status.",
+      "displayName": "Queue.PayrollSupport",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c17",
+      "isEnabled": true,
+      "value": "ServiceMind.Queue.PayrollSupport"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Acknowledge alerts in the Network On-call inbox.",
+      "displayName": "Queue.NetworkOnCall",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c18",
+      "isEnabled": true,
+      "value": "ServiceMind.Queue.NetworkOnCall"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Acknowledge alerts in the Payroll On-call inbox.",
+      "displayName": "Queue.PayrollOnCall",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c19",
+      "isEnabled": true,
+      "value": "ServiceMind.Queue.PayrollOnCall"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Independently review changes in an assigned specialist queue.",
+      "displayName": "ChangeReviewer",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c1a",
+      "isEnabled": true,
+      "value": "ServiceMind.ChangeReviewer"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Declare and coordinate major incidents within an assigned specialist queue.",
+      "displayName": "Major incident commander",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c1b",
+      "isEnabled": true,
+      "value": "ServiceMind.MajorCommander"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Independently review bounded recovery workflows in an assigned specialist queue.",
+      "displayName": "Recovery workflow reviewer",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c1c",
+      "isEnabled": true,
+      "value": "ServiceMind.RecoveryReviewer"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Read tenant-wide aggregate analytics and predictive insight summaries.",
+      "displayName": "Enterprise analytics viewer",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c1d",
+      "isEnabled": true,
+      "value": "ServiceMind.AnalyticsViewer"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Publish versioned SLA policies for an assigned specialist queue.",
+      "displayName": "SLA policy manager",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c1e",
+      "isEnabled": true,
+      "value": "ServiceMind.SlaManager"
+    },
+    {
+      "displayName": "Remediation operator",
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "isEnabled": true,
+      "description": "Request bounded managed remediation in assigned specialist queues.",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c30",
+      "value": "ServiceMind.RemediationOperator"
+    },
+    {
+      "displayName": "Remediation reviewer",
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "isEnabled": true,
+      "description": "Independently review managed remediation in assigned queues.",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c31",
+      "value": "ServiceMind.RemediationReviewer"
+    },
+    {
+      "displayName": "VPN monitoring connector",
+      "allowedMemberTypes": [
+        "Application"
+      ],
+      "isEnabled": true,
+      "description": "Submit authenticated VPN monitoring events.",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c32",
+      "value": "ServiceMind.Monitoring.Vpn"
+    },
+    {
+      "displayName": "Payroll monitoring connector",
+      "allowedMemberTypes": [
+        "Application"
+      ],
+      "isEnabled": true,
+      "description": "Submit authenticated payroll monitoring events.",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c33",
+      "value": "ServiceMind.Monitoring.Payroll"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Review discovery observations; with both queues, coordinate cross-service dependencies and impact.",
+      "displayName": "Inventory manager",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c34",
+      "isEnabled": true,
+      "value": "ServiceMind.InventoryManager"
+    },
+    {
+      "allowedMemberTypes": [
+        "Application"
+      ],
+      "description": "Submit authenticated VPN inventory discovery batches.",
+      "displayName": "VPN inventory collector",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c35",
+      "isEnabled": true,
+      "value": "ServiceMind.Discovery.Vpn"
+    },
+    {
+      "allowedMemberTypes": [
+        "Application"
+      ],
+      "description": "Submit authenticated payroll inventory discovery batches.",
+      "displayName": "Payroll inventory collector",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c36",
+      "isEnabled": true,
+      "value": "ServiceMind.Discovery.Payroll"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Govern exact recipe evidence and run synthetic model evaluations for assigned specialist queues.",
+      "displayName": "Automation manager",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c37",
+      "isEnabled": true,
+      "value": "ServiceMind.AutomationManager"
+    },
+    {
+      "allowedMemberTypes": [
+        "User"
+      ],
+      "description": "Independently decide model promotions or revoke learned deployment for assigned queues.",
+      "displayName": "Automation reviewer",
+      "id": "dca8b741-26ca-4833-b76b-12831b1a5c38",
+      "isEnabled": true,
+      "value": "ServiceMind.AutomationReviewer"
+    }
+  ]
+}

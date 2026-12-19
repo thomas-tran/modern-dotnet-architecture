@@ -146,6 +146,23 @@ Imagine two identical empty activity panels. In one environment the consumer was
 
 The first can consume retained deliveries. The second needs an authorised source of prior history. Retrying the same worker does not close the second gap. Next deliver a version 5 Ready snapshot after version 6 cancellation. The history may retain both facts, while current status remains cancelled.
 
+## Run, expect, break
+
+**Run.** From the repository root, build the onboarding demo in Release and run its acceptance script. Give the script a data directory that does not exist yet.
+
+```powershell
+dotnet build -c Release src/ServiceMind.Demo
+./scripts/Test-ServiceMindDemo.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath artifacts/demo-chapter16
+```
+
+**Expect.** The second stage pauses only Timeline. Maya's onboarding plan, P12, must show ready tasks and a notification with no activity entries. The script then resumes Timeline and waits for a complete plan with its history. The second line printed is:
+
+```text
+Maya: lost provider reply recovered one resource. Timeline caught up, assistant revocation held, and cancellation preserved existing access.
+```
+
+**Break.** In the script, change the first `Set-Controls $false $false $false $false` line, just before Oliver records the training completion, to `Set-Controls $false $true $false $false` so Timeline stays paused. That change makes the script stop after about 15 seconds with `Timed out waiting for P12. Last observation was` followed by the plan as Maya reads it. The plan's progress comes from its owners, not from Timeline, so only a resumed consumer can supply the missing history.
+
 Now change the question. The current case is correctly cancelled, but Ref7 still exists at the provider. Every view can converge and the team can still owe cleanup. Chapter 17 models that obligation so it survives another restart.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](15-idempotency-inboxes-and-duplicate-delivery.md) · [Next chapter](17-sagas-compensation-and-long-running-processes.md)

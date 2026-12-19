@@ -27,6 +27,8 @@ ServiceMind.Infrastructure/
     PostgresApprovalStore.cs
 ```
 
+This is not the most traditional version. In a strict N-layer design, `RequestService` would reference `PostgresApprovalStore` in Infrastructure directly. This one already gives the application its own storage contract, `Ports/IApprovalStore.cs`, the arrangement Chapter 7 develops. We take the stronger version deliberately, so the criticism that follows is about contracts, not about dependency direction.
+
 The layout helps developers find web translation and database implementation. Projects can restrict references as well as group files. Logical layers still run in one application; putting them on different servers would introduce additional communication boundaries. [Application layers and tiers](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
 
 ```mermaid
@@ -150,6 +152,24 @@ Keep verification at the boundary that owns the promise. A controller test can c
 An engineer proposes ExecuteRequest with an action string for submit, approve and cancel. It reduces method count but combines different callers and writable fields.
 
 Write the accepted input, required authority and durable outcome for each action. If the caller must understand several undocumented combinations to invoke the method safely, the abstraction has hidden the operation rather than clarified it.
+
+## Run, expect, break
+
+**Run.** The C# in this chapter shows contract shapes only, so run the storage lesson behind the promise that Figure 5.2 gives the storage adapter. Run it from the repository root. The command uses the Release build of the lessons project. [Lessons project README](../../src/ServiceMind.Lessons/README.md)
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- race
+```
+
+**Expect.** Three lines, each a property that no interface signature can state:
+
+```text
+Stale review: no decision.
+Rollback: pending case and no decision.
+Competing approvals: one decision.
+```
+
+**Break.** Run the variant `race-without-revision-guard` in place of `race`. It calls the same `Approve` method, but its UPDATE replaces the `revision=$revision` condition with one that always holds. The run stops with `LessonFailure: A stale review was accepted.` The method signature did not change, so a mocked store or a call-count assertion would still pass. Only a test against the storage implementation exposes the lost promise, as the verification paragraph above argues. Chapter 10 explains the SQL.
 
 The queue example gives Chapter 6 its starting point. We have separated contracts within a layered design. Next we will organise the code around those operations and decide what belongs inside a vertical slice.
 

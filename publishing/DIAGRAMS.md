@@ -46,3 +46,13 @@ The whole-book pass adds six focused visual explanations and removes three repea
 The SVG view box can identify figures likely to shrink excessively at A4 text width. Treat that estimate as a triage tool, not a measured typography guarantee. Proof the rendered PDF, including branch labels, edge crossings and captions. Recheck EPUB and narrow-screen layouts after changing renderer settings.
 
 The reference appendix now separates resource-case readiness from plan completion. Its compact overview groups independent observers for space and states that grouping explicitly.
+
+## Node styles and renderer settings
+
+The build appends six shared classes to every flowchart and state diagram: `person`, `store`, `messaging`, `external`, `refused` and `focus`. Assign them with a `class` line at the end of the diagram, for example `class DB store`. The Reading Guide's figure key shows the first five. Each class changes the border as well as the fill, so the distinction survives greyscale print. Draw data stores as cylinders, `DB[(PostgreSQL)]`, to match the key.
+
+Style only nodes that are clearly one of those kinds. A process step that mentions a database is still a step, and a decision tree usually needs only its refused outcome styled. `focus` is reserved for drawing attention to one node that the caption discusses.
+
+Flowchart labels wrap at 150 pixels and sequence actors are 104 pixels wide. These settings keep a six-participant sequence and a three-way fan-out at or above about 9.5 point when scaled to the A4 text width. Every rendered figure has an opaque white backing, so dark e-reader themes do not swallow its lines. Recheck the smallest figures after changing either setting: render the edition, divide the A4 text width by each SVG's view-box width and look again at anything below 9.5 point.
+
+Listings are highlighted at build time with Pygments. Unknown languages, `text` and `mermaid` blocks stay plain. Paragraphs that start with **Companion lab.**, **Alternatives.**, **Recommendation.** or **Worked decision.** are set as callouts, and each chapter's "Run, expect, break" section is boxed up to the end of its Break step.

@@ -1,0 +1,116 @@
+import {expect,test,type APIRequestContext,type Page} from '@playwright/test';
+import {randomUUID} from 'node:crypto';
+const unique=(text:string)=>text+'-'+randomUUID().slice(0,8);
+async function call(request:APIRequestContext,actor:string,method:string,route:string,data?:unknown,status=200){
+  const response=await request.fetch('/api'+route,{method,headers:{'X-Demo-Actor':actor},data});
+  expect(response.status(),method+' '+route+' '+actor+' '+await response.text()).toBe(status);
+  return response.json();
+}
+async function account(page:Page,actor:string){await page.goto('/workspace/index.html');await page.getByLabel('Demo account').selectOption(actor);await expect(page.getByLabel('Demo account')).toHaveValue(actor);}
+async function nav(page:Page,name:string){await page.getByRole('navigation').getByRole('link',{name,exact:true}).click();}
+
+test('cross-service inventory coordinates approval, rejects cycles and protects restricted impact',async({page,request})=>{
+  const manager='enterprise-inventory-manager',reviewer='enterprise-inventory-reviewer',network='network-analyst',payroll='payroll-analyst';
+  const vpn=unique('shared-network'),pay=unique('payroll-dependent'),vpnName='Shared VPN gateway '+vpn,payName='Restricted payroll service '+pay;
+  await call(request,network,'POST','/cmdb/items',{id:vpn,service:'vpn',name:vpnName,kind:'infrastructure',criticality:'medium'},201);
+  await call(request,payroll,'POST','/cmdb/items',{id:pay,service:'payroll',name:payName,kind:'application',criticality:'high'},201);
+  const change=unique('cross-change'),now=Math.floor(Date.now()/1000);
+  const terms={title:'Coordinate shared network change',plan:'Restart gateway during approved window',rollback:'Return to previous gateway configuration',windowStart:now-10,windowEnd:now+3600};
+  await call(request,network,'POST','/changes',{id:change,ciId:vpn,terms},201);
+  await call(request,network,'POST','/changes/'+change+'/actions',{expectedRevision:1,action:'submit',note:'Original approval scope'});
+  await call(request,network,'GET','/cmdb/items?service=enterprise',undefined,403);
+  await call(request,'payroll-inventory-manager','POST','/cmdb/items/'+pay+'/dependencies',{expectedRevision:1,dependencyId:vpn,add:true},404);
+  await account(page,manager);await nav(page,'Enterprise inventory');
+  await page.getByRole('button',{name:'Inspect '+pay,exact:true}).click();
+  await page.getByLabel('Dependency target').selectOption(vpn);
+  await page.getByRole('button',{name:'Add dependency'}).click();
+  await expect(page.getByRole('button',{name:'Remove dependency'})).toBeVisible();
+  await call(request,manager,'POST','/cmdb/items/'+vpn+'/dependencies',{expectedRevision:1,expectedDependencyRevision:2,dependencyId:pay,add:true},409);
+  const impact=await call(request,network,'GET','/cmdb/items/'+vpn);
+  expect(impact.impact.risk).toBe('high');expect(impact.impact.crossService).toBe(true);expect(impact.impact.restrictedCount).toBe(1);
+  expect(JSON.stringify(impact)).not.toContain(payName);expect(impact.impact.affected.map((i:any)=>i.id)).toEqual([vpn]);
+  const local=await call(request,payroll,'GET','/cmdb/items?service=payroll');
+  expect(local.dependencies.every((d:any)=>d.dependencyId!==vpn)).toBeTruthy();
+  await call(request,'network-change-reviewer','POST','/changes/'+change+'/actions',{expectedRevision:2,action:'approve',note:'Outdated scope'},403);
+  await call(request,reviewer,'POST','/changes/'+change+'/actions',{expectedRevision:2,action:'approve',note:'Graph changed'},409);
+  await call(request,network,'POST','/changes/'+change+'/actions',{expectedRevision:2,action:'cancel',note:'New impact needs coordination'});
+  const coordinated=unique('coordinated-change');
+  await call(request,manager,'POST','/changes',{id:coordinated,ciId:vpn,terms},201);
+  await call(request,manager,'POST','/changes/'+coordinated+'/actions',{expectedRevision:1,action:'submit',note:'Cross-service impact reviewed'});
+  await call(request,'network-change-reviewer','POST','/changes/'+coordinated+'/actions',{expectedRevision:2,action:'approve',note:'Insufficient scope'},403);
+  await call(request,reviewer,'POST','/changes/'+coordinated+'/actions',{expectedRevision:2,action:'approve',note:'Independent review across queues'});
+  const historical=await call(request,network,'GET','/changes/'+coordinated);
+  expect(historical.versions.some((v:any)=>v.impact.restrictedCount===1)).toBeTruthy();expect(JSON.stringify(historical)).not.toContain(payName);
+  await call(request,manager,'POST','/changes/'+coordinated+'/actions',{expectedRevision:3,action:'cancel',note:'Verification only'});
+  await page.getByRole('button',{name:'Inspect '+vpn,exact:true}).click();
+  await expect(page.getByText(payName,{exact:true}).last()).toBeVisible();
+  await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:'test-results/enterprise-inventory.png'});
+  await call(request,manager,'POST','/cmdb/items/'+pay+'/dependencies',{expectedRevision:2,expectedDependencyRevision:1,dependencyId:vpn,add:false});
+  const history=await call(request,manager,'GET','/cmdb/dependency-history');
+  expect(history.filter((r:any)=>r.dependentId===pay)).toHaveLength(2);
+  await call(request,payroll,'GET','/cmdb/dependency-history',undefined,403);
+});
+
+test('discovery batch replay and stale reconciliation protect the CMDB',async({page,request})=>{
+  const manager='network-inventory-manager',external='demo/discovered/'+randomUUID(),baseSeq=Date.now()*1000;
+  const batch={batchId:unique('batch'),service:'vpn',sequence:baseSeq,items:[{externalId:external,name:'Discovered ingress gateway',kind:'infrastructure',criticality:'medium'}]};
+  await call(request,'network-analyst','POST','/discovery/batches',batch,403);
+  await call(request,'payroll-discovery','POST','/discovery/batches',batch,403);
+  const accepted=await call(request,'vpn-discovery','POST','/discovery/batches',batch,201);
+  expect(await call(request,'vpn-discovery','POST','/discovery/batches',batch)).toEqual(accepted);
+  await call(request,'vpn-discovery','POST','/discovery/batches',{...batch,items:[{...batch.items[0],name:'Conflict'}]},409);
+  await call(request,'vpn-discovery','POST','/discovery/batches',{...batch,batchId:unique('stale'),sequence:baseSeq-1},409);
+  await call(request,'payroll-discovery','POST','/discovery/batches',{...batch,service:'payroll'},409);
+  const observations=await call(request,manager,'GET','/discovery/observations?service=vpn');
+  const item=observations.items.find((r:any)=>r.externalId===external);
+  expect(item.state).toBe('pending-review');expect(item.ciId).toBeNull();
+  await call(request,'payroll-analyst','GET','/discovery/observations/'+item.id,undefined,404);
+  await call(request,'network-analyst','POST','/discovery/observations/'+item.id+'/review',{expectedRevision:1,decision:'accept',note:'Unauthorized'},403);
+  await account(page,manager);await nav(page,'Automated discovery');
+  await page.getByRole('button',{name:/Discovered ingress gateway/}).click();
+  await page.getByLabel('Review rationale').fill('Verified cloud resource ownership and type');
+  await page.getByRole('button',{name:'Accept observation'}).click();
+  await expect(page.getByRole('heading',{name:'Authoritative configuration'})).toBeVisible();
+  await expect(page.getByText('Accepted',{exact:true}).last()).toBeVisible();
+  const first=await call(request,manager,'GET','/discovery/observations/'+item.id);
+  expect(first.configuration.name).toBe('Discovered ingress gateway');
+  await call(request,manager,'POST','/discovery/observations/'+item.id+'/review',{expectedRevision:1,expectedCiRevision:null,decision:'accept',note:'Verified cloud resource ownership and type'});
+  const secondBatch={...batch,batchId:unique('batch'),sequence:baseSeq+100,items:[{...batch.items[0],name:'Discovered ingress gateway updated',criticality:'high'}]};
+  await call(request,'vpn-discovery','POST','/discovery/batches',secondBatch,201);
+  const changed=await call(request,manager,'GET','/discovery/observations/'+item.id);
+  expect(changed.configuration.name).toBe(first.configuration.name);expect(changed.item.revision).toBe(2);
+  await call(request,manager,'POST','/discovery/observations/'+item.id+'/review',{expectedRevision:1,expectedCiRevision:1,decision:'accept',note:'Stale'},409);
+  await call(request,'network-analyst','PUT','/cmdb/items/'+first.configuration.id,{expectedRevision:1,name:first.configuration.name,criticality:'medium',state:'maintenance'});
+  await call(request,manager,'POST','/discovery/observations/'+item.id+'/review',{expectedRevision:2,expectedCiRevision:1,decision:'accept',note:'Stale configuration'},409);
+  await call(request,manager,'POST','/discovery/observations/'+item.id+'/review',{expectedRevision:2,expectedCiRevision:2,decision:'accept',note:'Confirmed new observation'});
+  const final=await call(request,manager,'GET','/discovery/observations/'+item.id);
+  expect(final.configuration.name).toBe(secondBatch.items[0].name);expect(final.configuration.state).toBe('maintenance');
+  expect(final.history.map((r:any)=>r.source.name)).toEqual([secondBatch.items[0].name,batch.items[0].name]);
+  await page.getByRole('button',{name:'Refresh'}).click();await expect(page.getByText(secondBatch.items[0].name,{exact:true}).first()).toBeVisible();
+  await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:'test-results/discovery-workspace.png'});
+  await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
+
+test('critical paging is accepted once, acknowledged locally and followed by verified resolution',async({page,request})=>{
+  const id=unique('page-vpn'),url='/desk/incidents/'+id,route='/paging/deliveries/'+id;
+  await call(request,'maya','POST','/desk/incidents',{id,service:'vpn',impact:'organisation',symptoms:'Paging integration synthetic failure'},201);
+  await expect.poll(async()=> (await call(request,'network-on-call','GET',route)).deliveries.find((d:any)=>d.action==='trigger')?.state,{timeout:15000}).toBe('accepted');
+  await call(request,'maya','GET',route,undefined,403);await call(request,'payroll-on-call','GET',route,undefined,404);
+  expect((await call(request,'maya','GET',url)).incident.state).toBe('open');
+  await account(page,'network-on-call');await nav(page,'Paging delivery');
+  await page.getByRole('button',{name:'Open paging '+id,exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Paging event history'})).toBeVisible();
+  await nav(page,'On-call inbox');
+  const row=page.locator('.alert-row').filter({hasText:id});
+  await row.getByRole('button',{name:'Acknowledge alert'}).click();
+  await expect.poll(async()=> (await call(request,'network-on-call','GET',route)).deliveries.find((d:any)=>d.action==='acknowledge')?.state,{timeout:15000}).toBe('accepted');
+  await call(request,'desk-analyst','POST',url+'/actions',{expectedRevision:2,action:'handoff',queue:'network-support',note:'Handoff to network'});
+  await call(request,'network-analyst','POST',url+'/actions',{expectedRevision:3,action:'propose-fix',note:'Reconnect VPN'});
+  await call(request,'maya','POST',url+'/actions',{expectedRevision:4,action:'verify'});
+  await expect.poll(async()=> (await call(request,'network-on-call','GET',route)).deliveries.find((d:any)=>d.action==='resolve')?.state,{timeout:15000}).toBe('accepted');
+  const final=await call(request,'network-on-call','GET',route);
+  expect(final.deliveries).toHaveLength(3);expect(final.deliveries.every((d:any)=>d.attempts===1)).toBeTruthy();expect(new Set(final.deliveries.map((d:any)=>d.dedupKey)).size).toBe(1);
+  await nav(page,'Paging delivery');await page.getByRole('button',{name:'Open paging '+id,exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Delivery states'})).toBeVisible();
+  await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:'test-results/paging-workspace.png'});
+});

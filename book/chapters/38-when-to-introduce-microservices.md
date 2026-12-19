@@ -26,9 +26,59 @@ Microsoft's architecture guidance describes both independent deployment and the 
 
 Change just one assumption from Chapter 4. Suppose the web team still owns every release and the only new requirement is a restricted provider credential. A separate worker identity addresses that requirement while leaving the release and operation store together. Now restore the new team’s commitment to deploy and support compatible adapter fixes independently. A shared release would make that team wait for the web team every time a provider changed. The choice turns on which constraint has actually changed.
 
+The same reasoning fits in a small decision map that recommends extraction only when the stated forces are present. Save the complete listing as Chapter38.cs outside another project. With .NET 10, run `dotnet run --file Chapter38.cs`.
+
+Each case states which forces apply to Fulfilment. A provider quota is recorded but never read, because a separately deployed Fulfilment shares the same account allowance. Independent release counts only when a team also owns credentials, alerts and uncertain outcomes. If Requests still writes Fulfilment's tables, that boundary is fixed before anything moves.
+
+```csharp
+// Which change do the stated forces justify for Fulfilment?
+var cases = new (string Name, Forces Forces, Choice Expected)[]
+{
+    ("provider quota limits throughput", new(QuotaBound: true), Choice.KeepModule),
+    ("restricted provider credential only", new(RestrictedCredential: true),
+        Choice.PrivilegedWorker),
+    ("new team releases adapters independently",
+        new(RestrictedCredential: true, IndependentRelease: true, OperationalOwner: true),
+        Choice.ExtractService),
+    ("independent release, shared Fulfilment tables",
+        new(IndependentRelease: true, OperationalOwner: true, SharedTableWrites: true),
+        Choice.FixDataBoundaryFirst),
+    ("independent release, nobody owns incidents",
+        new(RestrictedCredential: true, IndependentRelease: true),
+        Choice.PrivilegedWorker),
+};
+
+foreach (var (name, forces, expected) in cases)
+{
+    var actual = Decision.Choose(forces);
+    Console.WriteLine($"{name} -> {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException(name);
+}
+
+record Forces(bool QuotaBound = false, bool RestrictedCredential = false,
+    bool IndependentRelease = false, bool OperationalOwner = false,
+    bool SharedTableWrites = false);
+
+enum Choice { KeepModule, PrivilegedWorker, FixDataBoundaryFirst, ExtractService }
+
+static class Decision
+{
+    // QuotaBound is deliberately not read: a separate deployment shares the same quota.
+    public static Choice Choose(Forces f)
+    {
+        if (f.IndependentRelease && f.OperationalOwner)
+            return f.SharedTableWrites ? Choice.FixDataBoundaryFirst : Choice.ExtractService;
+        return f.RestrictedCredential ? Choice.PrivilegedWorker : Choice.KeepModule;
+    }
+}
+```
+
 For ServiceMind's hypothetical new team, choose independent Fulfilment deployment and owned operation data. The reason is a combined release and operational responsibility, not an expectation that distribution will make a quota-bound provider faster.
 
 Keep Requests responsible for approval and for the status Maya sees. The allocation command tells Fulfilment which database case it serves (R42), which terms Priya approved and which allocation to execute (O7). Fulfilment includes those same identifiers when reporting the provider’s result. Notifications can send its update independently.
+
+**Alternatives.** Conway's law observes that systems tend to mirror the communication structures of the organisations that build them. Microsoft's microservices guidance responds by defining boundaries through domain analysis, then aligning team ownership with them. Fulfilment's bounded context existed before the new team asked to own it, so this chapter follows that order. The C4 model describes a system at four levels: system context, containers, components and code. Its container diagram shows the new team and operators Fulfilment becoming a separate container. The strangler fig pattern shifts a growing share of requests to a new service. Prefer it when the moved work can run in both places at once, such as Chapter 37's reads. Provider execution moves once, because two active owners could both act on O7. [Use domain analysis to model microservices](https://learn.microsoft.com/azure/architecture/microservices/model/domain-analysis) · [The C4 model](https://c4model.com/)
 
 ## Make the new availability dependency explicit
 
@@ -45,6 +95,9 @@ flowchart TB
     F --> P[Provider]
     F -->|Committed outcome| B
     B --> R
+    class B messaging
+    class S store
+    class P external
 ```
 
 *Figure 38.1. Fulfilment owns provider execution. Current prerequisite checking remains an explicit dependency on the authority that can answer it.*
@@ -119,6 +172,25 @@ Keep the extraction decision with its acceptance evidence. A larger service coun
 Requests is unavailable, but Fulfilment has a ten-minute-old approval event and a valid-looking cached training receipt. May it start Daniel’s database allocation?
 
 Under this book's strict current-check policy, it waits. The cache cannot establish that no revocation or cancellation occurred. If availability requirements make that choice unacceptable, write a different authority protocol and its residual risks before changing the implementation.
+
+## Run, expect, break
+
+**Run.** Save the listing from "Separate three possible decisions" as Chapter38.cs in an empty folder outside another project, then run it from that folder.
+
+```powershell
+dotnet run --file Chapter38.cs
+```
+
+**Expect.** Five decisions, one per case. Only one case recommends a service, `new team releases adapters independently -> ExtractService`, because only that team can both release and operate Fulfilment without shared tables. The quota case stays where it is: `provider quota limits throughput -> KeepModule`.
+
+**Break.** Treat speed as a reason to extract. Change the first condition in `Decision.Choose` to `if ((f.IndependentRelease && f.OperationalOwner) || f.QuotaBound)`. The first case now fails:
+
+```text
+provider quota limits throughput -> ExtractService
+Unhandled exception. System.InvalidOperationException: provider quota limits throughput
+```
+
+The map now recommends a service for a bottleneck that the separate deployment would still share. That is the expectation the chapter rejects when it chooses extraction for release and operational ownership instead.
 
 Chapter 39 tests transfer to another domain. The boundaries remain useful, but the business decisions and recovery actions will change.
 

@@ -15,13 +15,16 @@ flowchart TB
     accTitle: Figure 28.1
     accDescr: The browser connects to the web process. PostgreSQL and RabbitMQ each have retained volumes. The relay moves work from PostgreSQL to RabbitMQ. A consumer uses those dependencies and an independently controlled provider simulator. Optional Analysis uses a local inference runner.
     Browser[Host browser] --> Web[ServiceMind web process]
-    Web --> PG[PostgreSQL with retained volume]
+    Web --> PG[(PostgreSQL with retained volume)]
     Relay[Relay component] --> PG
     Relay --> MQ[RabbitMQ with retained volume]
     MQ --> Consumer[Consumer and provider worker]
     Consumer --> PG
     Consumer --> Simulator[Independently controlled provider simulator]
     Analysis[Optional Analysis worker] --> Model[Local inference runner]
+    class PG store
+    class Relay,MQ messaging
+    class Simulator,Model external
 ```
 
 *Figure 28.1. The local target separates responsibilities and retained state. Several application components may share one host while keeping their owners and failure points distinct.*
@@ -34,7 +37,7 @@ A simulator should retain its resources independently when testing an applicatio
 
 **Docker Compose** reads one configuration to run a set of related containers. Its file uses **YAML**, a text format where indentation expresses nesting. Keep the printed indentation when saving the file. The container images in this exercise require an engine configured to run Linux containers. [Compose application model](https://docs.docker.com/compose/intro/compose-application-model/)
 
-With Docker running, check `docker version` reports both client and server information and `docker compose version` reports the Compose tool. Save the following as `compose.yaml` in a dedicated exercise directory. It uses the same PostgreSQL 17.6 and RabbitMQ 4.1.8 recipe exercised in the local restart proof.
+With Docker running, check `docker version` reports both client and server information and `docker compose version` reports the Compose tool. Save the following as `compose.yaml` in a dedicated exercise directory. It pins the same PostgreSQL 17.6 and RabbitMQ 4.1.8 versions as the integration file used by the production verification script. That file differs in credentials, health check and host ports, so treat this one as a smaller exercise copy.
 
 ```yaml
 services:
@@ -128,7 +131,7 @@ The table supplies starting hypotheses. Inspect the actual error before widening
 
 ## Add the application in dependency order
 
-The Compose file runs the two dependencies only. The following walkthrough specifies the next application integration. It cannot be completed by starting these containers alone.
+The Compose file runs the two dependencies only. Starting the containers is not the integration. `scripts/Test-ServiceMindProduction.ps1` performs the steps below on a fresh Compose project: it runs the `migrate` role, starts the web and worker roles, stops the broker during an approval and reconciles afterwards.
 
 1. **Record the source revision.** Keep SDK, image versions, project name and safe configuration with the experiment.
 2. **Apply owned schemas.** Install Requests and Fulfilment tables and the selected Sinew message-store schema using the deployment identity.
@@ -139,7 +142,7 @@ The Compose file runs the two dependencies only. The following walkthrough speci
 7. **Interrupt a dependency.** Stop broker delivery, accept another approval and verify retained work.
 8. **Restore and reconcile.** Resume the original operation, then count intended effects and remaining uncertainty.
 
-Use Chapters 14 and 15 to observe the smaller storage relationship before this integration exists. The continuous application must acquire evidence on its real PostgreSQL, transport and simulator path.
+Use Chapters 14 and 15 to observe the smaller storage relationship first. The continuous application must acquire evidence on its real PostgreSQL, transport and simulator path.
 
 ```mermaid
 sequenceDiagram
@@ -162,6 +165,8 @@ sequenceDiagram
 
 *Figure 28.2. Process health, schema compatibility and business recovery are separate observations collected in a deliberate order.*
 
+**Alternatives.** Aspire, called .NET Aspire in earlier releases, declares the same environment in code. Its AppHost project adds PostgreSQL and RabbitMQ containers with `AddPostgres` and `AddRabbitMQ`, passes connection details to each project with `WithReference` and orders startup with `WaitFor`. A ServiceDefaults project gives each host OpenTelemetry, health checks, service discovery and HTTP resilience. Testcontainers for .NET starts throwaway containers from test code, so each test can begin with a clean database and broker. Choose Aspire when a team runs several .NET hosts together every day, and Testcontainers when a test must own its dependencies. Compose plus scripts fits this chapter's drill better, because project names and volumes stay visible to plain `docker compose` commands and a script can stop the broker during an approval. [Aspire AppHost](https://aspire.dev/get-started/app-host/) · [Testcontainers for .NET](https://dotnet.testcontainers.org/)
+
 ## Choose restart or reset deliberately
 
 A **restart** should preserve the project's named volumes. A **reset** deliberately discards selected state. They answer different questions.
@@ -177,6 +182,18 @@ Do not reset data merely because a migration or replay test failed. Preserve the
 Give Alex and Oliver the same case identity and ask what they must compare before examining code. They need the application revision, environment selection, schema version, project volumes and actual provider state.
 
 Then restart only the database and broker while keeping the application configured. Connection retries may occur. Correct recovery requires the original business identities to remain intact, not an operator recreating the request.
+
+## Run, expect, break
+
+**Run.** From the repository root, ask Compose to resolve the integration file that the production verification script uses, under a named project. The command starts nothing.
+
+```powershell
+docker compose -f infra/local/compose.integration.yaml -p servicemind-book config
+```
+
+**Expect.** The resolved model names every project resource. The volumes appear as `name: servicemind-book_postgres-data` and `name: servicemind-book_rabbitmq-data`. Each port entry shows `host_ip: 127.0.0.1` and no `published` value, so Docker chooses a free host port at start-up and the script asks for it with `docker compose port`.
+
+**Break.** Run the same command without `-p servicemind-book`. Compose reports no error, but the volumes become `name: local_postgres-data` and `name: local_rabbitmq-data`, named after the file's directory. The same file under another project name starts against different, possibly empty, volumes. That is how Oliver and Alex can see different results from one recipe, and why the production script chooses a fresh project name for every run.
 
 The environment now has explicit addresses, retained dependencies and a procedure for proving the application path. Chapter 29 maps those same responsibilities to Azure while preserving the meaning of each accepted record.
 

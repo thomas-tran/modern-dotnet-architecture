@@ -8,14 +8,14 @@ This final case asks you to extend ServiceMind without losing the distinctions d
 
 ## Start with the evidence, then choose the rule
 
-For this exercise, start from the approved five-task plan. Its database task uses the database that was already allocated for Maya’s separate database case (R42). Priya approved that reuse when reviewing the plan. The original allocation is O7. The provider calls the resulting database Ref7. If cancellation requires release, K7 identifies the release instruction.
+For this exercise, start from Maya's approved five-task plan, P12. Its database task uses the database that was already allocated for Maya’s separate database case (R42). Priya approved that reuse when reviewing the plan. The original allocation is O7. The provider calls the resulting database Ref7. If cancellation requires release, K7 identifies the release instruction.
 
 The repository catalogue item has become more precise. It requests access to two repositories. Inventory access already exists. A new sandbox grant is created for this plan. Another team's grant is independent.
 
 | Record | History before cancellation | What the record establishes |
 | --- | --- | --- |
 | G1 | Maya's Inventory contributor grant predates P12 | P12 did not create this grant |
-| G2 | Sandbox contributor grant created by operation OR12 for P12 | This plan has an attributable provider effect |
+| G2 | Sandbox contributor grant created by grant operation OR12 for P12 | This plan has an attributable provider effect |
 | G3 | Separate team grant managed outside P12 | Another owner still requires access |
 | O7 and Ref7 | Database allocated for R42 and explicitly reused by P12 | One original allocation exists, with no other active use in this branch |
 | Workspace task | A workspace has been assigned | The workspace owner checks its state and applies its own cancellation policy |
@@ -30,7 +30,7 @@ If the original review never established that scope for O7, cancellation cannot 
 
 ## Define attribution and the remaining obligation
 
-**Attribution** connects an external effect to the operation that created it. For G2, retain OR12 and the provider's grant identifier. Recording only “Maya has contributor access” is insufficient to identify what P12 may remove.
+**Attribution** connects an external effect to the operation that created it. For the sandbox grant, G2, retain its grant operation, OR12, and the provider's grant identifier. Recording only “Maya has contributor access” is insufficient to identify what her onboarding plan, P12, may remove.
 
 **Desired state** is the state the current business decision requires. **Observed state** is what the application last established about the external system. After cancellation, desired state says the attributable sandbox grant should be removed. Observed state can still say removal is pending.
 
@@ -68,7 +68,7 @@ The plan records which tasks require cancellation. The repository module removes
 
 A duplicate cancellation must converge on those same counter-actions. It must not create a broad grant removal or a fresh database-release target. A delayed allocation reply still belongs to its original operation.
 
-Before running the walkthrough, try the counterfactual that makes G2 difficult. Suppose another active plan now depends on that very same sandbox grant. OR12 still proves who created it. Would removing G2 still be correct? Under the accepted policy the dependency keeps the grant in use. Record that P12 no longer requires it and leave the grant in place for the remaining owner. Return to the stated branch for the walkthrough below, where no other active use needs G2. Changing this one fact changes the cleanup decision while Maya’s cancellation stays accepted.
+Before running the walkthrough, try the counterfactual that makes G2 difficult. Suppose another active plan now depends on that very same sandbox grant. Its grant operation, OR12, still proves who created it. Would removing G2 still be correct? Under the accepted policy the dependency keeps the grant in use. Record that Maya's plan, P12, no longer requires it and leave the grant in place for the remaining owner. Return to the stated branch for the walkthrough below, where no other active use needs G2. Changing this one fact changes the cleanup decision while Maya’s cancellation stays accepted.
 
 ## Implement the contested cancellation
 
@@ -76,8 +76,8 @@ Before running the walkthrough, try the counterfactual that makes G2 difficult. 
 2. **Record the cancelled intent.** Commit the transition and outgoing obligations together. Preserve the prior approval and terms as history.
 3. **Classify each task.** Separate work never started, attributable completed effects, uncertain calls and effects that predate the plan.
 4. **Check current dependants.** Before releasing a shared resource, establish whether another active owner requires it. Use the authoritative ownership record rather than a delayed activity view.
-5. **Retain targeted counter-actions.** Requests first accepts R42 cancellation under the current caller authority and P12's agreed reuse scope. Only after the ownership guard permits release does K7 target Ref7. Name G2 for repository removal and preserve G1 and G3.
-6. **Reconcile uncertain effects.** If OR12's reply was lost, look up its original result. Do not infer that the grant was absent.
+5. **Retain targeted counter-actions.** Requests first accepts cancellation of Maya's database case, R42, under the current caller authority and the reuse scope agreed for her plan, P12. Only after the ownership guard permits release does the release instruction, K7, target the provider's database, Ref7. Name the sandbox grant, G2, for repository removal and preserve her earlier grant, G1, and the other team's grant, G3.
+6. **Reconcile uncertain effects.** If the reply to the grant operation, OR12, was lost, look up its original result. Do not infer that the grant was absent.
 7. **Apply outcomes idempotently.** Repeated grant-removal or release results update the same obligations without reviving the plan.
 8. **Explain the result.** Show which effects were removed, which remain required, and which still need recovery.
 
@@ -100,6 +100,52 @@ flowchart TB
 
 *Figure 40.2. Cancellation scope, current dependants and effect attribution are separate gates. Cleanup follows only after all required gates permit that exact action.*
 
+Save the complete listing as Chapter40.cs outside another project. With .NET 10, run `dotnet run --file Chapter40.cs`.
+
+Each case is one effect from the evidence table, with the three gates of Figure 40.2 as its inputs. `Action` holds the exact counter-action and the record that targets it, or `null` when the attributable effect is not yet known. The last three cases change one fact each, as the counterfactual above did.
+
+```csharp
+// Which effects may cancelling Maya's onboarding plan, P12, clean up?
+var cases = new (string Name, Effect Effect, string Expected)[]
+{
+    ("G1, held before P12", new(InScope: false, NeededElsewhere: false, Action: null),
+        "preserve: outside P12's cancellation scope"),
+    ("G3, another team's grant", new(false, true, null),
+        "preserve: outside P12's cancellation scope"),
+    ("G2, created by OR12 for P12", new(true, false, "remove using OR12's grant reference"),
+        "remove using OR12's grant reference"),
+    ("Ref7, reuse reviewed into P12", new(true, false, "release Ref7 under K7"),
+        "release Ref7 under K7"),
+    ("G2 while another plan needs it", new(true, true, "remove using OR12's grant reference"),
+        "preserve: another active owner needs it"),
+    ("G2 after OR12's reply was lost", new(true, false, null),
+        "reconcile or request authorised review"),
+    ("Ref7 without reviewed reuse", new(false, false, "release Ref7 under K7"),
+        "preserve: outside P12's cancellation scope"),
+};
+
+foreach (var (name, effect, expected) in cases)
+{
+    var actual = Cancellation.Decide(effect);
+    Console.WriteLine($"{name} -> {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException(name);
+}
+
+// Action is the exact attributable counter-action, or null when it is not yet known.
+record Effect(bool InScope, bool NeededElsewhere, string? Action);
+
+static class Cancellation
+{
+    public static string Decide(Effect effect)
+    {
+        if (!effect.InScope) return "preserve: outside P12's cancellation scope";
+        if (effect.NeededElsewhere) return "preserve: another active owner needs it";
+        return effect.Action ?? "reconcile or request authorised review";
+    }
+}
+```
+
 ## Test the distinctions that matter
 
 The following cases form a focused acceptance specification for the combined implementation.
@@ -107,10 +153,10 @@ The following cases form a focused acceptance specification for the combined imp
 | Interruption or change | Required observation |
 | --- | --- |
 | Repeat the cancellation request | One current cancelled intent and the same targeted obligations |
-| Lose OR12's original response | Lookup follows OR12; unrelated G1 is preserved |
+| Lose the original response to the grant operation, OR12 | Lookup follows OR12; Maya's unrelated earlier grant, G1, is preserved |
 | Add another legitimate dependant before database release | Release waits or is refused under the ownership guard |
-| Lose the G2 removal response | Reconciliation targets G2; it does not remove all contributor access |
-| Deliver a late success for cancelled O7 | Ref7 is retained for cleanup and the plan remains cancelled |
+| Lose the removal response for the sandbox grant, G2 | Reconciliation targets G2; it does not remove all contributor access |
+| Deliver a late success for the cancelled allocation, O7 | The provider's database, Ref7, is retained for cleanup and the plan remains cancelled |
 | Delay the activity projection | Current action guards remain authoritative |
 | Remove the provider's selective-grant capability | Ambiguous cleanup becomes an explicit recovery case |
 
@@ -122,7 +168,7 @@ For Daniel’s separate onboarding plan (P84), evidence expiry adds another reas
 
 The cancellation case makes the earlier choices useful together. A CancelPlan slice exposes one operation's contract and failure paths. Module ownership keeps repository grants and database resources under the right rules. Directed messages carry retained obligations. Independent history can explain progress without authorising removal.
 
-AI can summarise the known state if its sources are scoped and current enough for the explanation. It cannot decide that G3 is no longer needed. A signed credential can establish an accepted fact about Maya or Daniel; it cannot substitute for the cancellation policy. Native AOT can reduce a qualified host's startup time; it cannot resolve ambiguous grant ownership.
+AI can summarise the known state if its sources are scoped and current enough for the explanation. It cannot decide that the other team's grant, G3, is no longer needed. A signed credential can establish an accepted fact about Maya or Daniel; it cannot substitute for the cancellation policy. Native AOT can reduce a qualified host's startup time; it cannot resolve ambiguous grant ownership.
 
 Future changes should answer a similarly specific problem. Another cloud mapping tests infrastructure boundaries. Another model tests the evaluation method. Another service tests release and operating ownership. Each deserves an acceptance case that could also show the change was unnecessary.
 
@@ -133,6 +179,30 @@ Write the message Maya should receive while the database release is uncertain. C
 > Your Inventory onboarding plan is cancelled. We removed the sandbox repository access created for this plan. You can still open the Inventory repository using the access you had before onboarding. We’ve requested release of your development database and are waiting for confirmation.
 
 Then draw your own domain's equivalent case. Identify a human decision, one delayed effect, one pre-existing entitlement and one competing legitimate owner. Define what cancellation means before selecting the mechanism that implements it.
+
+## Run, expect, break
+
+**Run.** Save the listing from "Implement the contested cancellation" as Chapter40.cs in an empty folder outside another project, then run it from that folder.
+
+```powershell
+dotnet run --file Chapter40.cs
+```
+
+**Expect.** Seven decisions, one per effect. Only the sandbox grant, G2, and the reused database, Ref7, receive counter-actions in the stated branch:
+
+```text
+G2, created by OR12 for P12 -> remove using OR12's grant reference
+Ref7, reuse reviewed into P12 -> release Ref7 under K7
+```
+
+**Break.** Delete the line in `Cancellation.Decide` that checks `NeededElsewhere`. The fifth case fails:
+
+```text
+G2 while another plan needs it -> remove using OR12's grant reference
+Unhandled exception. System.InvalidOperationException: G2 while another plan needs it
+```
+
+Attribution alone is not permission. The grant operation, OR12, still proves who created the grant, but removing it would take access that another active plan needs. That is the counterfactual in "Draw the counter-actions before writing the handler", now as a failing check.
 
 On the first page, Maya could already open the Inventory repository. On the last page, she still can. The difference is that Alex can now point to the grant that explains why, the sandbox grant he removed and the database release he still owes her.
 

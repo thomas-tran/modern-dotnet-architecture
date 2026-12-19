@@ -34,6 +34,8 @@ Here is an illustrative decoded envelope with abbreviated identities.
 
 **Coordinated Universal Time**, or **UTC**, supplies a common reference for an instant. The Z suffix in decidedAt denotes UTC. A user interface may display that instant in a local time zone without changing the recorded event time. A correlation identifier supports diagnosis. It does not replace an operation key or determine whether a consumer has processed E9.
 
+**Alternatives.** CloudEvents, a specification from a graduated Cloud Native Computing Foundation project, standardises the envelope instead of leaving each team to name its own fields. Every event carries `id`, `source`, `specversion` and `type`, and may add `time`, `subject` and other attributes. Sinew's default wire profile already follows CloudEvents 1.0. With it, the message identity above travels as `id`, the contract name as `type`, and the name and version together in `dataschema`, with tenant and correlation as extension attributes. AsyncAPI answers a different question. It began as an adaptation of OpenAPI and describes message-driven APIs in a machine-readable, protocol-agnostic document of channels, operations and messages. Write one when a team outside your release needs a published catalogue of channels and payloads to review. [CloudEvents 1.0.2 specification](https://github.com/cloudevents/spec/blob/v1.0.2/cloudevents/spec.md) · [AsyncAPI specification](https://www.asyncapi.com/docs/reference/specification/latest)
+
 ## Identify the integration boundary
 
 The producer owns its internal request entity. Consumers own their records and deployment lifecycles. A contract is a small shared boundary between those owners.
@@ -161,7 +163,7 @@ sequenceDiagram
 
 The upstream sample uses a Message declaration with a stable wire name and version on an IIntegrationEvent type. Its JSON context declares the serialised payload. These are distinct from routing, which selects a queue or event destination.
 
-Use the pinned sample as API reference when implementing ServiceMind. Register the contract and serialiser metadata alongside its destination. A renamed C# class can retain its wire identity, but consumers still need the documented shape and semantics. [Pinned producer contract](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/samples/OutboxShop/Orders.cs)
+Use the pinned sample as API reference when implementing ServiceMind. Register the contract and serialiser metadata alongside its destination. A renamed C# class can retain its wire identity, but consumers still need the documented shape and semantics. [Pinned producer contract](https://github.com/thomas-tran/sinew/blob/v1.0.0/samples/OutboxShop/Orders.cs)
 
 A missing contract registration should fail before accepted business work is acknowledged if staging is part of that transaction. Treat such failure as a composition defect rather than silently discarding the outgoing fact.
 
@@ -224,6 +226,20 @@ This distinction limits the event payload. A raw session token is unnecessary fo
 Finance wants the approved resource cost in RequestApproved. Is cost a display estimate or the binding amount Priya accepted? If it is binding, the approved revision must identify its currency and pricing context. Publishing a new estimate later under the same decision identity would change the fact.
 
 Write examples for an older consumer, an omitted cost, a different currency and a late replay. State whether each is accepted, defaulted or rejected. A useful contract review makes those answers explicit before the DTO is committed.
+
+## Run, expect, break
+
+**Run.** From the repository root, after the Release build of the lessons project in Chapter 10, run the old-reader exercise.
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- contracts
+```
+
+**Expect.** One line: `Additive field accepted; changed revision type rejected.`
+
+**Break.** In `ContractLesson.cs`, delete `revision.ValueKind != JsonValueKind.Number ||` from the revision check, then run the same command again. It rebuilds the project first. The lesson now fails with `InvalidOperationException: The requested operation requires an element of type 'Number', but the target element has type 'String'.` The string revision is still refused, but as an unclassified runtime error instead of the reader's `InvalidDataException`. That proves the explicit kind check is what turns a shape break into the classified contract failure that *Make unknown contracts an observable failure* asks for. Restore the line afterwards.
+
+**Companion lab.** The service-desk companion applies these contract rules to signed monitoring events and discovery batches. [Companion labs and pilot evidence](../COMPANION-LABS.md)
 
 The compatible contract still leaves the browser waiting question unresolved. Chapter 13 decides which outcome must be complete before Priya receives confirmation.
 

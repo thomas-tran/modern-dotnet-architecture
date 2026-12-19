@@ -1,0 +1,57 @@
+{
+  "profile": "integration",
+  "service": "payroll",
+  "asOf": 1797565240,
+  "checks": [
+    {
+      "module": "monitoring",
+      "configured": true,
+      "evidenceCount": 1,
+      "outstanding": 0,
+      "state": "observed",
+      "detail": "Authenticated monitoring events in the permitted specialist queue."
+    },
+    {
+      "module": "discovery",
+      "configured": true,
+      "evidenceCount": 1,
+      "outstanding": 0,
+      "state": "observed",
+      "detail": "Accepted observations reconciled to authoritative configuration; outstanding observations await review."
+    },
+    {
+      "module": "paging",
+      "configured": true,
+      "evidenceCount": 1,
+      "outstanding": 2,
+      "state": "review-required",
+      "detail": "Provider-accepted trigger, acknowledge and resolve sequences. External notification delivery requires responder validation."
+    },
+    {
+      "module": "remediation",
+      "configured": true,
+      "evidenceCount": 1,
+      "outstanding": 0,
+      "state": "observed",
+      "detail": "Provider-verified managed recovery records and unresolved operations in the permitted queue."
+    },
+    {
+      "module": "advanced-automation",
+      "configured": true,
+      "evidenceCount": 1,
+      "outstanding": 0,
+      "state": "observed",
+      "detail": "Completed recovery operations linked to exact governed model or rules proposals."
+    },
+    {
+      "module": "model-deployment",
+      "configured": true,
+      "evidenceCount": 1,
+      "outstanding": 0,
+      "state": "observed",
+      "detail": "The current learned model digest has an independent deployment decision against its labelled synthetic holdout."
+    }
+  ],
+  "evidenceScope": "Signed integration fixtures",
+  "liveQualification": "External live-provider qualification remains pending."
+}

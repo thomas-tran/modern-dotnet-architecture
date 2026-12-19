@@ -45,12 +45,12 @@ BenchmarkDotNet supplies controlled warmup, measurement and environment reportin
 The pinned Sinew source includes a runnable dispatch fixture. In a separate checkout of that tag, run its declared benchmark command.
 
 ```shell
-git clone --branch v1.0.0-rc.2 https://github.com/thomas-tran/sinew.git sinew-benchmark-reference
+git clone --branch v1.0.0 https://github.com/thomas-tran/sinew.git sinew-benchmark-reference
 cd sinew-benchmark-reference
 dotnet run -c Release --project benchmarks/Sinew.Benchmarks -- --filter "*DispatchBenchmarks*" --memory
 ```
 
-The fixture includes its direct baseline and configured dispatcher comparisons. Read setup and each selected method before interpreting a ratio. Message construction and service lifetimes affect the measured boundary. This command runs the upstream experiment, not ServiceMind's protected HTTP workload. [Pinned fixture](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/benchmarks/Sinew.Benchmarks/DispatchBenchmarks.cs)
+The fixture includes its direct baseline and configured dispatcher comparisons. Read setup and each selected method before interpreting a ratio. Message construction and service lifetimes affect the measured boundary. This command runs the upstream experiment, not ServiceMind's protected HTTP workload. [Pinned fixture](https://github.com/thomas-tran/sinew/blob/v1.0.0/benchmarks/Sinew.Benchmarks/DispatchBenchmarks.cs)
 
 For a ServiceMind-specific harness, use the same eligibility input and return Decision. Keep two groups if necessary: isolated invocation and equivalent protected work. Include both successful and denied caller cases in the latter's correctness checks.
 
@@ -119,6 +119,18 @@ Operating complexity also has cost. A separate host adds deployment and identity
 Imagine moving construction of the input object outside the timer for direct calls and leaving it inside for dispatch. A faster direct row would now have two explanations. Change the harness so both paths receive an already constructed input and run both with a denied caller before timing them. If the direct path returns a duration verdict while the dispatched path refuses the call, the benchmark still compares different operations. Only after the results agree does it make sense to ask what the remaining dispatch machinery costs.
 
 Finally retain all required checks and suppose both paths meet the application's budget comfortably. Readability and consistent policy may be more valuable than the small measured difference. The useful result is a decision supported by equivalent work.
+
+## Run, expect, break
+
+**Run.** In the `sinew-benchmark-reference` clone from above, run the same fixture with BenchmarkDotNet's short job. It takes about two minutes: enough to check the harness, not to settle a decision.
+
+```powershell
+dotnet run -c Release --project benchmarks/Sinew.Benchmarks -- --filter "*DispatchBenchmarks*" --memory --job short
+```
+
+**Expect.** On the book's machine the baseline `'Direct: DI-resolved handler call'` took `35.31 ns` (ratio `1.00`) and `'Sinew: query, no behaviors'` took `108.08 ns` (ratio `3.06`), with no managed allocation for either. The Error column for those rows was `17.11 ns` and `33.79 ns`, and an earlier run gave a ratio of `2.85`, so three iterations show the shape of the comparison, not a number to adopt.
+
+**Break.** Run the same command with `-c Debug`. BenchmarkDotNet prints `Assembly Sinew.Benchmarks which defines benchmarks is non-optimized` and `Please, build it in RELEASE.`, then stops without a summary table. The harness refuses to time a program you would not ship. It has no such check for the unequal setup in the exercise above, so that comparison stays your responsibility.
 
 The next chapter changes the question from invocation cost to executable composition. Before measuring a native build, Alex must prove that it preserves the same public behaviour.
 

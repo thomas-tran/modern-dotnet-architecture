@@ -17,16 +17,37 @@ li { margin: .23em 0; }
 blockquote { margin-left: 0; padding: .12em 0 .12em 1em; border-left: .18em solid #487584; }
 blockquote p:last-child { margin-bottom: 0; }
 figure { margin: 1.4em 0; text-align: center; }
-figure img { max-width: 100%; height: auto; }
+figure img { max-width: 100%; height: auto; background: #fff; padding: .35em; box-sizing: border-box;
+  border: 1px solid #d4e0e3; border-radius: .2em; }
 figcaption { font-size: .84em; line-height: 1.36; text-align: left; color: #314852; margin-top: .5em; }
 table { width: 100%; border-collapse: collapse; font-size: .86em; line-height: 1.38; margin: 1.1em 0; }
 th, td { border-bottom: 1px solid #c7d5da; padding: .45em .5em; text-align: start; vertical-align: top; overflow-wrap: anywhere; }
 th { background: #e9f0f2; }
+/* First columns hold short labels; keep them from breaking mid-word in narrow layouts. */
+th:first-child, td:first-child { min-width: 7em; }
 #edition-notes table:nth-of-type(2) th:first-child,
 #edition-notes table:nth-of-type(2) td:first-child { white-space: nowrap; }
 code, pre { font-family: Consolas, "Liberation Mono", monospace; font-size: .88em; overflow-wrap: anywhere; }
 pre { background: #f0f4f5; padding: .75em; white-space: pre-wrap; line-height: 1.42; border: 1px solid #d4e0e3; }
 pre code { font-size: 1em; }
+/* Syntax colours: each keeps 4.5:1 contrast on the listing background, and keywords and comments
+   also differ in weight or slant so a greyscale print keeps the distinction. */
+pre code .k, pre code .kd, pre code .kn, pre code .kp, pre code .kr, pre code .kc, pre code .ow { color: #1f4e8c; font-weight: bold; }
+pre code .kt, pre code .nc, pre code .nn { color: #0b6466; }
+pre code .s, pre code .s1, pre code .s2, pre code .sa, pre code .sb, pre code .sc, pre code .sd,
+pre code .se, pre code .sh, pre code .si, pre code .sx, pre code .dl { color: #8a4508; }
+pre code .c, pre code .c1, pre code .cm, pre code .cs, pre code .ch, pre code .cp, pre code .cpf { color: #55666c; font-style: italic; }
+pre code .m, pre code .mi, pre code .mf, pre code .mh, pre code .il, pre code .nd, pre code .na { color: #66388f; }
+pre code .nv, pre code .vg, pre code .nt { color: #7a2f2f; }
+pre code .nf, pre code .fm { color: #172d36; font-weight: bold; }
+.callout { border-left: .25em solid #487584; background: #f3f7f8; padding: .55em .85em; margin: 1.1em 0; }
+.callout > strong:first-child { font-family: Arial, Helvetica, sans-serif; color: #142e3b; }
+.callout.alternatives { border-left-color: #655387; background: #f6f4fa; }
+.callout.recommendation { border-left-color: #9a6b25; background: #fbf6ec; }
+.lab { border: 1px solid #c7d5da; border-top: .3em solid #356675; background: #fafcfc; padding: .1em 1em .3em;
+  margin: 1.6em 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.lab > h2 { margin-top: .7em; }
+.lab > p > strong:first-child { font-family: Arial, Helvetica, sans-serif; color: #356675; }
 .reading-section { margin: 3.6em 0; padding-top: 1.1em; border-top: 2px solid #d4e0e3; }
 .part-label { font: bold .86em/1.35 Arial, Helvetica, sans-serif; color: #345660; break-after: avoid; }
 .cover { border-top: .42em solid #356675; margin: 3em 0; padding: 3em 0 2em; }
@@ -53,6 +74,8 @@ nav li span { font-weight: bold; }
   h1, h2, h3, h4 { break-after: avoid; }
   p, li { widows: 3; orphans: 3; }
   figure { break-inside: avoid; }
+  .callout { break-inside: avoid; }
+  .lab > h2 { break-after: avoid; }
   figure img { max-height: 212mm; max-width: 100%; }
   tr { break-inside: avoid; }
   thead { display: table-header-group; }

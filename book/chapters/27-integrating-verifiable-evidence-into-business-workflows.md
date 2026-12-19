@@ -75,7 +75,7 @@ sequenceDiagram
 
 Implement the start boundary as a short, explicit operation.
 
-1. **Locate original O84.** Check the tenant, case and approved revision. Preserve its operation identity on every attempt.
+1. **Locate the original allocation, O84.** Check the tenant, case and approved revision. Preserve its operation identity on every attempt.
 2. **Obtain current prerequisite facts.** Resolve accepted evidence for that exact purpose and current case state.
 3. **Evaluate the adopted clock boundary.** Use a trusted application clock. A test controls it rather than waiting an hour.
 4. **Record a refusal to start.** If evidence is expired, retain a classified block and its outgoing result locally.
@@ -88,14 +88,14 @@ Use `TimeProvider` or an equivalent injected clock in .NET so the expiry boundar
 
 Return to 09:59 with the same evidence. This time the evidence is still valid when the worker starts the allocation. At 10:01 the provider returns Ref84, its reference to Daniel’s new database.
 
-Draw a vertical line at 10:00 between the provider’s two observations. On the left, Daniel was eligible when O84 started. On the right, Ref84 exists and the evidence has expired. If the worker discards the reply, it loses the name of the resource it must account for. If it exposes Ref84, it breaks the readiness rule. Save the reference, keep access blocked and record the cleanup owed under the adopted policy. Priya’s 09:50 approval still describes a real historical decision.
+Draw a vertical line at 10:00 between the provider’s two observations. On the left, Daniel was eligible when his original allocation, O84, started. On the right, Ref84 exists and the evidence has expired. If the worker discards the reply, it loses the name of the resource it must account for. If it exposes Ref84, it breaks the readiness rule. Save the reference, keep access blocked and record the cleanup owed under the adopted policy. Priya’s 09:50 approval still describes a real historical decision.
 
 Two further cases require reconciliation beyond the timed comparison.
 
 | Observation | Receipt and decision | Fulfilment record | Required continuation |
 | --- | --- | --- | --- |
 | Reply lost after acceptance | Evidence may now be expired. | O84 outcome uncertain. | Reconcile the original attempt before selecting cleanup. |
-| Old success arrives after replacement | Old EV84 still belongs to R84. | Old reference remains attributable to O84. | Resolve old cleanup without changing replacement O85. |
+| Old success arrives after replacement | The old evidence receipt, EV84, still belongs to Daniel's case, R84. | Old reference remains attributable to O84. | Resolve old cleanup without changing the replacement allocation, O85. |
 
 Follow the late-success transition from Chapter 17. Match O84 and Ref84, retain the outcome and stage one release under its stable identity. Save state and outgoing work together. A repeat must not create another independent release.
 
@@ -105,11 +105,11 @@ The remaining window is real. An outside provider can act between a local check 
 
 ## Renew through an explicit new decision
 
-The first ServiceMind workflow closes the blocked case and creates a linked replacement with fresh evidence and review. O85 identifies the new allocation intention. O84 and any release remain with the old history.
+The first ServiceMind workflow closes the blocked case and creates a linked replacement with fresh evidence and review. The replacement allocation, O85, identifies the new allocation intention. The original allocation, O84, and any release remain with the old history.
 
 That policy costs another review. It keeps the initial model clear while avoiding an unexplained amendment that reactivates an uncertain or compensated operation. A later same-case renewal can be designed, but it must specify what changes, which outcomes can be reused and which decision authorises them.
 
-Daniel’s wider onboarding plan (P84) can still show useful progress. Team tools and training assignment may already be complete while resource access is blocked. A receipt for R84 does not automatically authorise unrelated plan tasks. Each owner checks the required evidence scope and current policy.
+Daniel’s wider onboarding plan (P84) can still show useful progress. Team tools and training assignment may already be complete while resource access is blocked. A receipt for Daniel's case, R84, does not automatically authorise unrelated plan tasks. Each owner checks the required evidence scope and current policy.
 
 Do not rerun the entire plan with new identities because one task needs renewal. Link the replacement where the plan policy permits it and retain the original accepted task history. Explain the changed authority to the reviewer.
 
@@ -124,6 +124,8 @@ flowchart TB
     Accept --> Expire[Evidence expires at 10:00]
     Expire --> Result[Ref84 returned at 10:01]
     Result --> Cleanup[Withhold readiness and release Ref84]
+    class Block refused
+    class Accept external
 ```
 
 *Figure 27.2. The same expiry instant produces different obligations. Before initiation there is no resource; after provider acceptance there may be an exact resource to release.*
@@ -132,17 +134,29 @@ flowchart TB
 
 Use the same synthetic case and reset only the selected scenario.
 
-1. **Set the clock before expiry.** Accept EV84 and record approval. Verify the receipt's case and revision.
+1. **Set the clock before expiry.** Accept the evidence receipt, EV84, and record approval. Verify the receipt's case and revision.
 2. **Move to exactly 10:00 before start.** Require a block and zero provider calls.
-3. **Reset and start at 09:59.** Let the simulator record acceptance of O84.
-4. **Move to 10:01 before success acceptance.** Return Ref84 and require no readiness.
+3. **Reset and start at 09:59.** Let the simulator record acceptance of the original allocation, O84.
+4. **Move to 10:01 before success acceptance.** Return the provider reference, Ref84, and require no readiness.
 5. **Inspect cleanup.** Require the retained original reference and one targeted release.
-6. **Create the linked replacement.** Provide fresh evidence and the required review for O85.
+6. **Create the linked replacement.** Provide fresh evidence and the required review for the replacement allocation, O85.
 7. **Replay the old outcome.** Confirm the replacement remains unchanged.
 
-These are integration walkthroughs for the clock, owner and simulator adapters. Chapter 26's programmes establish their narrower protocol and acceptance properties. The larger test must inspect provider state as well as the visible block.
+The demo's production verification script covers part of this. It rejects expired and replayed evidence, and an exact database expiry releases only the recorded contractor resource. It has no controlled clock, so the boundary cases above remain to be added. Chapter 26's programmes establish their narrower protocol and acceptance properties. The larger test must inspect provider state as well as the visible block.
 
 If Daniel's course is revoked after readiness, this pre-readiness policy alone does not remove access. A continuing entitlement design needs a reliable change source or polling schedule, current revocation authority and a targeted action for each resource. Preserve the original approval while recording the later decision.
+
+## Run, expect, break
+
+**Run.** This chapter's clock rule says evidence that expires at 10:00 is no longer current at 10:00. Chapter 26's acceptance lesson applies the same strict comparison to challenges for Daniel's case, R84. Run it from the repository root.
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- challenge
+```
+
+**Expect.** `One receipt. Wrong account, expiry, replay and stale revision rejected.` Its expiry case presents a challenge at the exact instant the challenge expires and requires a refusal.
+
+**Break.** In `src/ServiceMind.Lessons/ChallengeLesson.cs`, change `expires>$now` to `expires>=$now`. Run `dotnet run -c Release --project src/ServiceMind.Lessons -- challenge`, which rebuilds the project. It prints `LessonFailure: Expired challenge accepted.` and exits with code 1. One character moved the boundary instant to the valid side, and only a test at exactly the expiry instant noticed. Step 2 of the rehearsal above needs that same test for evidence. Restore the line afterwards.
 
 Ask a colleague to reproduce the 10:01 result. They need the same clock, evidence and case revision, and they need to know whether yesterday’s provider attempt survived a restart. An empty database and a restored one can produce different outcomes from the same commands. That is Oliver’s first problem when he shares the lab in Chapter 28.
 

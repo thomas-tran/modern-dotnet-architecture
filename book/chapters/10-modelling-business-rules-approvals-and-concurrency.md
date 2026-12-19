@@ -416,6 +416,24 @@ The persistence adapter must pass stale-revision, competing-approval and rollbac
 
 Inspect the winner as well as the loser: one decision must identify the exact accepted revision, and a rejected attempt must leave no partial record. Chapter 14 adds outgoing work to that same acceptance boundary.
 
+## Run, expect, break
+
+**Run.** After the Release build earlier in this chapter, run the guarded approval race from the repository root.
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- race
+```
+
+**Expect.** One line for each schedule that the step-by-step walkthrough explains.
+
+```text
+Stale review: no decision.
+Rollback: pending case and no decision.
+Competing approvals: one decision.
+```
+
+**Break.** Run the `race-without-revision-guard` variant with the same command. Its update keeps the tenant, case and pending-state predicates but replaces `AND revision=$revision` with a check that the parameter is present. It exits with `LessonFailure: A stale review was accepted.` The very first check fails, before any competing writer starts, because Priya's approval of revision 1 changed a row that now held revision 2. That proves the state predicate alone cannot detect Maya's edit: both revisions were pending review.
+
 Priya has reopened R42 and approved the three-day revision. The next person to need that fact is in a different part of the system. Fulfilment needs an instruction it can act on, while Timeline needs enough information to explain what happened. Chapter 11 asks what each recipient may infer from the message it receives.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](09-building-the-first-complete-feature-with-sinew.md) · [Next chapter](11-thinking-in-commands-queries-and-events.md)

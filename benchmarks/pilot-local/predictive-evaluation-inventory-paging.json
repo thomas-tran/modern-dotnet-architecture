@@ -1,0 +1,97 @@
+{
+  "scope": "enterprise",
+  "asOf": 1797551222,
+  "trainingSince": 1789170422,
+  "trainingCutoff": 1796946422,
+  "model": "Kaplan-Meier conditional recovery survival",
+  "totalActive": 290,
+  "examined": 290,
+  "scored": 167,
+  "overdue": 121,
+  "high": 106,
+  "abstained": 2,
+  "groups": [
+    {
+      "service": "payroll",
+      "priority": "p1",
+      "examined": 44,
+      "scored": 44,
+      "high": 44,
+      "moderate": 0,
+      "low": 0,
+      "overdue": 0,
+      "abstained": 0,
+      "historicalSamples": 2000
+    },
+    {
+      "service": "payroll",
+      "priority": "p2",
+      "examined": 20,
+      "scored": 20,
+      "high": 20,
+      "moderate": 0,
+      "low": 0,
+      "overdue": 0,
+      "abstained": 0,
+      "historicalSamples": 2000
+    },
+    {
+      "service": "payroll",
+      "priority": "p3",
+      "examined": 21,
+      "scored": 20,
+      "high": 20,
+      "moderate": 0,
+      "low": 0,
+      "overdue": 1,
+      "abstained": 0,
+      "historicalSamples": 2000
+    },
+    {
+      "service": "vpn",
+      "priority": "p1",
+      "examined": 82,
+      "scored": 42,
+      "high": 22,
+      "moderate": 0,
+      "low": 20,
+      "overdue": 40,
+      "abstained": 0,
+      "historicalSamples": 2000
+    },
+    {
+      "service": "vpn",
+      "priority": "p2",
+      "examined": 62,
+      "scored": 20,
+      "high": 0,
+      "moderate": 0,
+      "low": 20,
+      "overdue": 40,
+      "abstained": 2,
+      "historicalSamples": 2000
+    },
+    {
+      "service": "vpn",
+      "priority": "p3",
+      "examined": 61,
+      "scored": 21,
+      "high": 0,
+      "moderate": 0,
+      "low": 21,
+      "overdue": 40,
+      "abstained": 0,
+      "historicalSamples": 2000
+    }
+  ],
+  "watchlist": [],
+  "evaluation": {
+    "maturedSample": 601,
+    "evaluated": 601,
+    "abstained": 0,
+    "brierScore": 0.0002,
+    "observedBreachRate": 0.5008,
+    "description": "Time-split holdout, scored from intake. At least twenty evaluated cases are required to report quality."
+  },
+  "explanation": "Estimates use observed elapsed-time employee recovery durations and right-censored unresolved cases. Calendar-bound and monitoring-origin incidents abstain until separately calibrated; observed deadline breaches remain visible."
+}

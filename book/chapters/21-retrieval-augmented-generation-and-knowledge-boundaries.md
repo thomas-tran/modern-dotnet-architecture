@@ -31,6 +31,8 @@ flowchart TB
 
 The search scope comes from trusted caller context and current document rights. The model may propose a search query, but it cannot choose another tenant by placing a value in the arguments. Recheck returned membership at the adapter boundary, particularly when a shared cache or index could return mixed results.
 
+**Alternatives.** pgvector adds a vector type and exact or approximate nearest-neighbour search, with HNSW and IVFFlat indexes, to PostgreSQL. Embeddings can then sit beside the tenant and access columns that filter them, and its documentation pairs it with PostgreSQL full-text search for hybrid search. Microsoft.Extensions.VectorData, a stable .NET abstraction, gives one `VectorStoreCollection` API over such stores. Its LINQ `Filter` is applied before vector comparison, and stores that implement `IKeywordHybridSearchable` combine keyword and vector matches. None of them decides permission. Choose them when retrieval evaluation shows that keyword search misses relevant passages. Pass the trusted tenant and current document scope as the filter, and keep the membership check above. [pgvector](https://github.com/pgvector/pgvector) · [Vector search with Microsoft.Extensions.VectorData](https://learn.microsoft.com/dotnet/ai/vector-stores/vector-search)
+
 ## Run the context-boundary lesson
 
 Use `src/ServiceMind.Lessons/RetrievalLesson.cs` in the .NET 10 companion. It uses synthetic version identifiers so the selected passages are visible. No model, search service or vector database is required.
@@ -98,7 +100,7 @@ Trace the tests.
 
 The identifiers include version information for clarity. A real source should keep document identity, version, chunk identity and access metadata separately where their lifecycles differ. Splitting a document into chunks must preserve those properties.
 
-**Prompt injection** occurs when supplied content attempts to redirect the model beyond the intended task. A permitted document can contain such content. Treat it as evidence to evaluate, while tool access remains governed by the server.
+**Prompt injection** occurs when supplied content attempts to redirect the model beyond the intended task. A permitted document can contain such content. Treat it as evidence to evaluate, while tool access remains governed by the server. The OWASP Top 10 for LLM Applications 2026 lists this risk first, as LLM01:2026 Prompt Injection, and names retrieved passages as one route. The server-side tool gate addresses another entry in the same list, LLM03:2026 Excessive Agency. [LLM01:2026 Prompt Injection](https://genai.owasp.org/llm2026/llm012026-prompt-injection/)
 
 ## Carry a source through indexing and caching
 
@@ -163,6 +165,25 @@ Run the fixture after removing Inventory's permitted version. A helpful-looking 
 Then permit the instruction-like note. Predict whether source filtering removes it. It does not, because this case deliberately grants access to that content. The tool server must still refuse approval even if the model follows the note.
 
 Finally supply a real source ID with an unsupported ten-day statement in the answer. Membership succeeds while support fails. Record those as different errors.
+
+## Run, expect, break
+
+**Run.** From the repository root, run the lesson from "Run the context-boundary lesson".
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- retrieval
+```
+
+**Expect.** The two lines described after the listing:
+
+```text
+Inventory context excludes Finance and respects current document access.
+Permitted content can still contain hostile instructions; tools need their own gate.
+```
+
+**Break.** In `BuildContext`, delete `d.Tenant == tenant &&` so that only the topic and the permitted versions filter the documents. Rebuild the project in Release, run `retrieval` again and restore the line afterwards. The lesson stops with `LessonFailure: Another tenant entered context.` because the permission fixture still lists `finance-3`. A permission list that can name another tenant's source is not a tenant boundary, so the trusted tenant has to filter the context as well.
+
+**Companion lab.** The service-desk companion applies the same retrieval boundary to recurring incidents within one specialist queue. [Companion labs and pilot evidence](../COMPANION-LABS.md)
 
 Maya can now clarify how long she needs the database and ask what the workspace includes. The next chapter turns her wider onboarding request into tasks that Priya can review together.
 

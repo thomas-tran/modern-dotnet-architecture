@@ -36,12 +36,12 @@ The script starts fresh processes on new loopback ports and alternates which bui
 
 | Build | Recorded samples | Median | Observed range |
 | --- | ---: | ---: | ---: |
-| Self-contained JIT | 12 | 313.01 ms | 297.92–341.81 ms |
-| Native AOT | 12 | 83.34 ms | 69.32–92.40 ms |
+| Self-contained JIT | 12 | 302.47 ms | 279.27–359.39 ms |
+| Native AOT | 12 | 60.45 ms | 55.95–76.80 ms |
 
-These observations were recorded on one Windows 11 x64 machine with an Intel Core i7-10700K, PowerShell 7.7.0 and the stated .NET 10 artefacts. All ordered samples, including the first pair, remain in the record. The exercise did not control operating-system file caches. Harness setup and client initialisation occurred before timing; per-sample process creation, readiness observation and request handling remained inside it. [Ordered samples, harness version and executable hashes](../../benchmarks/startup-powershell-observations.json)
+These observations were recorded on one Windows 11 x64 machine with an Intel Core i7-10700K, PowerShell 7.7.0 and the stated .NET 10 artefacts using Sinew 1.0.0. All ordered samples, including the first pair, remain in the record. The exercise did not control operating-system file caches. Harness setup and client initialisation occurred before timing; per-sample process creation, readiness observation and request handling remained inside it. [Ordered samples, harness version and executable hashes](../../benchmarks/startup-sinew-1.0.0-observations.json)
 
-Suppose Alex writes in the release notes, “Maya gets her database about 230 milliseconds sooner.” You can reproduce his arithmetic from the two medians. Now point to the first database allocation in the timed request. There isn’t one. What Alex observed was a shorter wait for an eligibility answer from a freshly started process. To find out when Maya can pair, he needs a different finish line.
+Suppose Alex writes in the release notes, “Maya gets her database about 240 milliseconds sooner.” You can reproduce his arithmetic from the two medians. Now point to the first database allocation in the timed request. There isn’t one. What Alex observed was a shorter wait for an eligibility answer from a freshly started process. To find out when Maya can pair, he needs a different finish line.
 
 When reviewing a result like this, work back from the claim to the evidence.
 
@@ -117,7 +117,7 @@ Run from the companion repository root.
 dotnet run -c Release --project src/ServiceMind.Lessons -- backlog
 ```
 
- With no service for sixty seconds, forty accepted operations per second produce 2,400 pending operations. Recovery at sixty completions per second leaves twenty per second after continuing arrivals. Under those idealised assumptions, drain takes 120 seconds.
+With no service for sixty seconds, forty accepted operations per second produce 2,400 pending operations. Recovery at sixty completions per second leaves twenty per second after continuing arrivals. Under those idealised assumptions, drain takes 120 seconds.
 
 This is arithmetic, not a measured broker or provider capacity. It assumes constant rates, immediate recovered capacity and no permanently blocked work. If actual service is at or below continuing arrival, the backlog cannot drain under the same model.
 
@@ -164,6 +164,26 @@ dotnet run -c Release --project src/ServiceMind.Lessons -- backlog 40 40 60
 
 This deliberate failure exits with `InvalidOperationException: Backlog cannot drain without spare completion capacity.` The existing backlog cannot shrink. Run the default `backlog` command again to reproduce the 120-second drain.
 
-That second result is the starting condition for Chapter 36. Adding replicas helps only if the constrained stage can actually perform more useful work.
+## Run, expect, break
+
+**Run.** From the repository root, run the backlog lesson with its default rates. The startup table needs no rerun; its ordered samples are in the recorded file linked above.
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- backlog
+```
+
+**Expect.** One line that matches the arithmetic in "Predict recovery before timing it": `Illustrative backlog: 2400 operations; idealised drain: 120 seconds.`
+
+**Break.** The exercise above removes all spare capacity. Change one input instead and leave one completion per second of headroom.
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- backlog 40 41 60
+```
+
+Nothing throws, yet the two-minute expectation fails: `Illustrative backlog: 2400 operations; idealised drain: 2400 seconds.` One more completion per second than the exercise turns an impossible drain into a forty-minute one, not a two-minute one. Recovery depends on spare capacity, not on the service rate alone, so a slightly optimistic capacity estimate can hide a much longer recovery.
+
+**Companion lab.** The service-desk companion measures its analytics, integration, inventory, automation and qualification workloads separately from this workflow. [Companion labs and pilot evidence](../COMPANION-LABS.md)
+
+The exercise's second result is the starting condition for Chapter 36. Adding replicas helps only if the constrained stage can actually perform more useful work.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](34-source-generation-sinew-and-native-aot.md) · [Next chapter](36-scaling-event-consumers-and-ai-workloads.md)

@@ -39,6 +39,7 @@ flowchart TB
     V --> Q[Support history screen]
     R --> A[Current authority query]
     Q -. Recheck before action .-> A
+    class V store
 ```
 
 *Figure 37.1. A dedicated history view removes query coupling while preserving the owners of current decisions and provider outcomes.*
@@ -57,7 +58,57 @@ The migration succeeds when the original history is accounted for, duplicate rep
 
 Chapter 16 distinguished replaying retained delivery from backfilling missing history. Here, a **watermark** identifies a source position used to connect that historical copy with later changes.
 
-Imagine two approval changes both stamped 09:00:00. The copy finishes after the first, and the catch-up query asks only for changes later than 09:00:00. The second change disappears between the two reads. With a stable source position, the copier can say “through position 41” and the next reader can start at 42 even when their timestamps match. If Requests and Fulfilment assign positions independently, keep a position for each. Comparing their numbers would invent an ordering neither owner promised.
+Imagine two approval changes both stamped 09:00:00. The copy finishes after the first, and the catch-up query asks only for changes later than 09:00:00. The second change disappears between the two reads. With a stable source position, the copier can say “through position 41” and the next reader can start at 42 even when their timestamps match. A position only helps if positions become visible in order. A database sequence does not guarantee that. Transaction A takes 42 and transaction B takes 43. B commits first, the copier reads through 43, and A's change appears later behind the watermark. Use a position assigned in commit order, such as a log sequence number from PostgreSQL logical decoding, or read only below the oldest position still held by an open transaction. If Requests and Fulfilment assign positions independently, keep a position for each. Comparing their numbers would invent an ordering neither owner promised.
+
+Save the complete listing as Chapter37.cs outside another project. With .NET 10, run `dotnet run --file Chapter37.cs`.
+
+The listing replays transactions A and B against four catch-up rules. Each rule copies what had committed when the copy ran, then reads later changes from its own watermark. A rule passes only if no change is missed.
+
+```csharp
+// Which watermark lets the catch-up read find every Requests change?
+// A change takes its position when its transaction starts and is visible after commit.
+Change[] changes =
+[
+    new(41, "09:00:00", Commit: 1),
+    new(42, "09:00:00", Commit: 3), // transaction A takes 42 but commits last
+    new(43, "09:00:00", Commit: 2), // transaction B takes 43 and commits first
+];
+const int CopiedThrough = 2; // the historical copy reads after the second commit
+
+bool Committed(Change c) => c.Commit <= CopiedThrough;
+var copied = changes.Where(Committed).ToArray();
+var lastPosition = copied.Max(c => c.Position);
+var lastStamp = copied.Max(c => c.Stamp)!;
+var oldestOpen = changes.Where(c => !Committed(c)).Min(c => c.Position);
+
+var cases = new (string Rule, Func<Change, bool> Copy, Func<Change, bool> CatchUp,
+    string Expected)[]
+{
+    ($"positions after {lastPosition}", Committed, c => c.Position > lastPosition,
+        "missed 42"),
+    ($"stamps after {lastStamp}", Committed,
+        c => string.CompareOrdinal(c.Stamp, lastStamp) > 0, "missed 42"),
+    ($"positions from oldest open {oldestOpen}",
+        c => Committed(c) && c.Position < oldestOpen, c => c.Position >= oldestOpen,
+        "complete"),
+    ($"commit order after {CopiedThrough}", Committed, c => c.Commit > CopiedThrough,
+        "complete"),
+};
+
+foreach (var (rule, copy, catchUp, expected) in cases)
+{
+    // The catch-up read runs later, after every transaction has committed.
+    var missed = changes.Where(c => !copy(c) && !catchUp(c)).Select(c => c.Position);
+    var actual = missed.Any() ? $"missed {string.Join(", ", missed)}" : "complete";
+    Console.WriteLine($"{rule} -> {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException(rule);
+}
+
+record Change(int Position, string Stamp, int Commit);
+```
+
+The highest-position and timestamp rules both lose 42, because transaction A was still open when the copy ran. The rules that respect open transactions or commit order find it.
 
 Choose how to obtain a consistent history. In a small lab, a controlled write pause and snapshot may be enough. An online system needs a qualified snapshot and change-capture or retained-event procedure. An outbox that deletes delivered rows is not automatically a permanent replay archive.
 
@@ -99,6 +150,8 @@ sequenceDiagram
 
 A count of ten activities in each view is insufficient if they represent different facts. Reconcile identities and important relationships as well as totals.
 
+**Alternatives.** The strangler fig pattern places a façade in front of an old implementation and shifts a growing share of requests to the new one. Step 7 is a small instance; the full pattern suits callers you can intercept at one route or gateway. Expand-and-contract, also called parallel change, alters an existing schema in place, as in Chapter 30. Prefer it when the change stays inside one owner's tables rather than creating a separately owned view. Architecture tests keep the restored boundary from eroding. NetArchTest (MIT licence) and ArchUnitNET (Apache 2.0) let a unit test fail when code in one namespace depends on a namespace it should not use. Use them to check the rule in every build, not only in review. [Strangler Fig pattern](https://learn.microsoft.com/azure/architecture/patterns/strangler-fig) · [ArchUnitNET](https://github.com/TNG/ArchUnitNET)
+
 ## Keep rollback from creating another owner
 
 This migration introduces a new read path, so rollback can switch reads back while retaining the new view for diagnosis. Neither path writes decisions. That makes the recovery scope smaller than a transfer of business writes.
@@ -120,6 +173,32 @@ This is where vertical slices help the evolution. The new operation has a clear 
 The new activity query is faster, but its projector is delayed. Support asks to approve requests from that screen without another read.
 
 Keep the faster history view. Before presenting an enabled action, obtain current authority and terms from Requests, then guard the command again when it executes. The projection's performance benefit does not justify transferring a decision to stale data.
+
+## Run, expect, break
+
+**Run.** Save the listing from "Design the historical backfill" as Chapter37.cs in an empty folder outside another project, then run it from that folder.
+
+```powershell
+dotnet run --file Chapter37.cs
+```
+
+**Expect.** Four lines. The two naive watermarks lose position 42, and the two that respect open transactions or commit order do not:
+
+```text
+positions after 43 -> missed 42
+stamps after 09:00:00 -> missed 42
+positions from oldest open 42 -> complete
+commit order after 2 -> complete
+```
+
+**Break.** Make transaction A commit first: give position 42 `Commit: 2` and position 43 `Commit: 3`. The first rule now finds everything, so its expected gap disappears and the run stops:
+
+```text
+positions after 42 -> complete
+Unhandled exception. System.InvalidOperationException: positions after 42
+```
+
+When transactions commit in the order they took positions, the highest-position watermark loses nothing. A backfill test therefore needs an out-of-order commit, or it will pass against the unsafe rule.
 
 The next chapter considers a stronger pressure. A separate team will own provider execution and its release cycle. That changes the operating boundary as well as the code.
 

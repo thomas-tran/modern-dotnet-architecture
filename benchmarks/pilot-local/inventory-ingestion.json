@@ -1,0 +1,49 @@
+{
+  "inventoryItems": 485,
+  "batches": [
+    {
+      "elapsedMs": 113.0,
+      "items": 50,
+      "service": "vpn"
+    },
+    {
+      "elapsedMs": 85.0,
+      "items": 50,
+      "service": "vpn"
+    },
+    {
+      "elapsedMs": 76.0,
+      "items": 50,
+      "service": "vpn"
+    },
+    {
+      "elapsedMs": 93.0,
+      "items": 50,
+      "service": "vpn"
+    },
+    {
+      "elapsedMs": 89.0,
+      "items": 50,
+      "service": "payroll"
+    },
+    {
+      "elapsedMs": 124.0,
+      "items": 50,
+      "service": "payroll"
+    },
+    {
+      "elapsedMs": 125.0,
+      "items": 50,
+      "service": "payroll"
+    },
+    {
+      "elapsedMs": 196.0,
+      "items": 50,
+      "service": "payroll"
+    }
+  ],
+  "dependencyEdges": 482,
+  "transitiveAffected": 480,
+  "elapsedMs": 1050.0,
+  "observations": 400
+}

@@ -1,0 +1,166 @@
+{
+  "profile": "integration",
+  "deployment": "local-integration",
+  "release": "working-copy",
+  "configured": true,
+  "passed": 1,
+  "total": 11,
+  "status": "rehearsal",
+  "gates": [
+    {
+      "gate": {
+        "id": "azure-deployment",
+        "name": "Azure deployment",
+        "requirement": "Check the immutable image, private database, separate identities, Key Vault references and healthy replicas."
+      },
+      "current": {
+        "gate": "azure-deployment",
+        "version": 2,
+        "reference": "fixture-azure-context-next",
+        "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "outcome": "passed",
+        "observedAt": 1797576255,
+        "summary": "Synthetic deployment unavailable for rehearsal.",
+        "recorder": "be7df382-40a9-45fa-bc2b-18ad5893f8f0",
+        "recordedAt": 1797576255,
+        "reviewDecision": "accept",
+        "reviewer": "fc00ede4-c2c3-4013-ab1b-9881de7439b1",
+        "reviewNote": "Independently inspected the synthetic evidence.",
+        "reviewedAt": 1797576255
+      },
+      "state": "passed",
+      "history": [
+        {
+          "gate": "azure-deployment",
+          "version": 2,
+          "reference": "fixture-azure-context-next",
+          "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "outcome": "passed",
+          "observedAt": 1797576255,
+          "summary": "Synthetic deployment unavailable for rehearsal.",
+          "recorder": "be7df382-40a9-45fa-bc2b-18ad5893f8f0",
+          "recordedAt": 1797576255,
+          "reviewDecision": "accept",
+          "reviewer": "fc00ede4-c2c3-4013-ab1b-9881de7439b1",
+          "reviewNote": "Independently inspected the synthetic evidence.",
+          "reviewedAt": 1797576255
+        },
+        {
+          "gate": "azure-deployment",
+          "version": 1,
+          "reference": "fixture-azure-context",
+          "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "outcome": "blocked",
+          "observedAt": 1797576255,
+          "summary": "Synthetic deployment unavailable for rehearsal.",
+          "recorder": "be7df382-40a9-45fa-bc2b-18ad5893f8f0",
+          "recordedAt": 1797576255,
+          "reviewDecision": "accept",
+          "reviewer": "fc00ede4-c2c3-4013-ab1b-9881de7439b1",
+          "reviewNote": "Independently inspected the synthetic evidence.",
+          "reviewedAt": 1797576255
+        }
+      ]
+    },
+    {
+      "gate": {
+        "id": "entra-sign-in",
+        "name": "Entra sign-in",
+        "requirement": "Use assigned live users to sign in and out; confirm tenant binding, HTTPS, session continuity and denied unassigned access."
+      },
+      "current": null,
+      "state": "awaiting-evidence",
+      "history": []
+    },
+    {
+      "gate": {
+        "id": "authorization",
+        "name": "Authorization and security",
+        "requirement": "Exercise signed workload and user role boundaries, queue isolation, independent approvals, anti-forgery checks and least-privilege database access."
+      },
+      "current": null,
+      "state": "awaiting-evidence",
+      "history": []
+    },
+    {
+      "gate": {
+        "id": "paging-vpn",
+        "name": "VPN paging",
+        "requirement": "Verify the approved test recipient received the trigger and record acknowledged and resolved PagerDuty correlation evidence."
+      },
+      "current": null,
+      "state": "awaiting-evidence",
+      "history": []
+    },
+    {
+      "gate": {
+        "id": "paging-payroll",
+        "name": "Payroll paging",
+        "requirement": "Verify the approved test recipient received the trigger and record acknowledged and resolved PagerDuty correlation evidence."
+      },
+      "current": null,
+      "state": "awaiting-evidence",
+      "history": []
+    },
+    {
+      "gate": {
+        "id": "remediation-vpn",
+        "name": "VPN remediation",
+        "requirement": "Verify the exact allowed disposable target, fixed recipe, independent approval, one provider effect and independent health evidence."
+      },
+      "current": null,
+      "state": "awaiting-evidence",
+      "history": []
+    },
+    {
+      "gate": {
+        "id": "remediation-payroll",
+        "name": "Payroll remediation",
+        "requirement": "Verify the exact allowed disposable target, fixed recipe, independent approval, one provider effect and independent health evidence."
+      },
+      "current": null,
+      "state": "awaiting-evidence",
+      "history": []
+    },
+    {
+      "gate": {
+        "id": "scalability",
+        "name": "Scalability",
+        "requirement": "Record defined workload, data volume, throughput, errors, p95 and resource observations against the pilot target."
+      },
+      "current": null,
+      "state": "awaiting-evidence",
+      "history": []
+    },
+    {
+      "gate": {
+        "id": "replica-recovery",
+        "name": "Application recovery",
+        "requirement": "Observe session and committed-record continuity while restarting an isolated application replica."
+      },
+      "current": null,
+      "state": "awaiting-evidence",
+      "history": []
+    },
+    {
+      "gate": {
+        "id": "postgres-failover",
+        "name": "Managed database failover",
+        "requirement": "Measure recovery after a managed standby transition and verify committed records under traffic."
+      },
+      "current": null,
+      "state": "awaiting-evidence",
+      "history": []
+    },
+    {
+      "gate": {
+        "id": "point-in-time-restore",
+        "name": "Point-in-time restore",
+        "requirement": "Restore to an isolated server, check pre- and post-point markers, permissions, approvals and disabled outbound effects. Record RPO and RTO."
+      },
+      "current": null,
+      "state": "awaiting-evidence",
+      "history": []
+    }
+  ]
+}

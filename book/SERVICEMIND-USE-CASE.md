@@ -47,7 +47,7 @@ Requests owns cases, plan acceptance and approval. Analysis owns candidates tied
 
 Human clarification, approval and training can take days. Keep them in persisted application records with explicit resumable commands. A short allocation or release process begins when its prerequisite is accepted. It can use Sinew's lightweight saga mechanisms with explicitly registered handlers.
 
-Sinew 1.0.0-rc.2 does not supply the general workflow-engine integration described in its workflow design page. The book must not invent one. A later external workflow-engine integration is a separate adapter and versioning decision, requiring its own evidence. The first implementation can use application-owned persisted transitions for the human process.
+Sinew 1.0.0 does not supply the general workflow-engine integration described in its workflow design page. The book must not invent one. A later external workflow-engine integration is a separate adapter and versioning decision, requiring its own evidence. The first implementation can use application-owned persisted transitions for the human process.
 
 ```mermaid
 flowchart TB
@@ -99,4 +99,4 @@ A useful result can be that a smaller process starts faster while the provider s
 
 ## Source basis
 
-The companion currently uses Sinew 1.0.0-rc.2. The [coverage map](SINEW-FEATURE-COVERAGE.md) cites documentation from that tag. A package upgrade needs a reviewed feature map, compatible examples and new qualification. The roadmap records implementation work separately from the authored design.
+The companion currently uses Sinew 1.0.0. The [coverage map](SINEW-FEATURE-COVERAGE.md) cites documentation from that tag. A package upgrade needs a reviewed feature map, compatible examples and new qualification. The roadmap records implementation work separately from the authored design.

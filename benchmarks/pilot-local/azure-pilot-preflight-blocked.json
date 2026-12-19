@@ -1,0 +1,15 @@
+{
+  "reference": "azure-pilot-4856ead0b4ca4fe88b7aab8a6e47502a",
+  "startedAt": "2026-12-18T17:40:44.0043068+11:00",
+  "finishedAt": "2026-12-18T17:40:48.5599618+11:00",
+  "origin": null,
+  "scope": "authenticated-context",
+  "checks": [
+    {
+      "id": "preflight-blocker",
+      "state": "blocked",
+      "detail": "Azure read failed (group show). Check dedicated subscription access."
+    }
+  ],
+  "azureIdentityError": "AADSTS90002: cached trial tenant not found"
+}

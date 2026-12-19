@@ -10,7 +10,7 @@ A **transactional outbox** stores an outgoing message in the same database trans
 
 Chapter 10 made the approval transition conditional on the current review. Chapter 13 added the receipt for a lost browser reply. Extend that same transaction with two outgoing records.
 
-M9 is the directed `FulfilRequest` instruction for operation O7. E9 is the `RequestApproved` fact for independent observers. Their names and destinations were chosen in Chapter 11. Here the important relationship is that both originate from D4.
+M9 is the directed `FulfilRequest` instruction for the intended database allocation, O7. E9 is the `RequestApproved` fact for independent observers. Their names and destinations were chosen in Chapter 11. Here the important relationship is that both originate from Priya's decision, D4.
 
 Sending first does not solve the problem. If RabbitMQ accepts M9 and the database transaction then fails, work can escape without its approval. Committing first and sending second has the opposite gap. The broker and application database do not share the local transaction used in this design.
 
@@ -32,6 +32,7 @@ flowchart TB
     TX --> Commit[Commit all records]
     Commit --> Read[Relay reads committed rows later]
     Read --> Broker[Broker handoff]
+    class Read,Broker messaging
 ```
 
 *Figure 14.1. The transaction encloses the business change, its client receipt and its outgoing instructions. The broker call sits outside that boundary.*
@@ -48,7 +49,7 @@ The complete producer is in [ProducerLesson.cs](../../src/ServiceMind.Lessons/Pr
 
 ### Which terms can Priya approve?
 
-Follow the successful path through the SQLite producer. It opens a write transaction and checks for an existing receipt. If the same caller intention already succeeded, the receipt supplies D4. For a new approval, count the rows changed by the guarded update below. Exactly one must change before the lesson can insert a decision. In this fixture Priya is reviewing revision 2.
+Follow the successful path through the SQLite producer. It opens a write transaction and checks for an existing receipt. If the same caller intention already succeeded, the receipt supplies Priya's decision, D4. For a new approval, count the rows changed by the guarded update below. Exactly one must change before the lesson can insert a decision. In this fixture Priya is reviewing revision 2.
 
 ```csharp
         var changed = LabSql.Execute(connection, transaction, """
@@ -62,7 +63,7 @@ Follow the successful path through the SQLite producer. It opens a write transac
 
 ### Where can an interruption lose work?
 
-The producer builds two payloads. The command carries the three-day allocation terms and O7. The fact identifies decision D4. Every command below uses the same connection and transaction. Put your finger on the interruption just after M9. In the ordinary run, M9 is visible to this transaction but has yet to become durable. The earlyCommit switch deliberately changes the answer for the failure experiment.
+The producer builds two payloads. The command carries the three-day allocation terms and the intended allocation, O7. The fact identifies decision D4. Every command below uses the same connection and transaction. Put your finger on the interruption just after the allocation instruction, M9. In the ordinary run, M9 is visible to this transaction but has yet to become durable. The earlyCommit switch deliberately changes the answer for the failure experiment.
 
 ```csharp
         LabSql.Execute(connection, transaction,
@@ -114,7 +115,7 @@ Committed D4 once. Receipt recovers D4. M9 and E9 remain pending.
 The synthetic D4 and message identifiers are fixed to make the output readable. The real application creates identities once per accepted intention and constrains their scope. Its receipt includes tenant, caller and operation as well as the retry key. Its decision stores the actual reviewed facts and time.
 
 1. **Lose the HTTP reply after commit.** The interrupted transaction has already been tested. Now suppose the next attempt succeeds but its reply never reaches Priya. Her browser retains the retry key.
-2. **Resend the same intention.** The receipt lookup returns D4 even though R42 is already approved. Moving the state guard ahead of that lookup would make recovery of the original result fail.
+2. **Resend the same intention.** The receipt lookup returns D4 even though Maya's case, R42, is already approved. Moving the state guard ahead of that lookup would make recovery of the original result fail.
 3. **Change the expected revision.** Reuse the key for revision 1. Its fingerprint differs, so the producer refuses to associate those terms with D4. The one decision and both pending messages are still available for inspection.
 
 ## Map the local transaction to Sinew
@@ -130,9 +131,11 @@ await dispatcher.PublishAsync(new OrderPlaced(orderId, command.Sku, command.Quan
 await transaction.CommitAsync(ct);
 ```
 
-The order is an upstream example of the same transaction mechanism. The first line is the essential connection. The store uses the connection and transaction that already hold the business write. The accessor makes that joined transaction available in the current scope. With the configured outbox publication path, the event row is staged before the existing transaction commits. [Pinned producer source](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/samples/OutboxShop/Orders.cs)
+The order is an upstream example of the same transaction mechanism. The first line is the essential connection. The store uses the connection and transaction that already hold the business write. The accessor makes that joined transaction available in the current scope. With the configured outbox publication path, the event row is staged before the existing transaction commits. [Pinned producer source](https://github.com/thomas-tran/sinew/blob/v1.0.0/samples/OutboxShop/Orders.cs)
 
-For ServiceMind, put the guarded case update, D4 and receipt in that transaction. Register the wire contracts and stage M9 to the fulfilment destination using the pinned message-staging API. Stage E9 through the configured integration-event path before committing. Inspect the resulting rows in an integration test.
+Leave out the first line and nothing fails. `PublishAsync` stages the event in the transaction that is current for the scope or, when there is none, in a short transaction of its own. That second commit is independent of the business write. If the business transaction later rolls back, the event survives without its decision. Test for it directly: roll back the business transaction and check that no staged row remains. [Pinned sending and publishing semantics](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/messaging/sending-and-publishing.md)
+
+For ServiceMind, put the guarded case update, Priya's decision D4 and the receipt in that transaction. Register the wire contracts and stage the allocation instruction, M9, to the fulfilment destination using the pinned message-staging API. Stage the approval event, E9, through the configured integration-event path before committing. Inspect the resulting rows in an integration test.
 
 The intended correspondence is explicit.
 
@@ -145,9 +148,11 @@ The intended correspondence is explicit.
 | Transaction.Commit | Commit once after every required write succeeds. |
 | New-connection assertions | Inspect committed records after injected failure through the actual application path. |
 
-A separately opened transaction for messaging would break the relationship even if both stores used the same server. In-process `SendAsync` invokes a handler and does not itself create a RabbitMQ delivery. Check the pinned distinction between dispatch, publication and explicit staging when wiring the adapter. [Sending and publishing](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/messaging/sending-and-publishing.md)
+A separately opened transaction for messaging would break the relationship even if both stores used the same server. In-process `SendAsync` invokes a handler and does not itself create a RabbitMQ delivery. Check the pinned distinction between dispatch, publication and explicit staging when wiring the adapter. [Sending and publishing](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/messaging/sending-and-publishing.md)
 
 This excerpt explains the API seam. The printed SQLite result establishes the local model's behaviour. Qualifying the ServiceMind PostgreSQL integration requires the .NET writes and messaging store to run together under the actual configuration.
+
+**Alternatives.** Sinew is not the only .NET library that stages outgoing messages in the business transaction. Wolverine, MassTransit, NServiceBus and CAP each ship a transactional outbox with their own storage integrations. The comparison in Chapter 9 sets out where they differ from Sinew. Whichever library you adopt, the test in this chapter still applies: roll back the business write and check from another connection that no outgoing row survives. [NServiceBus outbox](https://docs.particular.net/nservicebus/outbox/) · [Wolverine durable messaging](https://wolverinefx.net/guide/durability/)
 
 ## Publish after commitment
 
@@ -179,9 +184,11 @@ sequenceDiagram
 
 **Broker acceptance** means the transport confirmed the send under its configured contract. It does not establish that a consumer committed its effect or that a database was provisioned. Keep that distinction in the relay's state and operational displays.
 
+With Sinew's RabbitMQ adapter, that contract is a persistent message acknowledged through publisher confirms. Queues are durable quorum queues by default. A send to a missing queue fails rather than vanishing. A fan-out exchange is different: the broker drops a message published to an exchange with no bound queue, so each consumer's queue must exist before the first send. [Pinned RabbitMQ transport guide](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/transports/rabbitmq.md)
+
 Several relay instances need a protocol to avoid routinely claiming the same row. A **claim** gives an instance temporary ownership. A **lease** bounds its duration so another instance can recover abandoned work. A **fencing value** is a claim version or token used in a conditional completion update to reject a stale owner.
 
-Work through one schedule. Relay A claims M9. Its lease expires while it is paused. Relay B claims the row using a new token and sends it. A resumes. Its completion update must fail because its token is old. A may still have sent to the broker. Fencing the database update cannot retract a network send, so the receiver must tolerate repeated M9.
+Work through one schedule. Relay A claims the allocation instruction, M9. Its lease expires while it is paused. Relay B claims the row using a new token and sends it. A resumes. Its completion update must fail because its token is old. A may still have sent to the broker. Fencing the database update cannot retract a network send, so the receiver must tolerate repeated M9.
 
 Do not mark the row sent before sending. A stop after that update would hide undelivered work. Marking after acceptance creates a repeat window, which the next chapter addresses.
 
@@ -191,8 +198,8 @@ The file exercise has no relay. Use the following table as the acceptance specif
 
 | Interruption | Local evidence | Required continuation |
 | --- | --- | --- |
-| Before approval commit | R42 remains pending, no D4 or outgoing records. | Correct the cause and retry the authorised attempt. |
-| After approval commit, before send | D4, receipt, M9 and E9 exist. | Recover the browser result and resume the relay. |
+| Before approval commit | Maya's case R42 remains pending, with no decision D4 or outgoing records. | Correct the cause and retry the authorised attempt. |
+| After approval commit, before send | D4, the receipt, allocation instruction M9 and approval event E9 exist. | Recover the browser result and resume the relay. |
 | Broker refuses the send | The message remains pending or retryable. | Retry under the same message identity after the configured delay. |
 | Broker accepts, relay stops before completion update | Local row may still look pending. | A successor can resend M9. The receiving owner must recognise its earlier effect. |
 | An expired relay tries to mark complete | Current claim token differs. | Reject the stale storage update and retain the current owner's result. |
@@ -204,6 +211,23 @@ Retention must preserve enough evidence for support and replay policy. A sent fl
 Before rerunning the lesson, choose another fresh filename. Move the forced exception so it occurs immediately before the receipt insert. Predict whether D4, M9 or E9 survives. Run the producer command and inspect the checks. All belong to the same uncommitted transaction and should roll back.
 
 The `producer-early-commit` command selects the controlled variant that commits after M9 but before E9. Use a fresh database path; it must fail its rollback check. That deliberate mistake leaves an accepted decision without all its consequences. Explain which assertion fails and why retrying approval is the wrong repair once D4 has been accepted. A production test should inject a staging failure and inspect the real tables from another connection.
+
+## Run, expect, break
+
+**Run.** From the repository root, run the producer against a file that does not exist yet. The exercise above already created `lab.db`, so choose another name.
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- producer artifacts/reader-labs/check.db
+```
+
+**Expect.** The same two lines as the earlier run.
+
+```text
+Interrupted attempt: pending case, no decision, receipt or messages.
+Committed D4 once. Receipt recovers D4. M9 and E9 remain pending.
+```
+
+**Break.** Run the `producer-early-commit` variant against another new file, such as `artifacts/reader-labs/early.db`. It commits after the allocation instruction, M9, and before the approval event, E9, then throws. The run stops at the first rollback check with `LessonFailure: An interrupted decision survived.` Maya's case R42 is approved and Priya's decision, D4, exists without E9 or a receipt, so one misplaced commit is enough to accept a decision without all its consequences. The exercise above asks why retrying the approval cannot repair that.
 
 Leave the successful `lab.db` in place. It contains D4 once and the two pending payloads. Priya can close her browser. The broker can return and the relay can send M9. If the consumer saves its job but loses its reply to the broker, the same M9 can arrive again. Chapter 15 uses these exact saved messages to build the receiving transaction.
 

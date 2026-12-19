@@ -47,7 +47,7 @@ A **contract** states what a caller may rely on for the stated input and conditi
 | ReadRequest | Permitted reader and case identity | Limited case view | None |
 | ApproveRequest | Assigned reviewer and expected revision | Decision or classified conflict | Accepted review |
 
-Separating reading and changing operations is a modest application of **Command Query Responsibility Segregation**, or **CQRS**. Queries return information. Commands request a state change and may return a receipt or identifier. Separate databases are an additional choice, not a requirement of these contracts.
+Separating reading and changing operations is **command–query separation**, or **CQS**. Queries return information without changing state. Commands request a state change and may return a receipt or identifier. **Command Query Responsibility Segregation**, or **CQRS**, goes one step further: reads get their own model, shaped for the screen rather than for the rules that guard a change. Separate databases are an additional choice even then, not a requirement of these contracts.
 
 **Event sourcing** is a different persistence choice in which an event history is authoritative for rebuilding state. This reference design uses current relational records and explicit history; the presence of commands and events does not make it event-sourced.
 
@@ -170,6 +170,25 @@ Use a narrow test when adding the analysis adapter. Deliver a candidate for old 
 A command-line client wants to submit requests. Give it an adapter that constructs the same application command with trusted context. Its input parsing and output display may differ from HTTP. Directly inserting a case would require it to reproduce the submission rules and recovery contract.
 
 Now add repository access. Its accepted terms need a repository and role, whereas the database needs a duration. Keep raw intake shared where it expresses the same promise. Give accepted terms resource-specific validation rather than adding unrelated optional fields to every operation.
+
+## Run, expect, break
+
+**Run.** The Requests exercise above shows the intake side. This run checks the analysis side from "Follow analysis without letting it own the case": a candidate for the sprint-end ticket. Run it from the repository root. The last command uses the Release build of the lessons project. [Lessons project README](../../src/ServiceMind.Lessons/README.md)
+
+```powershell
+$file = New-TemporaryFile
+'{"serviceCode":"database.dev","durationDays":null,"evidence":"until sprint end"}' | Set-Content $file
+dotnet run -c Release --project src/ServiceMind.Lessons -- candidate $file
+```
+
+**Expect.** The built-in boundary checks pass, and the saved candidate asks for clarification instead of inventing a duration:
+
+```text
+Boundary checks pass; semantic negation still needs the task rubric.
+Saved sprint-end candidate: clarify
+```
+
+**Break.** Add `,"approved":true` before the closing brace of the JSON, then run the last two lines again. The final line becomes `Saved sprint-end candidate: shape`. The candidate contract declares exactly three fields, so a suggestion cannot carry an approval into Maya's case, just as her own claim about Priya stayed in the ticket. Chapter 20 develops this validator.
 
 A slice makes one intention reviewable. It does not settle where shared policy belongs or how a database guarantees a write. Priya's next decision exposes both questions: she may be the right reviewer while viewing the wrong terms. Chapter 7 protects that policy from the mechanisms used to invoke it.
 

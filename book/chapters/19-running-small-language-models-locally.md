@@ -41,6 +41,7 @@ flowchart TB
     Outer --> Text[Generated candidate text]
     Text --> Validate[Application validation in Chapter 20]
     Validate --> Result[Candidate or classified failure]
+    class Runner external
 ```
 
 *Figure 19.1. The adapter keeps transport, generated content and application acceptance as separate boundaries.*
@@ -50,6 +51,8 @@ A response has two layers. The HTTP body describes the runner's result. Its `res
 Keep the job's tenant, case and source-input version in trusted application state. A generated field cannot assign those identities. After decoding, associate the candidate with that original job before attempting acceptance.
 
 A local endpoint is a deployment choice. Check its configuration and whether the selected artifact invokes any remote capability before describing the experiment as fully local. Send only the permitted ticket and small catalogue context. The runner does not need database-admin credentials to interpret a sentence.
+
+**Alternatives.** Microsoft.Extensions.AI, a stable .NET library, defines `IChatClient`, a provider-neutral interface for chat models. The OllamaSharp package implements it, so this adapter could call `IChatClient` instead of posting to `/api/generate`. A later move to a hosted model would then change the registration rather than the decoding code, and middleware such as `UseLogging` and `UseOpenTelemetry` wraps each call. The adapter's other duties stay the same. The job's tenant, case and input version still come from trusted state, and a timeout still becomes a classified failure. Keep the direct HTTP call while you need to see exactly what the runner returns, as this chapter does. Prefer `IChatClient` once the application talks to more than one model provider. [Use the IChatClient interface](https://learn.microsoft.com/dotnet/ai/ichatclient)
 
 ## Request the complete candidate shape
 
@@ -66,7 +69,7 @@ $ticket = 'Development database until sprint end'
 $schema = @{
     type = 'object'
     properties = @{
-        serviceCode = @{ type = 'string'; enum = @('database.dev') }
+        serviceCode = @{ type = @('string', 'null'); enum = @('database.dev', $null) }
         durationDays = @{ type = @('integer', 'null'); minimum = 1 }
         evidence = @{ type = 'string' }
     }
@@ -88,7 +91,7 @@ $reply.response | Set-Content -LiteralPath artifacts/reader-labs/ai/candidate.js
 Get-Content -LiteralPath artifacts/reader-labs/ai/candidate.json
 ```
 
-The schema requires the three fields agreed in Chapter 18. The nullable duration expresses a genuine unknown. A schema-shaped response can still assert an invented value. Structured output constrains representation and still needs application validation. [Structured-output guidance](https://docs.ollama.com/capabilities/structured-outputs)
+The schema requires the three fields agreed in Chapter 18. The nullable duration expresses a genuine unknown. The service code is nullable for the same reason: an enum of only `database.dev` would make every answer claim a database, even for a ticket that asks for a laptop. Null lets the runner say the ticket names no service in this catalogue. A schema-shaped response can still assert an invented value. Structured output constrains representation and still needs application validation. [Structured-output guidance](https://docs.ollama.com/capabilities/structured-outputs)
 
 The sixty-second timeout is a bounded test setting, not a service objective or measured inference time. A timeout should produce a classified attempt failure. It must not cause a hidden retry with a different prompt or a guessed duration.
 
@@ -155,6 +158,23 @@ Separate **cold inference**, which can include model loading, from a **warm** ca
 For the sprint-end ticket, keep the literal output the runner returned and the classification the reviewer assigned. If the candidate says seven days, preserve the seven even when you know it is wrong. If the runner timed out, record the timeout and leave the output absent. Silently substituting the authored example for either outcome would make a broken model look competent. Repeat the held-out inputs from Chapter 18 with the same prompt and record model artifact, machine, settings and elapsed time alongside each result.
 
 Do not choose a model because it returns 7 quickly for the easiest sentence. The important cases include unknown duration, corrections and negation. A smaller candidate wins only if it meets the actual quality and resource needs.
+
+## Run, expect, break
+
+**Run.** No model runner was installed when this edition was verified, so this block follows the saved-fixture path. Save the authored fixture from "Continue without inference", then pass it to the Chapter 20 validator from the repository root.
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- candidate artifacts/reader-labs/ai/candidate.json
+```
+
+**Expect.** The built-in checks pass first, then the saved candidate is classified:
+
+```text
+Boundary checks pass; semantic negation still needs the task rubric.
+Saved sprint-end candidate: clarify
+```
+
+**Break.** Save the runner's outer body instead of its generated text. Replace the file's content with `{"response":"{\"serviceCode\":\"database.dev\",\"durationDays\":null,\"evidence\":\"until sprint end\"}","done":true}` and run the command again. The last line becomes `Saved sprint-end candidate: shape`. The validator sees the transport fields instead of the candidate's, which shows that a complete HTTP reply still has to be decoded a second time before validation.
 
 The local exercise now leaves an inspectable candidate and its source ticket. Chapter 20 asks what the application can conclude from those fields, including a case where the JSON looks entirely reasonable and the meaning is still wrong.
 

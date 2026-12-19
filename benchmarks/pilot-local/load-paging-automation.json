@@ -1,0 +1,931 @@
+{
+  "startedAt": "2026-12-18T03:41:03.341Z",
+  "origin": "http://127.0.0.1:49625",
+  "mode": "paging",
+  "seconds": 15,
+  "requestedRate": 10,
+  "sent": 150,
+  "skipped": 0,
+  "succeeded": 150,
+  "statusCounts": {
+    "200": 150
+  },
+  "p50Ms": 4,
+  "p95Ms": 15,
+  "p99Ms": 18,
+  "routeMetrics": [
+    {
+      "path": "/api/paging/deliveries",
+      "succeeded": 75,
+      "p95Ms": 15
+    },
+    {
+      "path": "/api/desk/on-call",
+      "succeeded": 75,
+      "p95Ms": 15
+    }
+  ],
+  "observations": [
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 41
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 16
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 15
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 15
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 15
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 16
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 18
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 15
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 16
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 15
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/paging/deliveries",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/desk/on-call",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 5
+    }
+  ]
+}
+

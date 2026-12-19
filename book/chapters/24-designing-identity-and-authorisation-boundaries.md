@@ -32,7 +32,7 @@ For Daniel, a genuine training credential is not a ServiceMind login and is not 
 The HTTP approval body contains an expected review revision. It does not need a writable actor, role or tenant.
 
 ```http
-POST /requests/R42/approve HTTP/1.1
+POST /requests/R42/approval HTTP/1.1
 Content-Type: application/json
 
 {"expectedRevision":2}
@@ -94,7 +94,7 @@ Keep reads narrow too. A plan status projection can report a training prerequisi
 
 ## Walk the same intention through three adapters
 
-Use this as an implementation review for real identity integration. The current eligibility host uses synthetic actors and does not authenticate production identities.
+Use this as an implementation review for real identity integration. The eligibility host uses synthetic actors and does not authenticate production identities. The production profile of the companion host validates bearer tokens and applies these checks; Chapter 28 runs its verification script.
 
 1. **List the incoming protocols.** Identify browser, tool and message-consumer entry paths. State which component verifies each credential.
 2. **Define the application actor.** Include fixed actor kind, accepted local identity and tenant. Retain the represented user separately for delegation.
@@ -129,6 +129,20 @@ Compare three options.
 | Selectively disclosed credential | The holder needs portable issuer-attested evidence with fewer revealed values. | Adds verification, holder/account association and lifecycle policy. |
 
 Choose the simplest source that establishes the required fact. For Daniel’s separate database case (R84), the reference design uses a selectively disclosed completion assertion. It supplies eligibility evidence, while human approval and current execution authority remain independent decisions.
+
+## Run, expect, break
+
+**Run.** Chapter 23's listing applies these actor rules to one delegated read of Maya's onboarding plan, P12. Save it as `DelegatedRead.cs` in an empty scratch directory and run it there.
+
+```powershell
+dotnet run --file DelegatedRead.cs
+```
+
+**Expect.** Nine lines. Only `permitted plan: allowed` succeeds. The other eight cases end in `denied`, including `different user: denied` and `human caller on agent path: denied`.
+
+**Break.** Delete the line `actor.ActingFor == grant.User &&` from `MayRead` and run again. The program stops after three cases with `Unhandled exception. System.Exception: different user`. The assistant's identity was still valid, so only the represented-user check from step 2 of the walkthrough stopped it using Priya's grant for someone else. The production verification script makes the same check over HTTP: an assistant acting for the contractor must receive 404 for the staff plan, and a reviewer token from an unknown client must receive 401.
+
+**Companion lab.** The service-desk companion applies these authorisation rules to change review, aggregate analytics, queue handoffs, monitoring connectors and pilot evidence. [Companion labs and pilot evidence](../COMPANION-LABS.md)
 
 The next chapter constructs that disclosure relationship and shows exactly what ServiceMind receives before the verifier accepts it.
 

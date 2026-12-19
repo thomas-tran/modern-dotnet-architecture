@@ -1,0 +1,49 @@
+{
+  "dependencyEdges": 482,
+  "observations": 400,
+  "transitiveAffected": 480,
+  "batches": [
+    {
+      "items": 50,
+      "elapsedMs": 137.0,
+      "service": "vpn"
+    },
+    {
+      "items": 50,
+      "elapsedMs": 124.0,
+      "service": "vpn"
+    },
+    {
+      "items": 50,
+      "elapsedMs": 105.0,
+      "service": "vpn"
+    },
+    {
+      "items": 50,
+      "elapsedMs": 135.0,
+      "service": "vpn"
+    },
+    {
+      "items": 50,
+      "elapsedMs": 140.0,
+      "service": "payroll"
+    },
+    {
+      "items": 50,
+      "elapsedMs": 155.0,
+      "service": "payroll"
+    },
+    {
+      "items": 50,
+      "elapsedMs": 118.0,
+      "service": "payroll"
+    },
+    {
+      "items": 50,
+      "elapsedMs": 128.0,
+      "service": "payroll"
+    }
+  ],
+  "inventoryItems": 488,
+  "elapsedMs": 1149.0
+}

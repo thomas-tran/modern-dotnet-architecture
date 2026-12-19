@@ -4,7 +4,7 @@ Priya has reopened Maya's request and approved the three-day terms in revision 2
 
 On a quiet development machine that sequence seems convenient. The page can show the resource immediately. Now disconnect the provider. Priya waits, the page times out and she does not know whether to approve again. The application has one recorded decision, but the browser has no answer and Maya has no database.
 
-Before choosing a queue, decide what each person is waiting for. Priya needs to know whether her decision was recorded. Maya needs to know when the database is available. Those are different results. This chapter develops the HTTP and recovery contract that separates them. The walkthrough is a design for the persistent ServiceMind workflow. Chapter 14 provides an executable model of its local commitment.
+Before choosing a queue, decide what each person is waiting for. Priya needs to know whether her decision was recorded. Maya needs to know when the database is available. Those are different results. This chapter develops the HTTP and recovery contract that separates them. The onboarding demo implements this contract over PostgreSQL and RabbitMQ. Its production verification script stops the broker after an approval and checks that the decision is retained and delivered later. Chapter 14 provides a smaller executable model of the local commitment.
 
 ## Identify the work that must finish before the reply
 
@@ -47,7 +47,7 @@ Choose a narrow promise for approval. After ServiceMind confirms D4, it has save
 For this endpoint, return the committed decision and the address of the case. The following exchange is an application contract to implement. Tenant and reviewer come from trusted caller context. They are absent from the body because the browser cannot assign its own authority.
 
 ```http
-POST /requests/R42/approve HTTP/1.1
+POST /requests/R42/approval HTTP/1.1
 Content-Type: application/json
 Idempotency-Key: approve-r42
 
@@ -146,13 +146,32 @@ Now save a job after committing approval. An interruption between those commits 
 
 ServiceMind also owes independent approval observations. A durable outgoing-message mechanism lets Requests preserve those distinct intentions without waiting for every recipient. It costs storage, publisher operation, retry handling and support visibility. The justification is recoverable work and independently progressing recipients.
 
-Sinew's local dispatch invokes an application handler. Durable messaging requires the configured staging and publication path. An `Async` suffix does not choose that contract. [Pinned sending and publishing semantics](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/messaging/sending-and-publishing.md)
+Sinew's local dispatch invokes an application handler. Durable messaging requires the configured staging and publication path. An `Async` suffix does not choose that contract. [Pinned sending and publishing semantics](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/messaging/sending-and-publishing.md)
+
+**Alternatives.** Delivery guarantees name this choice. **At-most-once delivery** sends without a retained record or acknowledgement, so a crash can lose the message but never repeats it. The `Task.Run` version behaves that way. **At-least-once delivery** keeps the message until the receiver acknowledges it, so committed work is not lost, but a lost acknowledgement or a restarted publisher sends it again. ServiceMind chooses at least once. For consumers, that means any instruction or fact can arrive twice with the same identity, and each recipient must recognise the repeat instead of acting twice. Chapter 15 builds that check. At most once suits only work whose loss costs less than a duplicate, such as a progress hint the page can recover by polling the status resource. [RabbitMQ reliability guide](https://www.rabbitmq.com/docs/reliability) · [Pinned Sinew failure behaviour](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/operations/failure-behaviour.md)
 
 ### Work through the three uncertain replies
 
 Draw interruption A and interruption B from Figure 13.1, then add a lost HTTP reply immediately after local commit. Before reading the answer, list which records and external effects may exist.
 
 For A, the outgoing instruction must survive with D4 so another process can deliver it. For a lost HTTP reply, the receipt resolves Priya's uncertainty without reapproval. For B, neither D4 nor the receipt establishes the provider result. Fulfilment must investigate O7 using the provider's supported contract. If that contract cannot establish the outcome, retain an explicit unresolved operation for controlled recovery.
+
+## Run, expect, break
+
+**Run.** From the repository root, build the onboarding demo in Release and run its acceptance script. Give the script a data directory that does not exist yet.
+
+```powershell
+dotnet build -c Release src/ServiceMind.Demo
+./scripts/Test-ServiceMindDemo.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath artifacts/demo-chapter13
+```
+
+**Expect.** The first stage pauses the relay, so no provider work can start. Priya approves Maya's onboarding plan, P12, and the script repeats that approval with the same `Idempotency-Key`, requiring the same decision back. The first line printed is:
+
+```text
+Maya: seven days changed to three. Stale and agent approvals refused. Receipt replay recovered one decision.
+```
+
+**Break.** In the script, change the key on the repeated approval, the line that assigns `$repeat`, from `'maya-approve'` to `'maya-retry'`. That change makes the script stop with `priya POST /api/plans/P12/approval returned 409, expected 200.` followed by the response body. A new key turns the retry into a second approval attempt against an approved plan, which proves that Priya can recover her original result only through the key she sent first.
 
 The application can now tell Priya what approval means and Maya where to inspect progress. The remaining question is how one commit preserves every outgoing obligation. Chapter 14 builds that transaction and stops it between its writes.
 

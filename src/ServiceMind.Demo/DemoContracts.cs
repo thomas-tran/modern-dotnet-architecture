@@ -11,6 +11,18 @@ internal sealed record DemoActor(CallerKind Kind, string Tenant, string? UserId,
     public DateTimeOffset? Deadline => null;
     public bool IsReviewer => Kind == CallerKind.User && (Roles?.Contains("ServiceMind.Reviewer") ?? UserId == "priya");
     public bool IsOperator => Kind == CallerKind.User && (Roles?.Contains("ServiceMind.Operator") ?? UserId == "oliver");
+    public bool IsKnowledgePublisher => Kind == CallerKind.User &&
+        (Roles?.Contains("ServiceMind.KnowledgePublisher") ?? UserId == "oliver");
+    public bool IsChangeReviewer => Kind == CallerKind.User && Roles?.Contains("ServiceMind.ChangeReviewer") == true;
+    public bool IsMajorCommander => Kind == CallerKind.User && Roles?.Contains("ServiceMind.MajorCommander") == true;
+    public bool IsRecoveryReviewer => Kind == CallerKind.User && Roles?.Contains("ServiceMind.RecoveryReviewer") == true;
+    public bool IsAnalyticsViewer => Kind == CallerKind.User && Roles?.Contains("ServiceMind.AnalyticsViewer") == true;
+    public bool IsSlaManager => Kind == CallerKind.User && Roles?.Contains("ServiceMind.SlaManager") == true;
+    public bool IsRemediationOperator => Kind == CallerKind.User && Roles?.Contains("ServiceMind.RemediationOperator") == true;
+    public bool IsRemediationReviewer => Kind == CallerKind.User && Roles?.Contains("ServiceMind.RemediationReviewer") == true;
+    public bool IsInventoryManager => Kind == CallerKind.User && Roles?.Contains("ServiceMind.InventoryManager") == true;
+    public bool IsAutomationManager => Kind == CallerKind.User && Roles?.Contains("ServiceMind.AutomationManager") == true;
+    public bool IsAutomationReviewer => Kind == CallerKind.User && Roles?.Contains("ServiceMind.AutomationReviewer") == true;
     public bool IsEmployee => Kind == CallerKind.User &&
         (Roles?.Any(role => role is "ServiceMind.Employee" or "ServiceMind.Contractor") ?? UserId is "maya" or "daniel");
     public bool IsContractor => Roles?.Contains("ServiceMind.Contractor") ?? UserId == "daniel";
@@ -21,6 +33,40 @@ internal sealed record DemoActor(CallerKind Kind, string Tenant, string? UserId,
     {
         "maya" or "daniel" or "priya" or "oliver" => new(CallerKind.User, "inventory", actor),
         "other-reviewer" => new(CallerKind.User, "other-team", "priya"),
+        "desk-analyst" => new(CallerKind.User, "inventory", actor, Roles: ["ServiceMind.Queue.ServiceDesk"]),
+        "network-analyst" => new(CallerKind.User, "inventory", actor, Roles: ["ServiceMind.Queue.NetworkSupport"]),
+        "network-change-reviewer" => new(CallerKind.User, "inventory", actor, Roles: ["ServiceMind.Queue.NetworkSupport", "ServiceMind.ChangeReviewer"]),
+        "payroll-analyst" => new(CallerKind.User, "inventory", actor, Roles: ["ServiceMind.Queue.PayrollSupport"]),
+        "payroll-change-reviewer" => new(CallerKind.User, "inventory", actor, Roles: ["ServiceMind.Queue.PayrollSupport", "ServiceMind.ChangeReviewer"]),
+        "network-commander" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.NetworkSupport","ServiceMind.MajorCommander"]),
+        "payroll-commander" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.PayrollSupport","ServiceMind.MajorCommander"]),
+        "network-recovery-reviewer" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.NetworkSupport","ServiceMind.RecoveryReviewer"]),
+        "payroll-recovery-reviewer" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.PayrollSupport","ServiceMind.RecoveryReviewer"]),
+        "executive-analytics" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.AnalyticsViewer"]),
+        "other-analytics" => new(CallerKind.User,"other-team",actor,Roles:["ServiceMind.AnalyticsViewer"]),
+        "network-sla-manager" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.NetworkSupport","ServiceMind.SlaManager"]),
+        "payroll-sla-manager" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.PayrollSupport","ServiceMind.SlaManager"]),
+        "other-network-analyst" => new(CallerKind.User, "other-team", actor, Roles: ["ServiceMind.Queue.NetworkSupport"]),
+        "network-on-call" => new(CallerKind.User, "inventory", actor, Roles: ["ServiceMind.Queue.NetworkOnCall"]),
+        "payroll-on-call" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.PayrollOnCall"]),
+        "network-remediation-operator" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.NetworkSupport","ServiceMind.RemediationOperator"]),
+        "payroll-remediation-operator" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.PayrollSupport","ServiceMind.RemediationOperator"]),
+        "network-remediation-reviewer" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.NetworkSupport","ServiceMind.RemediationReviewer"]),
+        "payroll-remediation-reviewer" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.PayrollSupport","ServiceMind.RemediationReviewer"]),
+        "network-inventory-manager" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.NetworkSupport","ServiceMind.InventoryManager"]),
+        "payroll-inventory-manager" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.PayrollSupport","ServiceMind.InventoryManager"]),
+        "enterprise-inventory-manager" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.NetworkSupport","ServiceMind.Queue.PayrollSupport","ServiceMind.InventoryManager","ServiceMind.RemediationOperator"]),
+        "enterprise-inventory-reviewer" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.NetworkSupport","ServiceMind.Queue.PayrollSupport","ServiceMind.InventoryManager","ServiceMind.ChangeReviewer","ServiceMind.RemediationReviewer"]),
+        "network-automation-manager" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.NetworkSupport","ServiceMind.AutomationManager"]),
+        "payroll-automation-manager" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.PayrollSupport","ServiceMind.AutomationManager"]),
+        "network-automation-reviewer" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.NetworkSupport","ServiceMind.AutomationReviewer"]),
+        "payroll-automation-reviewer" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.PayrollSupport","ServiceMind.AutomationReviewer"]),
+        "enterprise-automation-manager" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.NetworkSupport","ServiceMind.Queue.PayrollSupport","ServiceMind.AutomationManager"]),
+        "enterprise-automation-reviewer" => new(CallerKind.User,"inventory",actor,Roles:["ServiceMind.Queue.NetworkSupport","ServiceMind.Queue.PayrollSupport","ServiceMind.AutomationReviewer"]),
+        "vpn-discovery" => new(CallerKind.Workload,"inventory",actor,"discovery",Roles:["ServiceMind.Discovery.Vpn"]),
+        "payroll-discovery" => new(CallerKind.Workload,"inventory",actor,"discovery",Roles:["ServiceMind.Discovery.Payroll"]),
+        "vpn-monitor" => new(CallerKind.Workload,"inventory",actor,"monitoring",Roles:["ServiceMind.Monitoring.Vpn"]),
+        "payroll-monitor" => new(CallerKind.Workload,"inventory",actor,"monitoring",Roles:["ServiceMind.Monitoring.Payroll"]),
         "assistant" => new(CallerKind.Agent, "inventory", null, "assistant", "maya"),
         _ => null
     };

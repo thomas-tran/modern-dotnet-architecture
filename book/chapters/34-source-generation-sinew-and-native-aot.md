@@ -38,7 +38,7 @@ flowchart TB
 
 ## Qualify the small host first
 
-The current project targets .NET 10 and pins Sinew 1.0.0-rc.2. It uses ASP.NET Core's slim host and explicit JSON metadata for Scenario and Decision.
+The current project targets .NET 10 and pins Sinew 1.0.0. It uses ASP.NET Core's slim host and explicit JSON metadata for Scenario and Decision.
 
 Use Windows x64, the .NET 10 SDK, PowerShell 7 and the native compiler prerequisites in the lab guide. The SDK alone can build the JIT control; Native AOT also needs the stated native toolchain. Without that toolchain, follow the JIT path and inspect the recorded parity evidence. Run from the repository root.
 
@@ -118,6 +118,8 @@ An application can choose a JIT credential or provider worker and a native eligi
 
 ## Decide whether the runtime change is worthwhile
 
+Native AOT is not the only precompiled option. **ReadyToRun** stores native code inside ordinary assemblies and keeps the JIT for what it could not precompile. It supports reflection and dynamic loading, so it needs no trimming or AOT-compatible dependencies. It improves startup less than Native AOT. Measure it alongside the JIT and AOT builds before splitting a deployment. [ReadyToRun compilation](https://learn.microsoft.com/en-us/dotnet/core/deploying/ready-to-run)
+
 A known type graph and narrow operation make eligibility a useful first AOT boundary. More dependencies add build, compatibility and diagnostic work. Compare that work with the actual startup, memory and throughput needs.
 
 A laptop process starting quickly does not establish Azure activation time. A cloud path can include replica scheduling, image retrieval, identity and connection setup. Measure the interval relevant to the deployment decision.
@@ -127,6 +129,23 @@ A laptop process starting quickly does not establish Azure activation time. A cl
 Add a response shape in a separate branch, trigger it in both builds and explain which generated metadata makes it available. Then consider adding credential verification to the same process. List the new dependency paths before changing the runtime claim.
 
 If qualification is costly and no measured requirement needs the composition to be native, retaining JIT is a valid decision. The existing native eligibility executable can still remain useful as its own qualified operation.
+
+## Run, expect, break
+
+**Run.** After the two publish commands in "Qualify the small host first", run the contract runner on both executables from the repository root.
+
+```powershell
+& ./scripts/Test-Eligibility.ps1 -Binary artifacts/jit/ServiceMind.Eligibility.exe,artifacts/aot/ServiceMind.Eligibility.exe
+```
+
+**Expect.** One line per executable, in the order given.
+
+```text
+artifacts/jit/ServiceMind.Eligibility.exe passed 10 HTTP cases and the home page check.
+artifacts/aot/ServiceMind.Eligibility.exe passed 10 HTTP cases and the home page check.
+```
+
+**Break.** In `scripts/Test-Eligibility.ps1`, change the expected reason on the `agent` row from `'caller-kind-not-allowed'` to `'policy-denied'`, the employee's reason, and run again. The run stops at the JIT build with `Unexpected HTTP contract for agent:` and the actual response, `"Code": 403` with `"reason": "caller-kind-not-allowed"`. Both denials return 403, so a status-only check would have passed this row. The runner catches the change because it compares the reason, which is why step 6 compares complete results. Revert the line, and give the response shape from the exercise above its own row.
 
 We now have two executable forms with matching tested behaviour. Chapter 35 uses those artefacts to measure the first correct response and keeps that result separate from completed onboarding.
 

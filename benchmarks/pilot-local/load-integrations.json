@@ -1,0 +1,791 @@
+{
+  "startedAt": "2026-12-17T14:18:22.383Z",
+  "origin": "http://127.0.0.1:57364",
+  "mode": "integrations",
+  "seconds": 15,
+  "requestedRate": 10,
+  "sent": 150,
+  "skipped": 0,
+  "succeeded": 150,
+  "statusCounts": {
+    "200": 150
+  },
+  "p50Ms": 7,
+  "p95Ms": 14,
+  "p99Ms": 25,
+  "routeMetrics": [
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "succeeded": 38,
+      "p95Ms": 10
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "succeeded": 38,
+      "p95Ms": 17
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "succeeded": 37,
+      "p95Ms": 15
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "succeeded": 37,
+      "p95Ms": 14
+    }
+  ],
+  "observations": [
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 46
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 17
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 15
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 18
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 25
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 5
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 9
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 20
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 8
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 15
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 7
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 4
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    },
+    {
+      "path": "/api/integrations/monitoring/events?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/integrations/remediations?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/calendars?service=vpn",
+      "status": 200,
+      "elapsedMs": 3
+    },
+    {
+      "path": "/api/sla/policies?service=vpn",
+      "status": 200,
+      "elapsedMs": 6
+    }
+  ]
+}
+

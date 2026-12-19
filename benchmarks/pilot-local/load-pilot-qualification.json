@@ -1,0 +1,926 @@
+{
+  "startedAt": "2026-12-18T06:45:07.165Z",
+  "origin": "http://127.0.0.1:61935",
+  "mode": "pilot-qualification",
+  "seconds": 15,
+  "requestedRate": 10,
+  "sent": 150,
+  "skipped": 0,
+  "succeeded": 150,
+  "statusCounts": {
+    "200": 150
+  },
+  "p50Ms": 12,
+  "p95Ms": 30,
+  "p99Ms": 47,
+  "routeMetrics": [
+    {
+      "path": "/api/automation/pilot-qualification",
+      "succeeded": 150,
+      "p95Ms": 30
+    }
+  ],
+  "observations": [
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 47
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 37
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 19
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 23
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 22
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 16
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 29
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 20
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 20
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 29
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 31
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 16
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 50
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 27
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 22
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 24
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 28
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 28
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 34
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 40
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 30
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 13
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 29
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 21
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 32
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 10
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 14
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 12
+    },
+    {
+      "path": "/api/automation/pilot-qualification",
+      "status": 200,
+      "valid": true,
+      "elapsedMs": 11
+    }
+  ]
+}
+

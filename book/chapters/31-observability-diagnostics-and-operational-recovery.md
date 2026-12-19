@@ -26,6 +26,8 @@ Sampling may omit ordinary traces. A missing span cannot prove an attempt never 
 
 .NET exposes ActivitySource and Activity for custom tracing. Instrument meaningful boundaries and configure the host's collector or exporter separately. Creating an activity source alone does not establish that observations are being collected. [Distributed tracing instrumentation](https://learn.microsoft.com/en-us/dotnet/core/diagnostics/distributed-tracing-instrumentation-walkthroughs)
 
+**Alternatives.** The mainstream .NET option for these signals is OpenTelemetry. Code records spans through `ActivitySource` and measurements through `Meter`, and the OTLP exporter sends both to a collector or monitoring service. Sinew 1.0.0 emits on a source and meter named `Sinew`, which the host must subscribe to. Across the outbox it stores the W3C `traceparent` with each staged row, links the relay's send span to every staging span and makes the consumer's span a child of the staging span. Its guide says no trace has yet been followed through a real broker. OpenTelemetry's messaging conventions, still marked Development, prefer a span link for that consumer step. A trace shows where O7's attempt spent its time. It is sampled, so the operation record still decides what is owed. [OpenTelemetry in .NET](https://learn.microsoft.com/dotnet/core/diagnostics/observability-with-otel) · [Messaging span conventions](https://opentelemetry.io/docs/specs/semconv/messaging/messaging-spans/)
+
 ## Connect attempts without confusing their identities
 
 Use the identifiers already introduced.
@@ -108,7 +110,7 @@ Compare two deliveries waiting for attention. M9 lost its connection while the b
 
 A **dead-letter queue** retains deliveries that normal broker handling could not complete under its policy. **Quarantine** is application-controlled isolation of rejected work with a reason and recovery path. Neither is equivalent to successful business completion.
 
-Sinew's pinned consumer quarantine is opt-in. Its replay path re-enters the recorded consumer and its checks. A failed replay can remain active. The built operator endpoints have service-wide policy scope, so a tenant filter is not itself tenant authorisation. [Pinned quarantine guide](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/durability/quarantine.md)
+Sinew's pinned consumer quarantine is opt-in. Its replay path re-enters the recorded consumer and its checks. A failed replay can remain active. The built operator endpoints have service-wide policy scope, so a tenant filter is not itself tenant authorisation. [Pinned quarantine guide](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/durability/quarantine.md)
 
 For ServiceMind, expose those operations only to the intended operator scope or build a narrower application facade. Do not present them as a safe employee replay API without additional policy.
 
@@ -140,6 +142,30 @@ Give another operator R42 and the intended tools. Hide the provider reply in the
 A useful drill records diagnosis, selected action, elapsed recovery and correctness. Require one intended allocation, an explainable provider result and no unexplained pending cleanup. Fast replay that creates two resources fails the drill.
 
 Then repeat with a missing receive grant and with an unsupported contract. The investigation should lead to permission repair or compatible handling rather than the provider lookup used in the first case. Same symptom, different evidence, different next action.
+
+## Run, expect, break
+
+**Run.** From the repository root, stage Priya's decision, D4, in a new lesson database and let three consumers receive it. Build the lessons project in Release once before the first run. [Lessons README](../../src/ServiceMind.Lessons/README.md)
+
+```powershell
+$db = Join-Path $env:TEMP "servicemind-$(New-Guid).db"
+dotnet run -c Release --project src/ServiceMind.Lessons -- producer $db
+dotnet run -c Release --project src/ServiceMind.Lessons -- consumer $db
+```
+
+**Expect.** The consumer prints the records that step 3 of the investigation path looks for.
+
+```text
+Timeline paused: fulfilment and notification recorded.
+Fulfilment:O7, Notifications:D4, Timeline:D4
+One effect per owner. Equivalent M10 reused O7. Conflicts rolled back.
+```
+
+`Timeline paused` is the missing-grant drill in miniature: the other two record their work while Timeline waits, then it catches up. M10 is an equivalent second allocation command, and it reuses O7 instead of creating another allocation.
+
+**Break.** Repeat the run with a new `$db` and replace `consumer` with `consumer-shared-inbox`, which keys the inbox by message alone. After `Timeline paused`, the run ends with `SqliteException: SQLite Error 19: 'UNIQUE constraint failed: inbox.message'.` Notifications' receipt of the approval fact, E9, now blocks Timeline's. The error names a constraint, so a retry fails the same way every time: this is rejected work that needs a repair, not a reconnect.
+
+**Companion lab.** The service-desk companion traces managed remediation and paging through lost responses and restores model and action provenance. [Companion labs and pilot evidence](../COMPANION-LABS.md)
 
 The release manifest now explains what ran, and the runbook explains how one stalled case can be recovered. Chapter 32 removes part of the local history through a database restore and asks whether the same operating promises still hold.
 

@@ -38,7 +38,10 @@ flowchart TB
     D -->|Yes| O[Place order under OP51]
     D -->|No| X[Blocked without supplier call]
     O --> R[Reconcile supplier outcome]
-    A --> H[Independent activity history]
+    A --> H[(Independent activity history)]
+    class A person
+    class X refused
+    class H store
 ```
 
 *Figure 39.1. Budget reservation is on the path to the supplier effect. Activity history can lag without changing that prerequisite.*
@@ -84,6 +87,60 @@ sequenceDiagram
 
 Reuse the outbox and inbox mechanisms where their local guarantees apply. They do not make Finance's transaction and the supplier's acceptance one atomic commit.
 
+ServiceMind's approval and duplicate rules can be checked in this domain before any adapter exists. Save the complete listing as Chapter39.cs outside another project. With .NET 10, run `dotnet run --file Chapter39.cs`.
+
+Amounts are integer cents, as the single-currency contract requires. The cases cover the accepted path, Finance's prerequisite, a changed quote, a repeated instruction and a lost supplier reply. The order state is checked first, because an existing OP51 must be resolved before any newer decision can lead to another order.
+
+```csharp
+// ServiceMind's approval and duplicate rules applied to the Q51 purchase.
+var q1 = new Quote(Revision: 1, Units: 10, TotalCents: 100_000);
+var q2 = new Quote(Revision: 2, Units: 12, TotalCents: 96_000);
+var b51 = new Reservation(QuoteRevision: 1, AmountCents: 100_000, Accepted: true);
+
+var cases = new (string Name, Quote Quote, int Approved, Reservation? Budget, Order Order,
+    string Expected)[]
+{
+    ("approved revision 1, B51 accepted", q1, 1, b51, Order.None, "place order OP51"),
+    ("B51 not yet decided", q1, 1, null, Order.None, "wait for B51"),
+    ("Finance refuses B51", q1, 1, b51 with { Accepted = false }, Order.None,
+        "blocked: no supplier call"),
+    ("B51 reserved for another amount", q1, 1, b51 with { AmountCents = 90_000 },
+        Order.None, "blocked: B51 does not match Q51"),
+    ("supplier now offers twelve units", q2, 1, b51, Order.None, "review Q51 revision 2"),
+    ("order instruction delivered twice", q1, 1, b51, Order.Accepted,
+        "keep PO51, no second order"),
+    ("reply lost, then revision 2 saved", q2, 1, b51, Order.ReplyLost,
+        "reconcile OP51, no new operation"),
+};
+
+foreach (var (name, quote, approved, budget, order, expected) in cases)
+{
+    var actual = Purchasing.Next(quote, approved, budget, order);
+    Console.WriteLine($"{name} -> {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException(name);
+}
+
+record Quote(int Revision, int Units, long TotalCents);
+record Reservation(int QuoteRevision, long AmountCents, bool Accepted);
+enum Order { None, Accepted, ReplyLost }
+
+static class Purchasing
+{
+    public static string Next(Quote quote, int approved, Reservation? budget, Order order)
+    {
+        if (order == Order.ReplyLost) return "reconcile OP51, no new operation";
+        if (order == Order.Accepted) return "keep PO51, no second order";
+        if (approved != quote.Revision) return $"review Q51 revision {quote.Revision}";
+        if (budget is null) return "wait for B51";
+        if (!budget.Accepted) return "blocked: no supplier call";
+        if (budget.QuoteRevision != quote.Revision || budget.AmountCents != quote.TotalCents)
+            return "blocked: B51 does not match Q51";
+        return "place order OP51";
+    }
+}
+```
+
 ## Recover according to the actual outside effect
 
 The supplier adapter needs to state whether it supports an idempotency key, lookup by client reference, definitive refusal and cancellation. A simulated supplier can make those behaviours explicit for the lab. An actual supplier may provide fewer guarantees.
@@ -119,6 +176,30 @@ The supplier offers a lower unit price but increases the quantity from ten to tw
 The manager agreed to ten units on the reviewed quote. Twelve changes what will arrive at the loading dock, even if the supplier holds the total below AUD 1,000.00. Under the exact-terms policy, the buyer saves Q51 revision 2 and obtains a new review. A spending ceiling would support a different decision only if the original policy also said which quantities, goods and substitutions were authorised.
 
 Now lose the supplier reply for revision 1 before the buyer accepts the new terms. Keep OP51 and B51 unresolved until the original commitment is known. A newly reviewed quote cannot erase an earlier uncertain purchase.
+
+## Run, expect, break
+
+**Run.** Save the listing from "Implement the accepted path" as Chapter39.cs in an empty folder outside another project, then run it from that folder.
+
+```powershell
+dotnet run --file Chapter39.cs
+```
+
+**Expect.** Seven lines, one per case. The last two show the duplicate and lost-reply rules:
+
+```text
+order instruction delivered twice -> keep PO51, no second order
+reply lost, then revision 2 saved -> reconcile OP51, no new operation
+```
+
+**Break.** Delete the line in `Purchasing.Next` that checks `Order.ReplyLost`. The last case fails:
+
+```text
+reply lost, then revision 2 saved -> review Q51 revision 2
+Unhandled exception. System.InvalidOperationException: reply lost, then revision 2 saved
+```
+
+Without that check, a fresh review of revision 2 leads towards a second order while the original order operation, OP51, may already have succeeded. That is the second half of the exercise above, now as a failing check.
 
 The final chapter returns to ServiceMind with the same test of judgement. Cancellation must account for the effects this plan actually owns, including access that another plan still needs.
 

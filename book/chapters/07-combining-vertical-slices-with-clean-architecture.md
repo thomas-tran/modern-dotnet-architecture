@@ -8,7 +8,7 @@ Now Maya shortens her request while Priya still has the earlier page open. Authe
 
 ## Distinguish policy from its mechanisms
 
-A **policy** expresses a decision the application must enforce. The self-approval rule compares requester and reviewer identities. A **mechanism** carries out part of the implementation, such as reading a row or returning HTTP 409 Conflict.
+Here, policy means a decision the application must enforce, in the sense of Chapter 1. The self-approval rule is policy: it compares requester and reviewer identities. A **mechanism** carries out part of the implementation, such as reading a row or returning HTTP 409 Conflict.
 
 An **invariant** is a condition accepted business state must preserve. For this feature, an approval must belong to an authorised human and the current complete terms they reviewed.
 
@@ -67,7 +67,7 @@ The local policy below begins after identity and resource facts have been establ
 
 Save the complete listing as ApprovalLesson.cs outside another project. With .NET 10, run `dotnet run --file ApprovalLesson.cs`.
 
-Predict two verdicts before running the listing. Priya is assigned to Maya’s case but has yesterday’s revision open. Another manager knows today’s revision number but has no assignment. Priya can be told to reopen the terms (Refresh). Telling the second manager to refresh would reveal that the case exists (Hidden). The third verdict, Allow, lets an authorised reviewer attempt the guarded write. The HTTP adapter translates these application results for its caller.
+Predict two verdicts before running the listing. Priya is assigned to Maya’s case but has yesterday’s revision open. Another manager knows today’s revision number but has no assignment. Priya can be told to reopen the terms (Refresh). Telling the second manager to refresh would reveal that the case exists (Hidden). A caller who can already see the case but may not decide it gets Forbidden. That covers Priya on her own request, or an agent acting for her. Hiding a case its own requester can read would only confuse her. The last verdict, Allow, lets an authorised reviewer attempt the guarded write. The HTTP adapter translates these application results for its caller: Hidden becomes 404, Forbidden 403 and Refresh 409.
 
 The caller and case tenant values come from separate trusted sources. Assignment represents a trusted relationship lookup. Short names and integer revisions keep the decision table readable.
 
@@ -78,10 +78,11 @@ var priya = new Reviewer("Inventory", "Priya", true, true);
 var cases = new[]
 {
     ("current terms", priya, pending, 2, Verdict.Allow),
-    ("manager as requester", priya, pending with { Owner = "Priya" }, 2, Verdict.Hidden),
+    ("manager as requester", priya, pending with { Owner = "Priya" }, 2, Verdict.Forbidden),
     ("different tenant", priya with { Tenant = "Finance" }, pending, 2, Verdict.Hidden),
+    ("different tenant, old tab", priya with { Tenant = "Finance" }, pending, 1, Verdict.Hidden),
     ("unassigned manager", priya with { Assigned = false }, pending, 2, Verdict.Hidden),
-    ("agent acting for Priya", priya with { Human = false }, pending, 2, Verdict.Hidden),
+    ("agent acting for Priya", priya with { Human = false }, pending, 2, Verdict.Forbidden),
     ("old browser tab", priya, pending, 1, Verdict.Refresh),
     ("decision already made", priya, pending with { Pending = false }, 2, Verdict.Refresh)
 };
@@ -96,15 +97,19 @@ foreach (var (description, reviewer, request, seen, expected) in cases)
 
 record Review(string Tenant, string Owner, int Revision, bool Pending);
 record Reviewer(string Tenant, string Id, bool Human, bool Assigned);
-enum Verdict { Allow, Hidden, Refresh }
+enum Verdict { Allow, Hidden, Forbidden, Refresh }
 
 static class Approval
 {
     public static Verdict Decide(Reviewer reviewer, Review request, int seen)
     {
-        if (!reviewer.Human || reviewer.Tenant != request.Tenant ||
-            reviewer.Id == request.Owner || !reviewer.Assigned)
+        var visible = reviewer.Tenant == request.Tenant &&
+            (reviewer.Assigned || reviewer.Id == request.Owner);
+        if (!visible)
             return Verdict.Hidden;
+
+        if (!reviewer.Human || reviewer.Id == request.Owner)
+            return Verdict.Forbidden;
 
         if (!request.Pending || request.Revision != seen)
             return Verdict.Refresh;
@@ -117,7 +122,7 @@ static class Approval
 ### Walk the decision table
 
 1. **Read the control case.** Maya owns revision 2 and Priya is its assigned human reviewer. The result is `current terms -> Allow`.
-2. **Change the requester.** Priya becomes the requester while retaining her assignment. Comparing stable identities now prevents self-approval.
+2. **Change the requester.** Priya becomes the requester while retaining her assignment. Comparing stable identities now prevents self-approval. The result is Forbidden rather than Hidden, because Priya can already read her own request.
 3. **Change the tenant.** The rule returns Hidden. The deployed lookup should already have excluded an out-of-scope resource.
 4. **Combine denial with a stale revision.** Keep the different tenant and also supply an old revision. It must remain hidden rather than disclose current case details.
 5. **Change only freshness.** An authorised reviewer with an old revision receives Refresh and can reopen the terms.
@@ -173,15 +178,32 @@ The policy and adapter need different evidence.
 | Application operation test | Access, policy and persistence work together | Behaviour of an untested external provider |
 | HTTP mapping test | Public status and body for each classified result | Guarantees hidden by a fake store |
 
-A negative application test should inspect effects. A response that says denied after inserting D4 is still wrong. An adapter fake that always saves cannot reveal the race in Figure 7.2.
+A negative application test should inspect effects. A response that says denied after inserting a decision record is still wrong. An adapter fake that always saves cannot reveal the race in Figure 7.2.
 
-Do not require every test to cross every boundary. Use the smallest exercise that can establish the promise, then connect them through the actual operation. The seven-case table is quick to understand; the independent-connection test is needed for a different question.
+Do not require every test to cross every boundary. Use the smallest exercise that can establish the promise, then connect them through the actual operation. The eight-case table is quick to understand; the independent-connection test is needed for a different question.
 
 ### Review a proposed shortcut
 
 An engineer puts all approval conditions in an HTTP filter. That filter may be able to establish identity and broad route permission, but another entry adapter can miss it. A database trigger may preserve selected storage conditions while lacking the caller relationship needed to explain authority.
 
 Locate each decision using the table above. Keep one policy owner and a storage contract that preserves its mutable conditions. A new adapter should reuse the application operation rather than duplicate its rules.
+
+## Run, expect, break
+
+**Run.** Save the listing from "Run the approval policy without infrastructure" as ApprovalLesson.cs in an empty directory outside another project, then run it from that directory.
+
+```powershell
+dotnet run --file ApprovalLesson.cs
+```
+
+**Expect.** Eight verdicts and no exception. Compare the two cases with an old tab:
+
+```text
+different tenant, old tab -> Hidden
+old browser tab -> Refresh
+```
+
+**Break.** In `Approval.Decide`, move the two lines `if (!request.Pending || request.Revision != seen)` and `return Verdict.Refresh;` above the `var visible` line, then run it again. The fourth line becomes `different tenant, old tab -> Refresh`, and the program stops with `System.InvalidOperationException: different tenant, old tab`. A Finance manager would now learn that the case exists and has changed. That is the disclosure the walk-through warns about when it says the ordering of checks matters.
 
 The approval slice now has an understandable inner policy and an explicit outer promise. The next question is broader: who may write the case when Analysis, Fulfilment and Timeline collaborate? Chapter 8 turns these local boundaries into module ownership.
 

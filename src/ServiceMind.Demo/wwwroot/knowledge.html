@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ServiceMind · Knowledge base</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/knowledge.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span aria-hidden="true">S</span>ServiceMind</div>
+    <a class="signin" href="/desk.html">Service desk</a>
+    <label class="actor" id="actor-control" hidden>Demo account
+      <select id="actor"><option value="maya">Maya · Employee</option><option value="oliver">Oliver · Operator</option></select>
+    </label>
+    <a id="signin" class="signin" href="/signin" hidden>Sign in</a>
+  </header>
+  <main>
+    <div class="page-heading"><h1>Knowledge base</h1></div>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <div class="layout" id="workspace" hidden>
+      <div class="sidebar">
+        <section class="panel">
+          <h2>Search articles</h2>
+          <form id="search">
+            <label>Service <select id="search-service"><option value="">All services</option><option value="vpn">VPN</option><option value="payroll">Payroll</option></select></label>
+            <label>Keywords <input id="keywords" maxlength="200" required></label>
+            <button type="submit">Search</button>
+          </form>
+          <ul id="results" class="plans"></ul>
+        </section>
+      </div>
+      <div class="sidebar">
+        <section class="panel summary" id="article" aria-labelledby="article-title" hidden>
+          <h2 id="article-title"></h2>
+          <p id="citation"></p>
+          <p id="guidance"></p>
+          <button id="recheck" class="secondary" type="button">Recheck citation</button>
+        </section>
+        <section class="panel" id="publication" hidden>
+          <div class="panel-header"><h2>Manage articles</h2><button id="refresh" class="quiet" type="button">Refresh</button></div>
+          <form id="draft">
+            <label>Article ID <input id="article-id" pattern="[a-zA-Z0-9\-]{1,64}" maxlength="64" required></label>
+            <label>Service <select id="article-service"><option value="vpn">VPN</option><option value="payroll">Payroll</option></select></label>
+            <label>Audience
+              <select id="audience"><option value="requester">All signed-in users</option><option value="operator">Operators only</option></select>
+            </label>
+            <label>Title <input id="title" maxlength="120" required></label>
+            <label>Guidance <textarea id="content" maxlength="1200" rows="4" required></textarea></label>
+            <button type="submit">Save article revision</button>
+          </form>
+          <ul id="revisions" class="plans"></ul>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -4,7 +4,7 @@ Take the same seven-day ticket from the browser lab and change just the caller. 
 
 Only Priya’s. Following the assistant’s request until it stops is a way to see what Sinew contributes to this slice. Following Priya’s one step further shows which decision still belongs to ServiceMind.
 
-Sinew provides the dispatch mechanism for this path. An **application message** is the typed input, its **handler** executes the operation, and **registration** makes that relationship available to the running application. The following source uses .NET 10 and Sinew 1.0.0-rc.2.
+Sinew provides the dispatch mechanism for this path. An **application message** is the typed input, its **handler** executes the operation, and **registration** makes that relationship available to the running application. The following source uses .NET 10 and Sinew 1.0.0.
 
 ## Define the execution vocabulary
 
@@ -15,6 +15,27 @@ A **pipeline** is the ordered processing around handler execution. Access checks
 An **entry adapter** translates an incoming interaction into that application context and message. The HTTP endpoint is one adapter. An agent tool could be another. Each needs an appropriate way to establish identity before dispatching the operation.
 
 A **source generator** produces C# during compilation from declarations in the project. The generated module registration connects the known query and handler to the runtime. The host invokes that registration at startup. A later HTTP request uses the configured dispatcher. Compilation, startup and request execution are three different stages.
+
+## Why Sinew, and what you would use instead
+
+Sinew is maintained by this book's author, so judge it by what it does here rather than by its place in the book.
+
+ServiceMind needs four things from one library: typed in-process dispatch, an access rule on every message that is checked on every path into the handler, a transactional outbox and inbox, and Native AOT compatibility. Sinew 1.0.0 provides all four under the Apache-2.0 licence. Its routing is generated at build time, so a missing handler is a compile error rather than a failure in production. It sends messages over RabbitMQ, Azure Service Bus and Azure Storage Queues. [Sinew 1.0.0 overview](https://github.com/thomas-tran/sinew/blob/v1.0.0/README.md)
+
+| Library | What it gives you | Licence (December 2026) | Prefer it when |
+| --- | --- | --- | --- |
+| [MediatR](https://www.jimmybogard.com/automapper-and-mediatr-commercial-editions-launch-today/) | In-process dispatch, with handlers found by scanning assemblies at startup | Commercial from version 13; free below USD 5 million gross annual revenue | Your code already uses it and the licence suits you |
+| [Mediator](https://github.com/martinothamar/Mediator) | MediatR-style in-process dispatch generated at build time, with Native AOT support | MIT | You need in-process dispatch only |
+| [Wolverine](https://github.com/JasperFx/wolverine) | In-process and remote messaging with a transactional inbox and outbox | MIT | You want a broader, longer-established messaging framework |
+| [MassTransit](https://www.nuget.org/packages/MassTransit) | Messaging over many transports, with sagas and an outbox | Version 9 is commercial; earlier versions remain open source | You need its transports and saga tooling and accept the licence |
+| [NServiceBus](https://particular.net/licensing) | Messaging with an outbox, sagas and operational tooling | Commercial, with a free tier for small workloads and a small-business programme | You want vendor support and its operational tooling |
+| [Brighter](https://github.com/BrighterCommand/Brighter), [CAP](https://github.com/dotnetcore/CAP) | Command dispatch or event publishing with an outbox, over many transports including Kafka | MIT | You need a transport Sinew does not offer |
+
+Two questions decide most choices. The first is where caller access lives. This chapter puts it on the message, so an HTTP request, a queue delivery and an agent tool all meet the same rule. With another library, keep the rule in ASP.NET Core authorisation and check that every message consumer applies it too, because a delivery from a queue arrives without an HTTP request.
+
+The second is maturity. Sinew is new, and its documentation states its limits. The relay polls the outbox. The RabbitMQ adapter was verified against a single broker container, not a cluster or a managed broker. The Azure Service Bus adapter has run against the emulator, not a real namespace. A team that needs a long production record, Kafka or vendor support should weigh that above the convenience of one library. [Pinned relay limits](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/concepts/relay.md) · [Pinned Azure Service Bus status](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/transports/azure-service-bus.md)
+
+If you are moving from MediatR, the `Sinew.Compat.MediatR` package lets you switch one project at a time while existing calls keep their shape. [Compatibility package source](https://github.com/thomas-tran/sinew/tree/v1.0.0/src/Sinew.Compat.MediatR)
 
 ## Translate the HTTP boundary
 
@@ -43,7 +64,7 @@ The typed query gives the compiler a relationship between input and result. The 
 
 The access attribute permits user callers that satisfy Requests.Review. An agent acting for a user remains an agent and therefore fails the caller-kind restriction. The named policy supplies a second check. In the lab, an employee and a manager have the same caller kind but different synthetic user IDs.
 
-Read the actual declaration when discussing access. In the pinned Sinew release, a route without Access is internal and permits any established caller context. Explicit declarations and resource rules are therefore important. The framework trusts the caller context established by application code. Protecting that construction is the application’s responsibility. [Pinned access behaviour](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/security/access.md)
+Read the actual declaration when discussing access. In the pinned Sinew release, a route without Access is internal and permits any established caller context. Explicit declarations and resource rules are therefore important. The framework trusts the caller context established by application code. Protecting that construction is the application’s responsibility. [Pinned access behaviour](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/security/access.md)
 
 ## Assemble the host
 
@@ -171,7 +192,7 @@ Generated JSON metadata and generated dispatch support different responsibilitie
 
 ## Assemble the feature in deliberate steps
 
-The companion source lets you reconstruct this feature in a scratch directory or review an existing implementation in the same order. Keep each responsibility small enough to explain before adding the next. The project file pins Sinew 1.0.0-rc.2 and targets net10.0. Its implicit usings supply standard framework namespaces, and the web SDK supplies ASP.NET Core. [Project file](../../src/ServiceMind.Eligibility/ServiceMind.Eligibility.csproj)
+The companion source lets you reconstruct this feature in a scratch directory or review an existing implementation in the same order. Keep each responsibility small enough to explain before adding the next. The project file pins Sinew 1.0.0 and targets net10.0. Its implicit usings supply standard framework namespaces, and the web SDK supplies ASP.NET Core. [Project file](../../src/ServiceMind.Eligibility/ServiceMind.Eligibility.csproj)
 
 1. **Define the output.** Start with the Decision record in RequestPolicy.cs. Name the two fields Status and Reason. These values belong to an advisory response, so leave out mutable case state and reviewer identity.
 2. **Implement the calculation.** Add the generated regex and Evaluate method. Work through recognised seven-day input, recognised eight-day input and unfamiliar wording. The method returns a Decision for each and has no web or Sinew dependency.
@@ -213,7 +234,7 @@ Run the normal entry-path cases after changing registration or caller constructi
 
 A product owner now asks the assistant to read status for Maya’s case. Avoid simply adding Agent to every query’s caller kinds. Define a status operation with its own narrow projection and resource rule. The assistant may read only the allowed case on behalf of a currently authorised user.
 
-A **route manifest** is a generated inventory of supported routes and their declared access settings. A continuous integration (CI) check can compare that inventory between revisions to make changes visible in review. It cannot establish that an arbitrary resource policy is correct. Pair the declaration review with direct calls attempting another case, another tenant and the same call after revocation. The pinned manifest tooling documents the route subset it can inspect. [Manifest and CI gate](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/security/manifest.md)
+A **route manifest** is a generated inventory of supported routes and their declared access settings. A continuous integration (CI) check can compare that inventory between revisions to make changes visible in review. It cannot establish that an arbitrary resource policy is correct. Pair the declaration review with direct calls attempting another case, another tenant and the same call after revocation. The pinned manifest tooling documents the route subset it can inspect. [Manifest and CI gate](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/security/manifest.md)
 
 ## Understand lifetimes and cancellation in the request path
 
@@ -234,6 +255,25 @@ Inspect caller handling, failure mapping and route-manifest changes before chang
 ## Exercise the generated boundary
 
 Return to the breakpoint from the opening. For the manager, trace from the HTTP adapter to CheckEligibility, the generated registration, the handler and finally the duration rule. For the assistant, stop at the caller-kind check. For an employee, continue past that check to the reviewer policy. Both denied requests can end at HTTP 403 through different decisions. In the emitted source and declarations, identify the type that selects the handler and the declaration that restricts its callers. Then explain why editing the duration limit cannot make an assistant eligible to invoke the query.
+
+## Run, expect, break
+
+**Run.** Keep the Requests host from Chapter 6 running on `artifacts/reader-r42.db`, with Maya's case R42 pending at revision 1. Its ReadRequest query declares `[Access(Callers = CallerKinds.User)]`, the same caller-kind restriction that CheckEligibility carries. In the second terminal, read the case as Priya.
+
+```powershell
+$base = 'http://127.0.0.1:5081/requests'
+Invoke-RestMethod "$base/R42" -Headers @{ 'X-Lab-Actor' = 'priya' }
+```
+
+**Expect.** Dispatch admits a user caller, so the handler returns the case.
+
+```text
+state       : pending-review
+revision    : 1
+days        : 7
+```
+
+**Break.** Change `priya` to `assistant` and run the read again. The host answers HTTP 403 with `"reason": "caller-kind-not-allowed"`, the dispatch problem code rather than a handler result. Priya read the same case a moment earlier, so the refusal says nothing about R42: the declared caller kind stopped the query before the handler opened the store. Use the exercise above to find that check in the generated route.
 
 The executable feature now has an inspectable path from declaration to public result. Chapter 10 changes the outcome from a calculated answer to a saved human decision, where competing writers must be handled at commitment.
 

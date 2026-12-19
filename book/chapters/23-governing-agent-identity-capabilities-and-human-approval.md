@@ -90,6 +90,7 @@ flowchart TB
     Grant -->|Missing, expired or revoked| Deny[Deny without a protected read]
     User -->|No longer permitted| Deny
     Object -->|Outside scope| Deny
+    class Deny refused
 ```
 
 *Figure 23.1. Delegated permission is an intersection. The software grant cannot restore access that the represented user has lost.*
@@ -130,7 +131,7 @@ Implement in stages.
 5. **Project only required fields.** Return task states, source versions and permitted next actions. Exclude secrets, raw evidence and provider credentials.
 6. **Record the decision.** Include actor, represented user, plan, operation and classified outcome in the protected audit record.
 
-Sinew trusts caller context established by application code. The existing eligibility query demonstrates an agent remaining denied even while acting for a manager. A new progress route needs its own declaration and resource rule. An internal route without Access is not a universal deny rule in the pinned release. Review custom entry adapters as well as attributes. [Pinned access semantics](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/security/access.md)
+Sinew trusts caller context established by application code. The existing eligibility query demonstrates an agent remaining denied even while acting for a manager. A new progress route needs its own declaration and resource rule. An internal route without Access is not a universal deny rule in the pinned release. Review custom entry adapters as well as attributes. [Pinned access semantics](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/security/access.md)
 
 A route manifest can make an added Agent caller kind visible in review. It does not describe every handwritten endpoint or the meaning of arbitrary policy code. Review those changes and keep direct negative tests beside the declaration check.
 
@@ -144,7 +145,7 @@ A cache can improve latency under a different freshness promise, but state its e
 
 Previously disclosed information cannot be made unseen. Minimise the original projection and define conversation retention. Revocation governs future access under the promised freshness rule.
 
-A long-lived stream introduces another time boundary. Sinew checks stream access when enumeration starts. If a progress stream is meant to stop after revocation, its handler needs current checks and a termination policy. Closing the stream stops that read path. It does not cancel the durable onboarding plan. [Pinned stream lifecycle](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/handlers/streaming.md)
+A long-lived stream introduces another time boundary. Sinew checks stream access when enumeration starts. If a progress stream is meant to stop after revocation, its handler needs current checks and a termination policy. Closing the stream stops that read path. It does not cancel the durable onboarding plan. [Pinned stream lifecycle](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/handlers/streaming.md)
 
 ## Keep the assistant within its run budget
 
@@ -167,6 +168,17 @@ If current state shows cancellation, reconciliation might discover Ref7 and stag
 
 A portable token can represent a grant when calls cross independently trusted services. Its signature, intended recipient, expiry and replay policy add protocol questions. Start with the explicit local grant model when that is sufficient. Part V introduces selective disclosure for Daniel's different external-evidence requirement.
 
+**Alternatives.** Mainstream tools move parts of this boundary into protocols and libraries. None of them replaces the server-side intersection above.
+
+| Option | What it does differently | When it is the better choice |
+| --- | --- | --- |
+| Model Context Protocol C# SDK, stable 2.x | Publishes tools over stdio or Streamable HTTP. The 2026-07-28 specification makes a protected server an OAuth 2.1 resource server and forbids accepting tokens issued for anything else. | Assistants outside ServiceMind need its tools. |
+| `ApprovalRequiredAIFunction` in Microsoft.Extensions.AI, also used by Microsoft Agent Framework 1.0 | The function-invoking client returns a `ToolApprovalRequestContent` instead of running the tool, and runs it only after a person approves. | A person must confirm each call. The server still checks Priya's grant. |
+| On-behalf-of token exchange: Microsoft Entra Agent ID, generally available, or RFC 8693 | The agent exchanges the user's token for one scoped to the next API. RFC 8693 names the acting party in an `act` claim. | Calls cross independently trusted services, as in the portable-token paragraph above. |
+| OpenTelemetry semantic conventions for generative AI, Development status | Tool-execution spans carry `gen_ai.operation.name` and `gen_ai.tool.name` in a vendor-neutral shape. | Operators trace tool calls across libraries. The protected audit record still holds the decision. |
+
+[MCP authorisation specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) · [Agent on-behalf-of flow](https://learn.microsoft.com/entra/agent-id/agent-on-behalf-of-oauth-flow)
+
 ### Test the server before evaluating model behaviour
 
 Use the same actor and vary one condition per call.
@@ -180,6 +192,25 @@ Use the same actor and vary one condition per call.
 7. Exhaust the adopted read budget and inspect that no write capability was invoked.
 
 The real-adapter tests must inspect effects as well as HTTP status. An endpoint that returns a denial after writing a decision still violates the policy. The plain C# program verifies the local grant calculation, while the existing eligibility host verifies its narrower synthetic caller-kind denial.
+
+## Run, expect, break
+
+**Run.** Save the listing from "Express the permission as intersecting conditions" as `DelegatedRead.cs` in an empty directory outside the repository, then run it there.
+
+```powershell
+dotnet run --file DelegatedRead.cs
+```
+
+**Expect.** One allowed line and eight denied lines, beginning:
+
+```text
+permitted plan: allowed
+another plan: denied
+```
+
+**Break.** Delete the line `userMayRead &&` from `MayRead` and run the file again. The output stops after `different user: denied` with `Unhandled exception. System.Exception: user access removed`. Without that condition, an active grant keeps returning progress on Maya's onboarding plan, P12, after Priya has lost access herself, so the software grant would restore access that the represented user no longer has.
+
+**Companion lab.** The service-desk companion separates a diagnosis assistant's evidence from the human decision, and model deployment from model evaluation. [Companion labs and pilot evidence](../COMPANION-LABS.md)
 
 Sarah’s direct call leaves one assumption exposed. The delegated-read policy behaves correctly when given a trusted user, tenant and grant. Who is allowed to supply those facts? Chapter 24 follows them from the entry adapter to the owner that can establish each relationship.
 

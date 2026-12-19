@@ -12,6 +12,31 @@ db.exec([
     "completed INTEGER NOT NULL, PRIMARY KEY(course, account));"
 ].join(" "));
 const find = db.prepare("SELECT * FROM effects WHERE tenant=? AND operation=?");
+db.exec(`
+    CREATE TABLE IF NOT EXISTS remediation_effects (
+        tenant TEXT NOT NULL, operation TEXT NOT NULL, service TEXT NOT NULL, targetId TEXT NOT NULL,
+        recipe TEXT NOT NULL, reference TEXT NOT NULL, healthy INTEGER NOT NULL,
+        PRIMARY KEY(tenant,operation));
+    CREATE TABLE IF NOT EXISTS remediation_fault (id INTEGER PRIMARY KEY, lose INTEGER NOT NULL);
+    INSERT OR IGNORE INTO remediation_fault VALUES (1,0);
+`);
+const findRemediation = db.prepare("SELECT * FROM remediation_effects WHERE tenant=? AND operation=?");
+const hiddenReceipts = new Set();
+let pagingDelay = 0, activePages = 0, peakPages = 0;
+db.exec(`
+    CREATE TABLE IF NOT EXISTS paging_events (
+        dedup_key TEXT NOT NULL, action TEXT NOT NULL, queue TEXT NOT NULL,
+        PRIMARY KEY(dedup_key,action));
+    CREATE TABLE IF NOT EXISTS paging_attempts (
+        dedup_key TEXT NOT NULL, action TEXT NOT NULL, queue TEXT NOT NULL, count INTEGER NOT NULL,
+        PRIMARY KEY(dedup_key,action));
+    CREATE TABLE IF NOT EXISTS paging_faults (
+        dedup_key TEXT PRIMARY KEY, mode TEXT NOT NULL);
+`);
+
+function remediationOutcome(row) {
+    return { ...row, state: "succeeded", healthy: row.healthy === 1 };
+}
 
 async function boundedBody(request) {
     let value = "";
@@ -65,6 +90,89 @@ async function moodle(request, response) {
 
 const server = createServer(async (req, res) => {
     try {
+        if (req.url === "/fixture/paging-delay" && req.method === "POST") {
+            const { milliseconds } = JSON.parse(await boundedBody(req));
+            if (!Number.isInteger(milliseconds) || milliseconds<0 || milliseconds>1000) return send(res,400,{});
+            pagingDelay=milliseconds;peakPages=0;
+            return send(res,200,{configured:true});
+        }
+        if (req.url === "/fixture/paging-metrics" && req.method === "GET")
+            return send(res,200,{peakConcurrentRequests:peakPages});
+        if (req.url === "/fixture/paging-fault" && req.method === "POST") {
+            const { dedupKey, mode } = JSON.parse(await boundedBody(req));
+            if (!/^sm-[a-f0-9]{64}$/.test(dedupKey) || !["lose","rate-limit"].includes(mode)) return send(res,400,{});
+            db.prepare("INSERT OR REPLACE INTO paging_faults VALUES (?,?)").run(dedupKey,mode);
+            return send(res,200,{armed:true});
+        }
+        if (req.url === "/fixture/paging-events" && req.method === "GET")
+            return send(res,200,db.prepare("SELECT e.*,a.count AS attempts FROM paging_events e JOIN paging_attempts a USING(dedup_key,action) ORDER BY e.rowid").all());
+        if (req.url === "/v2/enqueue" && req.method === "POST") {
+            const body=JSON.parse(await boundedBody(req)),key=body.dedup_key,action=body.event_action;
+            const queue=body.routing_key==="n".repeat(32)?"network-on-call":body.routing_key==="p".repeat(32)?"payroll-on-call":null;
+            if (!queue || !/^sm-[a-f0-9]{64}$/.test(key) || !["trigger","acknowledge","resolve"].includes(action)) return send(res,400,{});
+            if (action==="trigger" && (body.payload?.summary!=="ServiceMind critical incident "+key ||
+                body.payload?.source!=="ServiceMind" || body.payload?.severity!=="critical" || body.payload?.component!==queue ||
+                Object.keys(body.payload).length!==4)) return send(res,400,{});
+            if (action!=="trigger" && body.payload!==undefined) return send(res,400,{});
+            db.prepare("INSERT INTO paging_attempts VALUES (?,?,?,1) ON CONFLICT(dedup_key,action) DO UPDATE SET count=count+1").run(key,action,queue);
+            if(pagingDelay>0) {
+                activePages++;peakPages=Math.max(activePages,peakPages);
+                await new Promise(resolve=>setTimeout(resolve,pagingDelay));
+                activePages--;
+            }
+            const fault=action==="trigger"?db.prepare("SELECT mode FROM paging_faults WHERE dedup_key=?").get(key):null;
+            if (fault) db.prepare("DELETE FROM paging_faults WHERE dedup_key=?").run(key);
+            if (fault?.mode==="rate-limit") {
+                res.writeHead(429,{"Content-Type":"application/json","Retry-After":"2"});return res.end("{}");
+            }
+            db.prepare("INSERT OR IGNORE INTO paging_events VALUES (?,?,?)").run(key,action,queue);
+            if (fault?.mode==="lose") {res.destroy();return;}
+            return send(res,202,{status:"success",message:"Event processed",dedup_key:key});
+        }
+        if (req.url === "/fixture/remediation-fault" && req.method === "POST") {
+            db.prepare("UPDATE remediation_fault SET lose=1 WHERE id=1").run();
+            return send(res, 200, { armed: true });
+        }
+        if (req.url === "/fixture/remediation-effects" && req.method === "GET")
+            return send(res, 200, db.prepare("SELECT * FROM remediation_effects ORDER BY rowid").all());
+        if (req.url === "/fixture/remediation-hide" && req.method === "POST") {
+            const { tenant, operation, hidden } = JSON.parse(await boundedBody(req));
+            if (!findRemediation.get(tenant,operation)) return send(res,404,{});
+            const key=tenant+"/"+operation;
+            if (hidden) hiddenReceipts.add(key); else hiddenReceipts.delete(key);
+            return send(res,200,{hidden});
+        }
+        if (req.url === "/fixture/remediation-health" && req.method === "POST") {
+            const { tenant, operation } = JSON.parse(await boundedBody(req));
+            const changed = db.prepare("UPDATE remediation_effects SET healthy=1 WHERE tenant=? AND operation=?").run(tenant,operation);
+            return send(res, changed.changes === 1 ? 200 : 404, { healthy: changed.changes === 1 });
+        }
+        const remediation = /^\/v1\/tenants\/([a-z0-9-]+)\/remediations\/([a-f0-9]+)$/.exec(req.url);
+        if (remediation) {
+            if (req.headers.authorization !== "Bearer integration-remediation-token") return send(res, 403, {});
+            const [,tenant,operation] = remediation;
+            const prior = findRemediation.get(tenant, operation);
+            if (req.method === "GET") return prior && !hiddenReceipts.has(tenant+"/"+operation)
+                ? send(res,200,remediationOutcome(prior)) : send(res,404,{});
+            if (req.method !== "PUT") return send(res, 405, {});
+            const data = JSON.parse(await boundedBody(req));
+            const legacy=data.service==="vpn"&&data.targetId==="integration-gateway"&&data.recipe==="restart-vpn-gateway";
+            const vpnAdvanced=data.service==="vpn"&&data.targetId==="integration-automation-vpn"&&
+                ["refresh-vpn-session-cache-v1","reload-vpn-trust-cache-v1"].includes(data.recipe);
+            const payrollAdvanced=data.service==="payroll"&&data.targetId==="integration-automation-payroll"&&
+                ["refresh-payroll-status-cache-v1","recycle-payroll-status-worker-v1"].includes(data.recipe);
+            if (data.tenant !== tenant || data.operation !== operation || !(legacy||vpnAdvanced||payrollAdvanced))
+                return send(res, 409, {});
+            if (prior) return prior.service===data.service&&prior.targetId===data.targetId&&prior.recipe===data.recipe
+                ?send(res,200,remediationOutcome(prior)):send(res,409,{});
+            db.prepare("INSERT INTO remediation_effects VALUES (?,?,?,?,?,?,0)").run(tenant,operation,data.service,data.targetId,data.recipe,randomUUID());
+            if (db.prepare("SELECT lose FROM remediation_fault WHERE id=1").get().lose) {
+                db.prepare("UPDATE remediation_fault SET lose=0 WHERE id=1").run();
+                res.destroy();
+                return;
+            }
+            return send(res, 200, remediationOutcome(findRemediation.get(tenant, operation)));
+        }
         if (req.url === "/fixture/fault" && req.method === "POST") {
             db.prepare("UPDATE faults SET lose=1 WHERE id=1").run();
             return send(res, 200, { armed: true });

@@ -21,15 +21,30 @@ jobs:
           python-version: "3.13"
       - name: Check edition against the publication proposal
         run: python tests/book_outline.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build the React workspace
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npx playwright install chromium
       - name: Publish JIT build
         run: dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=false -o artifacts/jit
       - name: Publish Native AOT build
         run: dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-contained -p:PublishAot=true -o artifacts/aot
-      - name: Run the complete local onboarding demonstration
+      - name: Verify the local ServiceMind workflows
         shell: pwsh
         run: |
           dotnet build src/ServiceMind.Demo -c Release
           if ($LASTEXITCODE) { throw 'Demo build failed.' }
           & ./scripts/Test-ServiceMindDemo.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath artifacts/demo-ci
+          & ./scripts/Test-ServiceMindEquipment.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath artifacts/equipment-ci
+          & ./scripts/Test-ServiceMindDesk.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath artifacts/desk-ci
+          & ./scripts/Test-ServiceMindKnowledge.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath artifacts/knowledge-ci
+          & ./scripts/Test-ServiceMindWorkspace.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath artifacts/workspace-ci
       - name: Verify Part II and exemplary chapter exercises
         run: & ./scripts/Test-Companion.ps1 -Binary artifacts/jit/ServiceMind.Eligibility.exe,artifacts/aot/ServiceMind.Eligibility.exe

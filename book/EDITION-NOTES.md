@@ -6,16 +6,42 @@ Start with the [eligibility lab](../guide/01-onboarding-eligibility.md) to run S
 
 The full onboarding demo lets you switch between Maya, Priya, Daniel and the operator. Run it before the individual lessons if you want to see how a saved approval, independently delivered work, and training evidence fit together. [Run the ServiceMind demo](../guide/02-servicemind-demo.md)
 
+The remaining labs extend ServiceMind from Maya's onboarding into a service desk. Each one applies reasoning from the chapters it lists to a different workflow. [Companion labs and pilot evidence](COMPANION-LABS.md) collects the related notes chapter by chapter.
+
+After Chapter 17, try the headset request in the same app. Reproduce a stale review, then trace the decision, manual dispatch task and requester’s receipt. [Run the headset request lab](../guide/03-headset-request.md)
+
+After Chapter 23, find a VPN or payroll article and trace it into a draft. Withdraw the revision and recheck both the citation and the draft. [Run the knowledge and copilot lab](../guide/05-knowledge-copilot.md)
+
+After Chapter 31, hand off a VPN incident without resetting its deadline, acknowledge a critical alert and compare a payroll status lookup with a confirmed repair. [Run the service desk lab](../guide/04-service-desk.md)
+
+After Chapters 24 and 32, test which queue can act after a handoff and verify records in a restored PostgreSQL database. [Run the permissions and recovery lab](../guide/06-queue-permissions-and-recovery.md)
+
+The [React workspace](../guide/07-workspace.md) shows these workflows in a shared employee and analyst application. Each companion lab also retains its original lightweight browser page.
+
+After Chapters 21, 24 and 32, extend the incident history into a problem, trace the dependency impact of a proposed change, and observe why the reviewer must reassess after configuration changes. The [problem, change and CMDB lab](../guide/08-problem-change-cmdb.md) uses the React analyst workspace and the production-profile SQL schema.
+
+After Chapters 17, 23 and 32, run the [major incident and recovery lab](../guide/09-major-incident-recovery.md). Inspect diagnostic citations, a separated public status message, an independently approved recovery run, and the committed workflow state after restart and requester verification.
+
+After Chapters 18, 24, 35 and 36, use the [analytics and SLA lab](../guide/10-analytics-sla.md) to compare role-scoped aggregate projections, captured deadlines, a time-split survival estimate and measured PostgreSQL analytics under a labelled synthetic workload.
+
+After Chapters 12, 17, 24, 29, 31, 32 and 35, run the [business-calendar and managed remediation lab](../guide/11-business-calendar-integrations-remediation.md). Inspect regional working hours, immutable SLA binding, signed application-role ingestion, independent approval and separately verified provider health. Live provider integration and Azure qualification remain release gates.
+
+After Chapters 12, 15, 24, 29, 31, 32, 35 and 36, run the [enterprise inventory, discovery and paging lab](../guide/12-inventory-discovery-paging.md). Inspect cross-queue dependency impact, source-scoped observations, reviewed configuration updates and durable external paging. The local provider fixture verifies ambiguous replies and rate limits.
+
+After Chapters 18, 23, 24, 31, 32, 35 and 36, run the [governed AI automation lab](../guide/13-governed-ai-automation-and-qualification.md). Compare the fixed rules baseline with a reproducibly trained classifier, inspect independent deployment and remediation decisions, and follow the proposal through verified recovery. Production model calibration and actual provider qualification remain release gates.
+
+After Chapters 24 and 29–36, run the [live pilot qualification lab](../guide/14-live-pilot-qualification.md). Compare planned release gates with actual deployment receipts and independent evidence decisions. Live cloud and provider evidence is outside this edition.
+
 | Area | Exercise | What it covers |
 | --- | --- | --- |
-| .NET and Sinew | Advisory eligibility over HTTP, including synthetic caller denials | .NET 10, Sinew 1.0.0-rc.2 and the documented Windows x64 publishing toolchain |
-| Requests | HTTP intake, confirmed terms, stale review, approval and cancellation across restart | .NET 10, Sinew 1.0.0-rc.2 and Microsoft.Data.Sqlite 10.0.16 |
+| .NET and Sinew | Advisory eligibility over HTTP, including synthetic caller denials | .NET 10, Sinew 1.0.0 and the documented Windows x64 publishing toolchain |
+| Requests | HTTP intake, confirmed terms, stale review, approval and cancellation across restart | .NET 10, Sinew 1.0.0 and Microsoft.Data.Sqlite 10.0.16 |
 | Decisions and delivery | C# policy, transaction faults and duplicate handling | JIT console lessons with a disposable SQLite database |
 | AI and onboarding | Candidate validation, permitted retrieval and task accounting | Synthetic fixtures and a separate optional local runner setup |
 | Digital trust | Issuer, holder, verifier, disclosure digest and local acceptance | SdJwt.Net 1.0.10 in the JIT protocol lesson; RFC 9901 with key binding required by ServiceMind |
-| Cloud and performance | Local dependency recipe, Bicep messaging foundation, HTTP parity and recorded startup | Complete cloud and durable-workflow integrations remain design walkthroughs |
+| Cloud and performance | Local dependency recipe, Bicep messaging foundation, HTTP parity and recorded startup | The durable workflow runs locally over PostgreSQL and RabbitMQ; the Azure templates compile but were not deployed for this edition |
 
-Use the [companion source](https://github.com/thomas-tran/modern-dotnet-architecture) for the application, lesson project, PowerShell scripts and recorded measurements. The console lessons establish specific properties; they do not implement the whole PostgreSQL, RabbitMQ and provider workflow.
+Use the [companion source](https://github.com/thomas-tran/modern-dotnet-architecture) for the application, lesson project, PowerShell scripts and recorded measurements. The console lessons establish specific properties. The onboarding demo's production profile runs the whole PostgreSQL, RabbitMQ and provider workflow, and `scripts/Test-ServiceMindProduction.ps1` verifies it.
 
 ## Find the right exercise
 

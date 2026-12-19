@@ -38,6 +38,19 @@ flowchart TB
 | Coordinator | Five required tasks, prerequisite checks, progress and retained launch work |
 | Fulfilment | Stable allocation identity, attempt, provider reference, ownership and targeted release |
 | Timeline and Notifications | Separate deliveries and display records. Timeline can lag while plan status remains current. |
+| Problem management | Specialist-owned problem investigation, exact incident references, root cause, workaround and resolution evidence |
+| CMDB | Tenant and service-scoped configuration inventory, directed dependencies, criticality and lifecycle revisions |
+| Change management | Revisioned change terms, maintenance window, independent reviewer, captured dependency assessment and manual implementation outcome |
+| Major incidents | Service-scoped declaration, commander, linked P1 evidence, public communications, recovery state and post-incident review |
+| Recovery workflows | Immutable diagnosis and target references, independent short-lived approval, retained execution progress and requester verification |
+| SLA policy | Tenant, service, initial priority, immutable published version, publication authority and the exact incident target assignments |
+| Analytics and predictive insights | Role-filtered incident aggregates, service-level compliance, module states, bounded conditional survival estimates and time-split evaluation |
+
+The operations modules share PostgreSQL transactions with the rest of the web application. A change's submitted graph fingerprint is compared against current configuration evidence before approval and implementation. An independent reviewer must hold both a specialist queue assignment and the change-reviewer role. The evidence assistant reuses permitted active knowledge and the bounded reranking adapter. This architecture uses synchronous decisions for locally owned state and retains asynchronous delivery for the onboarding provider workflows. [Problem, change and CMDB lab](../../guide/08-problem-change-cmdb.md)
+
+The new recovery executor uses a durable, indexed queue of approved and monitoring runs in the application database. Serializable transactions and PostgreSQL `FOR UPDATE SKIP LOCKED` coordinate web replicas. The executor applies a fixed recovery recipe only after checking the current scope, revisions, source publication and expiry. Local incident effects and workflow progress share one transaction. The worker waits on requester confirmations and does not acquire authority to execute infrastructure commands. [Major incident and recovery lab](../../guide/09-major-incident-recovery.md)
+
+On intake the incident module selects the current SLA policy by tenant, service and initial priority and atomically stores its immutable assignment with the incident. Analytics reads bounded, permission-filtered cohorts against indexed incident data in a repeatable-read snapshot. The statistical recovery model uses earlier right-censored observations and separates a matured holdout for evaluation. Enterprise viewers access aggregate summaries, specialists receive authorized queue projections, and employees see their own service levels. [Analytics and SLA lab](../../guide/10-analytics-sla.md)
 
 Store the plan, messages and task ledger in one local SQLite database. Keep provider effects in another database so a saved provider action and an application write can fail independently. The first demo runs one host per database. The broker deployment later replaces the local relay transport and uses PostgreSQL for application and messaging state. [Azure event-driven architecture](https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/event-driven)
 
@@ -134,3 +147,78 @@ Each consumer records its local outcome in PostgreSQL before completing its deli
 Keep one relay running or provision a trigger based on pending outbox work. A Service Bus queue can be empty while the outbox still contains all work. Qualify scaling, managed identities, network access, restore and costs on the actual environment. [Service Bus queues and topics](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions) · [Container Apps scaling](https://learn.microsoft.com/en-us/azure/container-apps/scale-app) · [Container Apps managed identities](https://learn.microsoft.com/en-us/azure/container-apps/managed-identity) · [Azure reliability guidance](https://learn.microsoft.com/en-us/azure/well-architected/reliability/)
 
 Keep the Windows x64 Native AOT eligibility comparison as the qualified performance baseline. Promote a small progress or query host only after contract parity, native dependency and target image checks. Measure process startup separately from plan completion, which also includes human preparation, training evidence, broker delay and provider work. [ASP.NET Core Native AOT](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/native-aot?view=aspnetcore-10.0)
+
+## Business-calendar and managed remediation boundaries
+
+The calendar module publishes immutable working-day and shift definitions, IANA time zones and dated holidays. Each SLA policy revision binds an exact calendar version or elapsed time. Incident creation persists the resulting UTC deadlines, protecting historical assignments from later publication and escalation. The calculation consumes elapsed working seconds within local shifts, including real daylight-saving transitions. The current scope supports one shift per day.
+
+Authenticated monitoring workloads carry specific VPN or payroll application roles. A transaction deduplicates the connector event and creates its specialist incident, SLA, alert and activity. Managed remediation is a separate authority. A permitted human operator requests a fixed recipe using an exact incident revision, active target revision and CMDB graph fingerprint. An independent reviewer supplies a ten-minute execution grant. Multiple replicas claim work using leased rows and PostgreSQL skip-locked selection. The operation ID is persisted before an external call, and every provider attempt is reserved transactionally. The HTTP request runs outside the database transaction.
+
+```mermaid
+flowchart LR
+    M[Monitoring workload] --> A[Signed event API]
+    A --> P[(PostgreSQL: event and incident)]
+    O[Specialist operator] --> R[Remediation request]
+    I[Independent reviewer] --> R
+    R --> P
+    P --> W[Leased execution worker]
+    W --> H[Fixed HTTPS provider]
+    H --> W
+    W --> P
+    P --> D[React queue and audit]
+```
+
+The provider is responsible for idempotently accepting the same tenant and operation ID and rejecting conflicting identities. An uncertain reply triggers a lookup. Any provider receipt permanently seals dispatch for that operation. A later disappearance of the receipt allows status-only reconciliation and retains the active target exclusion. Only exact provider identity and successful health evidence, with current approved application evidence, permit an atomic verified incident and completed operation. Failed or ambiguous outcomes keep the incident open. Active target and incident exclusions prevent competing operations. A restored database is inspected with outbound remediation disabled until existing effects have been reconciled. The production connector defaults to disabled and accepts only configured HTTPS origin, managed identity and service target allowlists. [Companion implementation lab](../../guide/11-business-calendar-integrations-remediation.md)
+
+## Cross-service inventory and external paging
+
+The configuration graph retains tenant and service ownership. Cross-service relationships require an inventory manager assigned to both specialist queues and exact endpoint revisions. The complete connected graph determines change and remediation risk and the assessment fingerprint. Restricted callers receive a count of affected configuration items in other queues. Historical assessments and AI assistance use the same scoped response projection. Cross-service execution requires dual-queue authority and the existing independent approval role.
+
+Discovery accepts bounded batches from service-specific application identities, deduplicated by collector, service and batch ID, with monotonic source sequences. Observations have canonical external identities, separate review revisions and source snapshots. A review commits authoritative configuration and the observation decision together, checking both revisions. Collector reports cannot overwrite approved configuration or infer retirement from missing items. The read-only Azure collector submits minimal resource metadata.
+
+```mermaid
+flowchart LR
+    C[Azure inventory collector] --> I[Authenticated discovery API]
+    I --> O[(Observation ledger)]
+    U[Inventory manager] --> R[Review observation and CI]
+    O --> R
+    R --> G[(CMDB and cross-service graph)]
+    G --> A[Scoped impact and approval]
+    P[P1 incident] --> D[(Paging intent)]
+    D --> W[Leased paging executor]
+    W --> PD[PagerDuty Events API]
+    PD --> W
+    W --> D
+    H[Local on-call acknowledgement] --> D
+    V[Verified incident recovery] --> D
+```
+
+The incident transaction appends a durable trigger event with a stable tenant/incident correlation key. Local acknowledgement and verified recovery enqueue follow-up actions. The executor reserves an attempt and lease, rechecks the local state and route fingerprint, and calls the fixed external endpoint outside the transaction. A correlated acceptance records API acceptance separately from human acknowledgement. Explicit rate limits allow bounded retries. Ambiguous replies and stale dispatch leases keep the original key and prevent another trigger. External delivery requires configured per-queue integration secrets and qualified escalation policies. [Companion lab](../../guide/12-inventory-discovery-paging.md)
+
+## Governed automation and model evaluation
+
+The Automation module owns versioned recipe definitions, published evidence bindings, immutable model evaluations, deployment decisions and incident-bound proposals. The Integrations module owns managed execution and provider health receipts. Advanced proposals combine authenticated service-specific monitoring signals, a trained local text classifier or rules baseline, an active CI and independently configured recipe targets. Every recommendation has a fixed recipe in the catalogue and cites an exact published operator article.
+
+```mermaid
+flowchart TD
+    M[Signed monitoring signal] --> I[Triaged incident]
+    I --> P[Governed recipe proposal]
+    E[Labelled evaluation] --> R[Independent model reviewer]
+    R --> P
+    K[Published operator article] --> P
+    C[Current configuration graph and target allowlist] --> P
+    P --> A[Independent remediation approval]
+    A --> W[Leased execution and reconciliation]
+    W --> H[Exact provider health receipt]
+    H --> V[Verified incident]
+```
+
+The learned model uses a reproducible, versioned local corpus. Its score and margin gate, recognized-word requirement and independent abstention cases limit recommendations. Model decisions and evaluation provenance persist per tenant and service. The proposal is bound to the requesting operator, evidence, current incident and CI revision, graph fingerprint, signal, recipe and model deployment version. A single linked remediation run preserves that provenance through execution. Changed evidence or revoked deployment blocks stale work; after uncertain effects the existing operation key remains available for reconciliation.
+
+The qualification projection counts scoped, recorded connector evidence and outstanding cases while displaying the host profile and connector configuration. Actual production recipients, provider health, discovery identity and representative model quality require dedicated pilot validation. [Companion lab](../../guide/13-governed-ai-automation-and-qualification.md)
+
+## Deployment-bound pilot evidence
+
+The Automation module also owns versioned pilot qualification observations for eleven live release gates. The host supplies the deployment identity and immutable container image digest. The record key includes tenant, environment profile, deployment, release, gate and evidence version. A manager assigned to both specialist queues records the observation, opaque artifact reference, SHA-256 digest and outcome. An independent reviewer verifies the original evidence and records an acceptance or rejection. A later observation becomes the current pending version. Accepted blocked or failed observations retain their outcome.
+
+The tenant-scoped ledger contains no uploaded raw provider credentials or user session tokens. The workspace identifies demo and signed-fixture evidence as rehearsal. Production evidence recording requires a configured immutable release identity. Operational connector receipts and independently reviewed provider observations provide evidence of the deployed capability. [Live pilot companion lab](../../guide/14-live-pilot-qualification.md)

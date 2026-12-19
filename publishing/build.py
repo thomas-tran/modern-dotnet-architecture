@@ -14,6 +14,10 @@ from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from markdown_it import MarkdownIt
+from pygments import highlight as pygments_highlight
+from pygments.formatters import HtmlFormatter
+from pygments.lexers import get_lexer_by_name
+from pygments.util import ClassNotFound
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +25,24 @@ TITLE = "Architecting Modern .NET Applications"
 SUBTITLE = "Vertical Slices, Event-Driven Architecture and AI Agents"
 REPOSITORY = "https://github.com/thomas-tran/modern-dotnet-architecture"
 NAME = "architecting-modern-dotnet-applications"
-MD = MarkdownIt("commonmark", {"html": False, "xhtmlOut": True}).enable("table")
+
+
+def highlight_listing(code, language, _attributes):
+    """Return highlighted spans for a fenced block, or an empty string to keep it plain."""
+    if language in ("", "text", "mermaid"):
+        return ""
+    try:
+        lexer = get_lexer_by_name(language, stripnl=False, ensurenl=False)
+    except ClassNotFound:
+        return ""
+    return pygments_highlight(code, lexer, HtmlFormatter(nowrap=True))
+
+
+MD = MarkdownIt("commonmark", {"html": False, "xhtmlOut": True,
+                               "highlight": highlight_listing}).enable("table")
+# Labelled paragraphs that the stylesheet sets apart from the running text.
+CALLOUTS = {"Companion lab": "lab-link", "Alternatives": "alternatives",
+            "Recommendation": "recommendation", "Worked decision": "recommendation"}
 EDITORIAL_FILES = {
     "roadmap.md", "book/plan.md", "book/proposal.md",
     "book/chapter-journey-review.md", "book/reference-book-review.md",
@@ -61,6 +82,7 @@ def get_sections():
         ("eligibility-lab", "guide/01-onboarding-eligibility.md", "Run the eligibility lab"),
         ("onboarding-demo", "guide/02-servicemind-demo.md", "Run the ServiceMind onboarding demo"),
         ("edition-notes", "book/EDITION-NOTES.md", "Companion exercises and design decisions"),
+        ("companion-labs", "book/COMPANION-LABS.md", "Companion labs and pilot evidence"),
     ]
     return parts, chapters, front, back
 
@@ -72,6 +94,25 @@ def run_chrome(chrome, args, profile):
         check=True, capture_output=True, encoding="utf-8", errors="replace", timeout=180,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     ).stdout
+
+
+# Shared node styles for flowcharts and state diagrams. A diagram opts in with `Node:::store` or
+# `class A,B store`. Each style also differs in border pattern, so colour is never the only cue.
+FIGURE_CLASSES = """
+classDef person fill:#fdf1dc,stroke:#9a6b25,stroke-width:1.4px,color:#15313d
+classDef store fill:#e6f0e2,stroke:#4f7a42,stroke-width:1.4px,color:#15313d
+classDef messaging fill:#eee9f6,stroke:#655387,stroke-width:1.4px,color:#15313d
+classDef external fill:#f4f4f4,stroke:#5f5f5f,stroke-width:1.4px,stroke-dasharray:5 3,color:#15313d
+classDef refused fill:#fbe8e5,stroke:#a3463b,stroke-width:1.6px,stroke-dasharray:2 2,color:#15313d
+classDef focus fill:#ffffff,stroke:#15313d,stroke-width:2.4px,color:#15313d
+"""
+
+
+def with_figure_classes(diagram):
+    kind = next((line.strip() for line in diagram.splitlines() if line.strip()), "")
+    if kind.startswith(("flowchart", "graph", "stateDiagram")):
+        return diagram.rstrip("\n") + "\n" + FIGURE_CLASSES
+    return diagram
 
 
 def figures_for(sections, chrome, mermaid, work):
@@ -87,9 +128,19 @@ def figures_for(sections, chrome, mermaid, work):
 mermaid.initialize({startOnLoad:false, securityLevel:'strict', theme:'base', htmlLabels:false,
   themeVariables:{fontFamily:'Arial', primaryColor:'#eaf2f5', primaryTextColor:'#15313d',
   primaryBorderColor:'#496a77', lineColor:'#345660', secondaryColor:'#f4eee0',
-  actorBkg:'#eaf2f5', actorBorder:'#496a77', actorTextColor:'#15313d',
-  noteBkgColor:'#f4eee0', noteTextColor:'#15313d'},
-  flowchart:{htmlLabels:false}, sequence:{mirrorActors:false, wrap:true, width:110, actorMargin:30}});
+  tertiaryColor:'#ffffff', edgeLabelBackground:'#ffffff',
+  clusterBkg:'#f6f9fa', clusterBorder:'#7e98a1', titleColor:'#15313d',
+  actorBkg:'#eaf2f5', actorBorder:'#496a77', actorTextColor:'#15313d', actorLineColor:'#7e98a1',
+  signalColor:'#345660', signalTextColor:'#15313d', labelBoxBkgColor:'#eaf2f5',
+  labelBoxBorderColor:'#496a77', labelTextColor:'#15313d', loopTextColor:'#15313d',
+  noteBkgColor:'#f4eee0', noteBorderColor:'#a08a5a', noteTextColor:'#15313d'},
+  themeCSS:'.edgeLabel rect, .labelBkg { opacity: 1 !important; } ' +
+    '.flowchart-link, .transition, .messageLine0, .messageLine1 { stroke-width: 1.6px; } ' +
+    '.cluster rect { stroke-width: 1.2px; }',
+  flowchart:{htmlLabels:false, wrappingWidth:150, nodeSpacing:34, rankSpacing:42, padding:12, diagramPadding:8},
+  state:{nodeSpacing:34, rankSpacing:42},
+  sequence:{mirrorActors:false, wrap:true, width:104, actorMargin:20, messageMargin:30,
+    diagramMarginX:12, diagramMarginY:8}});
 mermaid.run({querySelector:'.mermaid'}).then(() => {
   const proof = document.createElement('pre');
   proof.id = 'svg-results';
@@ -97,6 +148,12 @@ mermaid.run({querySelector:'.mermaid'}).then(() => {
     svg.removeAttribute('style');
     svg.removeAttribute('aria-roledescription');
     svg.setAttribute('xmlns','http://www.w3.org/2000/svg');
+    // An opaque backing keeps lines and labels visible on dark e-reader pages.
+    const box = svg.viewBox.baseVal;
+    const backing = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    [['x', box.x], ['y', box.y], ['width', box.width], ['height', box.height], ['fill', '#ffffff']]
+      .forEach(([name, value]) => backing.setAttribute(name, value));
+    svg.insertBefore(backing, svg.querySelector(':scope > g'));
     if (svg.classList.contains('erDiagram')) {
       svg.querySelectorAll('.edgeLabel rect.background').forEach(label => {
         label.style.fill = '#ffffff';
@@ -114,7 +171,7 @@ mermaid.run({querySelector:'.mermaid'}).then(() => {
     import json
     page = work / "render.html"
     page.write_text('<!doctype html><meta charset="utf-8">' + "".join(
-        '<pre class="mermaid">' + escape(diagram) + '</pre>' for diagram, _ in figures.values()
+        '<pre class="mermaid">' + escape(with_figure_classes(diagram)) + '</pre>' for diagram, _ in figures.values()
     ) + instructions, encoding="utf-8")
     dom = run_chrome(chrome, ["--allow-file-access-from-files", "--virtual-time-budget=60000",
                              "--dump-dom", page.as_uri()], work / "figure-profile")
@@ -179,6 +236,10 @@ def render_section(section, keys, figures, medium, source_ref, part_title=None):
     rewrite_links(tokens, relative, keys, medium, source_ref)
     html = MD.renderer.render(tokens, MD.options, env)
     html = re.sub(r'<p>(?=<a href="[^"]+">Book contents</a>)', '<p class="chapter-navigation">', html)
+    for label, style in CALLOUTS.items():
+        html = html.replace(f"<p><strong>{label}.</strong>", f'<p class="callout {style}"><strong>{label}.</strong>')
+    html = re.sub(r'(<h2>Run, expect, break</h2>.*?<p><strong>Break\.</strong>.*?</p>(?:\s*<pre>.*?</pre>)*)',
+                  r'<div class="lab">\1</div>', html, count=1, flags=re.S)
     for index in range(1, count + 1):
         name = f"{key}-{index}"
         svg, caption, description = figures[name]

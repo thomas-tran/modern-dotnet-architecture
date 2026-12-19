@@ -90,5 +90,16 @@
     "chapter": "book/chapters/35-measuring-application-and-workflow-performance.md",
     "block": 0,
     "source": "src/ServiceMind.Lessons/BacklogLesson.cs"
+  },
+  {
+    "chapter": "book/chapters/15-idempotency-inboxes-and-duplicate-delivery.md",
+    "block": 1,
+    "source": "src/ServiceMind.Demo/Fulfilment/WorkflowWorker.cs",
+    "ranges": [
+      [
+        102,
+        116
+      ]
+    ]
   }
 ]

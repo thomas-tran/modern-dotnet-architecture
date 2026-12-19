@@ -1,0 +1,97 @@
+{
+  "scope": "enterprise",
+  "asOf": 1797501579,
+  "trainingSince": 1789120779,
+  "trainingCutoff": 1796896779,
+  "model": "Kaplan-Meier conditional recovery survival",
+  "totalActive": 246,
+  "examined": 246,
+  "scored": 125,
+  "overdue": 121,
+  "high": 64,
+  "abstained": 0,
+  "groups": [
+    {
+      "service": "payroll",
+      "priority": "p1",
+      "examined": 23,
+      "scored": 23,
+      "high": 23,
+      "moderate": 0,
+      "low": 0,
+      "overdue": 0,
+      "abstained": 0,
+      "historicalSamples": 2000
+    },
+    {
+      "service": "payroll",
+      "priority": "p2",
+      "examined": 20,
+      "scored": 20,
+      "high": 20,
+      "moderate": 0,
+      "low": 0,
+      "overdue": 0,
+      "abstained": 0,
+      "historicalSamples": 2000
+    },
+    {
+      "service": "payroll",
+      "priority": "p3",
+      "examined": 21,
+      "scored": 20,
+      "high": 20,
+      "moderate": 0,
+      "low": 0,
+      "overdue": 1,
+      "abstained": 0,
+      "historicalSamples": 2000
+    },
+    {
+      "service": "vpn",
+      "priority": "p1",
+      "examined": 61,
+      "scored": 21,
+      "high": 1,
+      "moderate": 0,
+      "low": 20,
+      "overdue": 40,
+      "abstained": 0,
+      "historicalSamples": 2000
+    },
+    {
+      "service": "vpn",
+      "priority": "p2",
+      "examined": 60,
+      "scored": 20,
+      "high": 0,
+      "moderate": 0,
+      "low": 20,
+      "overdue": 40,
+      "abstained": 0,
+      "historicalSamples": 2000
+    },
+    {
+      "service": "vpn",
+      "priority": "p3",
+      "examined": 61,
+      "scored": 21,
+      "high": 0,
+      "moderate": 0,
+      "low": 21,
+      "overdue": 40,
+      "abstained": 0,
+      "historicalSamples": 2000
+    }
+  ],
+  "watchlist": [],
+  "evaluation": {
+    "maturedSample": 601,
+    "evaluated": 601,
+    "abstained": 0,
+    "brierScore": 0.0002,
+    "observedBreachRate": 0.5008,
+    "description": "Time-split holdout, scored from intake. At least twenty evaluated cases are required to report quality."
+  },
+  "explanation": "Estimates use observed recovery durations and right-censored unresolved cases. Results require review and abstain when evidence lacks support."
+}

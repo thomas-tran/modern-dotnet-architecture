@@ -72,7 +72,7 @@ try {
     }
     else { $base = $Address.GetLeftPart([UriPartial]::Authority) }
 
-    Require ((Request '' GET / $null).Contains('Inventory onboarding')) 'Browser entry point is missing.'
+    Require ((Request '' GET /index.html $null).Contains('Inventory onboarding')) 'Onboarding lab entry point is missing.'
     Require ((Request '' GET /app.js $null).Contains('function render')) 'Browser script is missing.'
     $null = Request '' GET /api/plans $null 401
     Set-Controls $true $true $false $true

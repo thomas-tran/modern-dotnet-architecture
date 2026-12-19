@@ -1,0 +1,144 @@
+{
+  "boundary": "before process creation to first decoded eligible HTTP response",
+  "system": "Microsoft Windows 10.0.26300",
+  "architecture": "X64",
+  "processor": "Intel64 Family 6 Model 165 Stepping 5, GenuineIntel",
+  "powershell": "7.7.0",
+  "harness": "benchmarks/Measure-Startup.ps1",
+  "executables": {
+    "jit": {
+      "file": "ServiceMind.Eligibility.exe",
+      "sha256": "0f5caa9a242a90a5bd0fb2e33e3b25f6594931cfebeb65451da1c9363b334067"
+    },
+    "aot": {
+      "file": "ServiceMind.Eligibility.exe",
+      "sha256": "c28380f33120c3c765b1504dfb5990b2a73cbc66343478007d5ee7ccbc2dd032"
+    }
+  },
+  "response": {
+    "status": "eligible",
+    "reason": "Within the seven-day limit. A separate manager decision is still required."
+  },
+  "samples": [
+    {
+      "pair": 1,
+      "build": "jit",
+      "elapsedMs": 359.389
+    },
+    {
+      "pair": 1,
+      "build": "aot",
+      "elapsedMs": 65.142
+    },
+    {
+      "pair": 2,
+      "build": "aot",
+      "elapsedMs": 70.965
+    },
+    {
+      "pair": 2,
+      "build": "jit",
+      "elapsedMs": 307.453
+    },
+    {
+      "pair": 3,
+      "build": "jit",
+      "elapsedMs": 311.883
+    },
+    {
+      "pair": 3,
+      "build": "aot",
+      "elapsedMs": 69.16
+    },
+    {
+      "pair": 4,
+      "build": "aot",
+      "elapsedMs": 55.955
+    },
+    {
+      "pair": 4,
+      "build": "jit",
+      "elapsedMs": 310.848
+    },
+    {
+      "pair": 5,
+      "build": "jit",
+      "elapsedMs": 345.807
+    },
+    {
+      "pair": 5,
+      "build": "aot",
+      "elapsedMs": 76.801
+    },
+    {
+      "pair": 6,
+      "build": "aot",
+      "elapsedMs": 57.424
+    },
+    {
+      "pair": 6,
+      "build": "jit",
+      "elapsedMs": 292.792
+    },
+    {
+      "pair": 7,
+      "build": "jit",
+      "elapsedMs": 279.267
+    },
+    {
+      "pair": 7,
+      "build": "aot",
+      "elapsedMs": 58.9
+    },
+    {
+      "pair": 8,
+      "build": "aot",
+      "elapsedMs": 60.551
+    },
+    {
+      "pair": 8,
+      "build": "jit",
+      "elapsedMs": 291.486
+    },
+    {
+      "pair": 9,
+      "build": "jit",
+      "elapsedMs": 286.849
+    },
+    {
+      "pair": 9,
+      "build": "aot",
+      "elapsedMs": 57.19
+    },
+    {
+      "pair": 10,
+      "build": "aot",
+      "elapsedMs": 60.339
+    },
+    {
+      "pair": 10,
+      "build": "jit",
+      "elapsedMs": 297.481
+    },
+    {
+      "pair": 11,
+      "build": "jit",
+      "elapsedMs": 290.795
+    },
+    {
+      "pair": 11,
+      "build": "aot",
+      "elapsedMs": 68.167
+    },
+    {
+      "pair": 12,
+      "build": "aot",
+      "elapsedMs": 56.918
+    },
+    {
+      "pair": 12,
+      "build": "jit",
+      "elapsedMs": 308.29
+    }
+  ]
+}

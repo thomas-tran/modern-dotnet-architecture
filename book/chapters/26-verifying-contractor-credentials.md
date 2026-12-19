@@ -142,9 +142,11 @@ static async Task Reject(Func<Task> action, string name)
 }
 ```
 
+The proof policy sets `RequireExpirationTime`, so it accepts only a key-binding JWT that carries `exp`. RFC 9901 does not require `exp` there. It requires `iat`, `aud`, `nonce` and `sd_hash`. This holder adds `exp`, so the lesson passes, but a verifier serving other wallets should not demand it. Bound freshness instead with the stored challenge's expiry, the single-use nonce and a short `iat` window. [RFC 9901, key binding JWT](https://www.rfc-editor.org/rfc/rfc9901.html)
+
 Run from the directory containing that file.
 
-```shell
+```powershell
 dotnet run --file CredentialLesson.cs
 ```
 
@@ -299,11 +301,25 @@ Persist the minimum receipt needed to explain the decision. Keep raw compact tok
 
 Maintain issuer trust as reviewed configuration. Allowed keys and algorithms come from that policy, not the presentation. Key rotation and credential status checking require fixtures for the selected issuer relationship. Treat an unavailable required status source as its own condition rather than silently accepting a cached assertion under a stronger freshness promise.
 
+**Alternatives.** The Token Status List is the IETF mechanism for that status check. The issuer publishes a signed, compressed list of status values. Each credential carries a `status` claim whose `idx` and `uri` locate its entry. The verifier fetches the list, validates its signature and reads the entry: 0 means valid and 1 means invalid. Because one list covers many credentials, the issuer learns less about which credential a verifier checked. As of December 2026, the specification is approved and in the RFC Editor's final review, but it is not yet an RFC. ServiceMind does not implement it. Its lesson credentials expire within minutes, so `exp` bounds the exposure. Choose a status list when credentials live for months and the issuer must be able to withdraw them early. [Token Status List draft](https://datatracker.ietf.org/doc/draft-ietf-oauth-status-list/)
+
 ### Exercise the application relationship
 
 Authenticate a second synthetic account and present Daniel's valid holder-bound credential. Protocol verification can succeed. The holder/account association must fail before receipt acceptance.
 
 Then delay a valid submission until after the challenge expiry. Its earlier signature verification cannot make a later transaction current. Inspect both challenge use and receipt count after rejection.
+
+## Run, expect, break
+
+**Run.** In the exercise directory prepared earlier, `artifacts/reader-labs/credentials`, run the credential listing again.
+
+```powershell
+dotnet run --file CredentialLesson.cs
+```
+
+**Expect.** The four lines shown after the listing, ending with `Holder proof verified. Score withheld. Three invalid presentations rejected.`
+
+**Break.** Change the holder predicate `disclosure => disclosure.ClaimName == "trainingPassed",` to `disclosure => true,` and run again. The program stops before any rejection test with `Unhandled exception. System.Exception: Unnecessary score was disclosed.` The presentation itself verified, because the issuer signed the score's digest too. Signature, challenge and audience checks cannot distinguish over-disclosure from minimum disclosure. Only Daniel's selection keeps the score away from ServiceMind, and only the verifier's explicit claim check notices when it does not.
 
 The verified receipt is now usable for a specified case, revision and validity interval. Chapter 27 asks what happens when that interval ends after approval but before the provider finishes its work.
 

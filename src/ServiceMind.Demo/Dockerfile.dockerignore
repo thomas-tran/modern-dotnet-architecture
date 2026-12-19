@@ -4,5 +4,11 @@
 !src/
 !src/ServiceMind.Demo/
 !src/ServiceMind.Demo/**
+!frontend/
+!frontend/**
+frontend/node_modules/
+frontend/test-results/
+frontend/playwright-report/
+src/ServiceMind.Demo/wwwroot/workspace/
 src/ServiceMind.Demo/bin/
 src/ServiceMind.Demo/obj/

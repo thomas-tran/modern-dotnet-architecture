@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ServiceMind · Equipment requests</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/equipment.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span aria-hidden="true">S</span>ServiceMind</div>
+    <a id="onboarding-link" class="signin" href="/">Onboarding</a>
+    <a class="signin" href="/desk.html">Service desk</a>
+    <label class="actor" id="actor-control" hidden>Demo account
+      <select id="actor">
+        <option value="maya">Maya · Employee</option>
+        <option value="daniel">Daniel · Contractor</option>
+        <option value="priya">Priya · Reviewer</option>
+        <option value="oliver">Oliver · Operator</option>
+      </select>
+    </label>
+    <a id="signin" class="signin" href="/signin" hidden>Sign in</a>
+    <span id="user-name" hidden></span>
+  </header>
+  <main>
+    <div class="page-heading"><h1>Equipment requests</h1></div>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <div class="layout" id="workspace" hidden>
+      <div class="sidebar">
+        <section class="panel" id="new-request" hidden>
+          <h2>Request a headset</h2>
+          <form id="submit-form">
+            <label>Model <select id="new-model" required></select></label>
+            <button type="submit">Submit request</button>
+          </form>
+        </section>
+        <section class="panel">
+          <div class="panel-header">
+            <h2>Requests</h2>
+            <button id="reload-list" class="quiet" type="button">Refresh list</button>
+          </div>
+          <p id="empty-list" hidden>No requests are visible to this account.</p>
+          <ul id="requests" class="plans"></ul>
+        </section>
+      </div>
+      <section id="detail" class="panel summary" aria-labelledby="request-title" hidden>
+        <div class="panel-header">
+          <div><p id="request-id" class="record"></p><h2 id="request-title"></h2></div>
+          <span id="state" class="status"></span>
+        </div>
+        <dl id="request-fields" class="metadata"></dl>
+        <form class="terms" id="terms-form" hidden>
+          <label>Change model <select id="edit-model" required></select></label>
+          <button type="submit">Save new terms</button>
+        </form>
+        <div class="actions" id="review-actions" hidden>
+          <button id="approve" type="button">Approve displayed revision</button>
+          <button id="decline" class="secondary" type="button">Decline displayed revision</button>
+        </div>
+        <form class="terms" id="dispatch-form" hidden>
+          <label>Dispatch reference <input id="reference" maxlength="100" required></label>
+          <button type="submit">Record dispatch</button>
+        </form>
+        <div class="actions">
+          <button id="receive" type="button" hidden>Confirm receipt</button>
+          <button id="reload" class="secondary" type="button">Refresh request</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

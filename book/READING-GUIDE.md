@@ -16,6 +16,21 @@ A figure number identifies its chapter and position. Figure 14.2 is the second f
 
 Arrow meanings depend on the named view. A source-dependency arrow means one type references another; it does not show execution order. Sequence labels identify requests, replies and deferred deliveries. A dashed line alone does not establish that work is durable. Look for the stated commit and transport boundaries.
 
+Flowcharts use five node styles so the kind of participant shows before you read the label. A plain box is an application responsibility, such as the Requests module. Each other style changes the border as well as the colour, so the difference survives greyscale printing.
+
+```mermaid
+flowchart TB
+    accTitle: Figure key
+    accDescr: A person or role sends work to an application responsibility, drawn as a plain box. That responsibility saves records in a data store, drawn as a green cylinder, and hands work to a message channel, drawn as a violet box. The channel reaches an outside system, drawn as a grey box with a dashed border. A refused path, drawn as a red box with a dotted border, shows work the design stops.
+    Person[Person or role]:::person --> Module[Application responsibility]
+    Module --> Store[(Saved data)]:::store
+    Module --> Channel[Queue, topic or relay]:::messaging
+    Channel --> Outside[Outside system]:::external
+    Module --> Refused[Refused or stopped work]:::refused
+```
+
+*Figure key. The node styles used in flowcharts. Sequence and state diagrams keep the notation described in the table above.*
+
 When a sequence skips transport details to show who does the work, use [Chapter 14](chapters/14-reliable-messaging-with-the-transactional-outbox.md) to follow an approval from storage through delivery.
 
 ## Read a walkthrough
@@ -28,29 +43,38 @@ In sequence frames, alt and else name alternatives. Follow the branch for the st
 
 The first data model in Chapter 10 explains cardinality marks. The state diagram there explains allowed transitions. Neither representation is a list of calls to execute in order.
 
-## Look up a recurring identifier
+## Meet the cast
 
-Maya’s database request has its own case, R42. Her plan for the full Inventory setup is P12. The plan can use the database from that case if it still meets the plan’s requirements. Priya reviews the plan and the database terms separately.
-
-| Label | What it identifies |
+| Person | Role in the story |
 | --- | --- |
-| R42 | Maya's database case within the wider onboarding request. |
-| P12 | Maya's separately reviewed onboarding plan, which can reference R42 under current reuse policy. |
-| P84 | Daniel's separate contractor onboarding plan. |
-| R84 | Daniel's separate contractor case. |
-| Input version | The text and context that an analysis attempt used. |
-| Review revision | The complete terms shown to Priya. |
-| Case-state version | An ordering value for accepted case changes, independent of the reviewed terms. |
-| D4 | The decision Priya made on revision 2. |
-| M9 | The outgoing instruction to allocate the database. |
-| E9 | The outgoing fact that Priya approved the request. |
-| O7 | The intended allocation, including repeat attempts to carry it out. |
-| Ref7 | The database the provider created for O7. |
-| K7 | The instruction to release Ref7. |
-| O8 | A separately authorised replacement allocation for Maya. |
-| O84, Ref84, O85 | Daniel’s original operation, its provider reference and the replacement operation. |
+| Maya | An employee who asks for a development database and, later, the rest of her Inventory onboarding. |
+| Priya | Maya's manager. She reviews the terms and records the decision. |
+| Alex | Helps teams obtain development resources and follows the work after approval. |
+| Oliver | Supports the service when something goes wrong and investigates stalled work. |
+| Sarah | The security architect. She asks who may do what, and on whose behalf. |
+| Daniel | An external contractor who proves he completed a training course. |
 
-The labels are shortened for the examples, not sequential steps or production identifier formats. R42 stays the same when Maya edits her ticket. The input version identifies which text a suggestion interpreted. The review revision identifies which terms Priya accepted. An attempt to recover O7 keeps its identifier so Fulfilment can look for the original database.
+## Follow the main history
+
+The short labels name records in the examples. They are not steps to run or production identifier formats. Read the table top to bottom. The first six rows are the main history; the later rows are branches and further cases the chapters return to.
+
+| What happens | Label | First used |
+| --- | --- | --- |
+| Maya asks for a development database for seven days. ServiceMind keeps her request as a case. | R42 | [6](chapters/06-understanding-vertical-slice-architecture.md) |
+| Maya corrects the duration to three days, and Priya approves that review revision 2. Her approval is a decision. | D4 | [8](chapters/08-designing-a-modular-monolith.md) |
+| Saving D4 also saves an instruction for Fulfilment to allocate the database. | M9 | [11](chapters/11-thinking-in-commands-queries-and-events.md) |
+| Saving D4 also saves the fact that Priya approved, for any module that needs it. | E9 | [11](chapters/11-thinking-in-commands-queries-and-events.md) |
+| Fulfilment starts the allocation and keeps the same identity for every retry. | O7 | [8](chapters/08-designing-a-modular-monolith.md) |
+| The provider creates the database and returns its own reference. | Ref7 | [8](chapters/08-designing-a-modular-monolith.md) |
+| A repeated or changed instruction arrives for the same allocation. | M10, M11 | [15](chapters/15-idempotency-inboxes-and-duplicate-delivery.md) |
+| Maya cancels after the provider created Ref7, so Fulfilment owes one release. | K7 | [17](chapters/17-sagas-compensation-and-long-running-processes.md) |
+| Maya is later approved for a separate replacement database. | O8 | [15](chapters/15-idempotency-inboxes-and-duplicate-delivery.md) |
+| Maya's full onboarding becomes a plan that can reuse R42's database. | P12 | [22](chapters/22-building-an-event-driven-ai-onboarding-agent.md) |
+| Daniel's database request is a separate case inside his own plan. | R84, P84 | [24](chapters/24-designing-identity-and-authorisation-boundaries.md) |
+| Daniel's verified training produces an evidence receipt. | EV84 | [27](chapters/27-integrating-verifiable-evidence-into-business-workflows.md) |
+| Daniel's allocation, its provider reference and his later replacement. | O84, Ref84, O85 | [27](chapters/27-integrating-verifiable-evidence-into-business-workflows.md) |
+
+Three version numbers recur alongside the labels. The **input version** identifies which ticket text an analysis read. The **review revision** identifies which complete terms Priya saw, so revision 2 holds the three-day terms. The **case-state version** orders accepted changes to the case. R42 keeps its label when Maya edits her ticket, and a retry of O7 keeps its label so Fulfilment can look for the original database.
 
 ## Follow an alternative history
 

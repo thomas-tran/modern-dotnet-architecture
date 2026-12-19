@@ -28,11 +28,57 @@ flowchart TB
     Check --> Clarify[Missing facts remain questions]
     Check --> Terms[Current complete terms]
     Terms --> Review[Separate human approval]
+    class Review person
 ```
 
 *Figure 18.1. The model supplies candidate terms. Application checks and employee confirmation determine what is presented for approval.*
 
 An assistant cannot establish Priya's decision from Maya's note about a conversation. Its output contract contains no writable approval, tenant or reviewer field. The trusted application context supplies identity. A human approval remains the operation developed in Part II.
+
+Write that boundary down before choosing a model. Each candidate use answers three questions. Would the output itself be a decision, such as an approval, an identity or a policy verdict? Does Maya confirm the value before it becomes reviewable terms? Does the saved ticket state the value? A decision, or a value that nobody confirms, would make the model's output authoritative, so the model is not used. A confirmed value that the ticket does not state calls for abstention and a question. Only the remaining uses let the model propose.
+
+Save the complete listing as Chapter18.cs outside another project. With .NET 10, run `dotnet run --file Chapter18.cs`.
+
+```csharp
+var cases = new[]
+{
+    ("service code from 'database for 7 days'", new Use(false, true, true), Role.Propose),
+    ("duration from 'until sprint end'", new Use(false, true, false), Role.Abstain),
+    ("duration from 'seven days, actually three'", new Use(false, true, true), Role.Propose),
+    ("duration saved without Maya confirming", new Use(false, false, true), Role.NoModel),
+    ("approval from 'my manager approved'", new Use(true, true, true), Role.NoModel),
+    ("tenant read from the ticket text", new Use(true, false, true), Role.NoModel),
+    ("eight days against the catalogue limit", new Use(true, false, true), Role.NoModel)
+};
+
+foreach (var (description, use, expected) in cases)
+{
+    var actual = Placement.Decide(use);
+    Console.WriteLine($"{description} -> {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException(description);
+}
+
+record Use(bool IsDecision, bool MayaConfirms, bool TicketStatesIt);
+enum Role { Propose, Abstain, NoModel }
+
+static class Placement
+{
+    public static Role Decide(Use use)
+    {
+        var authoritative = use.IsDecision || !use.MayaConfirms;
+        if (authoritative)
+            return Role.NoModel;
+
+        if (!use.TicketStatesIt)
+            return Role.Abstain;
+
+        return Role.Propose;
+    }
+}
+```
+
+The rule never asks which model is used. A stronger model can make a Propose row correct more often. It cannot turn Priya's approval or the case's tenant into a proposal.
 
 ## Decide what counts as a correct answer
 
@@ -109,6 +155,8 @@ Work through the comparison.
 
 This is the experiment specification. The companion has no completed live-model comparison yet. The current baseline is reproducible, and the following chapters let the reader test the acceptance boundary with saved synthetic responses.
 
+**Alternatives.** Microsoft.Extensions.AI.Evaluation is Microsoft's set of .NET libraries for scoring model responses in ordinary tests. Its quality evaluators, such as relevance, coherence and groundedness, ask a second model to act as judge. Its NLP evaluators compute BLEU, GLEU and F1 without a model, and you can add your own `IEvaluator`. It caches responses and the `dotnet aieval` tool turns stored results into reports. The core, quality and reporting packages are stable; the safety and NLP packages are still prerelease. A judge's score cannot replace the labels above, because an invented duration is a critical error whatever a second model thinks of it. Use the library to rerun and report the frozen comparison, and write the label checks as custom evaluators that call no model. [The Microsoft.Extensions.AI.Evaluation libraries](https://learn.microsoft.com/dotnet/ai/evaluation/libraries)
+
 ## Follow a wrong answer beyond the score
 
 Suppose the model proposes seven days for the sprint-end ticket. A JSON parser can read the number. A catalogue rule can permit it. Neither establishes that it means what Maya asked.
@@ -126,6 +174,20 @@ Consider an illustrative twenty-ticket comparison. A parser supplies ten correct
 Five additional useful interpretations are a benefit. The unsupported date is a reason to inspect the acceptance path and revise the task boundary. It is not resolved by averaging all outcomes into one score. A decision could retain the model for known duration phrases and require clarification for calendar-dependent requests.
 
 The simplest acceptable choice can still be an explicit form. Model adoption is justified when the measured task improves at an acceptable operating and correction cost. Parameter count and a polished example cannot establish that result.
+
+## Run, expect, break
+
+**Run.** Save the listing from "Define the first useful task" as Chapter18.cs in an empty directory outside the repository, then run it there.
+
+```powershell
+dotnet run --file Chapter18.cs
+```
+
+**Expect.** Seven verdicts, one per row. The sprint-end row prints `duration from 'until sprint end' -> Abstain`, and the last four rows print `NoModel`, including `approval from 'my manager approved' -> NoModel`.
+
+**Break.** In `Placement.Decide`, change `var authoritative = use.IsDecision || !use.MayaConfirms;` to `var authoritative = !use.MayaConfirms;` and run the file again. The approval row now prints `approval from 'my manager approved' -> Propose`, and the program stops with `Unhandled exception. System.InvalidOperationException: approval from 'my manager approved'`. Maya's confirmation cannot turn her note into Priya's decision, so the role of the output, not the requester's agreement, decides whether a model may produce it.
+
+**Companion lab.** The service-desk companion evaluates two further predictions: incident recovery risk and a locally trained recipe classifier. [Companion labs and pilot evidence](../COMPANION-LABS.md)
 
 The next chapter produces a response in the agreed shape using a local runner, or a saved fixture when no runner is available. Its purpose is transport and repeatability. Chapter 20 then decides which received values the application can safely accept.
 

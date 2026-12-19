@@ -7,6 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
-    <PackageReference Include="Sinew" Version="1.0.0-rc.2" />
+    <PackageReference Include="Sinew" Version="1.0.0" />
   </ItemGroup>
 </Project>

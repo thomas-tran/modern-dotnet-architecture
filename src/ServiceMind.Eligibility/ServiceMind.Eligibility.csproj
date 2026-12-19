@@ -8,6 +8,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Sinew" Version="1.0.0-rc.2" />
+    <PackageReference Include="Sinew" Version="1.0.0" />
   </ItemGroup>
 </Project>

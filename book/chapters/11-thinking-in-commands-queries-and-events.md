@@ -30,6 +30,57 @@ An event describes a fact already established by its producer. A notification co
 
 Avoid giving both the command and the event the same external effect. If Fulfilment creates a database when it receives RequestApproved and also when it receives FulfilRequest, one decision can initiate two allocations. Choose the initiating path and test it. In this reference design, the directed command initiates O7; the approval fact supports independent observers.
 
+## Classify the messages without a broker
+
+Save the complete listing as Chapter11.cs outside another project. With .NET 10, run `dotnet run --file Chapter11.cs`.
+
+Each row gives a message's name, its declared kind, whether it asks the recipient to change state, whether its producer has committed the fact it reports, and how many recipients receive it. The first five rows are the messages from the table above. Predict the last four before running the listing. A read that also assigns Maya's case R42 to Priya changes state. AllocateDatabase is published as an event but tells Fulfilment what to do. A RequestApproved for Priya's stale revision 1 has the right name and no committed decision behind it. The allocation instruction M9, published to two subscriptions, gives one allocation two owners.
+
+```csharp
+var cases = new (string Label, Message Message, string Expected)[]
+{
+    ("Maya reads R42", new("GetRequestStatus", Kind.Query, false, false, 1), "query"),
+    ("Priya approves revision 2", new("ApproveRequest", Kind.Command, true, false, 1), "command"),
+    ("M9 asks Fulfilment for O7", new("FulfilRequest", Kind.Command, true, false, 1), "command"),
+    ("E9 reports D4", new("RequestApproved", Kind.Event, false, true, 2), "event"),
+    ("Fulfilment reports Ref7", new("ResourceProvisioned", Kind.Event, false, true, 1), "event"),
+    ("read that also assigns R42", new("GetPendingReview", Kind.Query, true, false, 1),
+        "refused: a query must not change state"),
+    ("event telling Fulfilment to allocate", new("AllocateDatabase", Kind.Event, true, true, 2),
+        "refused: an event must not instruct"),
+    ("fact for stale revision 1", new("RequestApproved", Kind.Event, false, false, 2),
+        "refused: no committed fact"),
+    ("M9 published to two subscriptions", new("FulfilRequest", Kind.Command, true, false, 2),
+        "refused: a command needs one owner")
+};
+
+foreach (var (label, message, expected) in cases)
+{
+    var actual = Messages.Classify(message);
+    Console.WriteLine($"{label}: {message.Name} -> {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException(label);
+}
+
+enum Kind { Query, Command, Event }
+
+record Message(string Name, Kind Declared, bool AsksForChange, bool FactCommitted, int Owners);
+
+static class Messages
+{
+    public static string Classify(Message message) => message.Declared switch
+    {
+        Kind.Query when message.AsksForChange => "refused: a query must not change state",
+        Kind.Command when message.Owners != 1 => "refused: a command needs one owner",
+        Kind.Event when message.AsksForChange => "refused: an event must not instruct",
+        Kind.Event when !message.FactCommitted => "refused: no committed fact",
+        _ => message.Declared.ToString().ToLowerInvariant()
+    };
+}
+```
+
+The checks follow the questions this chapter asks. A query is refused if answering it changes state. A command is refused unless exactly one owner receives it. An event is refused if it instructs its recipients, and then if no committed fact stands behind it. The stale-revision row is the one a naming rule cannot catch. RequestApproved is a proper past-tense name, so only the producer's commit decides whether the message reports a fact.
+
 ## Read the collaboration
 
 A topology view shows logical delivery paths. An arrow labelled with a message identifies what a recipient receives. A queue shared by several worker instances distributes work among them. Separate subscriptions deliver independent copies to different owners.
@@ -43,6 +94,7 @@ flowchart TB
     C --> F[Fulfilment queue]
     E --> N[Notifications subscription]
     E --> T[Timeline subscription]
+    class F,N,T messaging
 ```
 
 *Figure 11.1. One directed obligation and two independent reactions follow the decision. Multiple notification workers share notification work; Timeline receives its own copy.*
@@ -99,7 +151,7 @@ A local domain event can express a change within one module. Its handlers might 
 
 Suppose Requests renames its internal approval property tomorrow. A local handler can change in the same build. An E9 already waiting for Timeline still contains yesterday’s bytes. An **integration event** crosses that ownership and release boundary. Give it a stable wire name and chosen fields so Timeline can interpret the queued copy after Requests has shipped. A serialised mutable entity would quietly turn each internal rename into a migration for another team.
 
-Sinew 1.0.0-rc.2 distinguishes in-process IEvent publication from IIntegrationEvent publication configured through messaging. Local command SendAsync invokes a local handler. It does not send a remote command to a broker. The outbox and explicit message staging provide the durable handoff. Verify which API matches the promise before writing a handler. [Pinned sending and publishing guide](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/messaging/sending-and-publishing.md)
+Sinew 1.0.0 distinguishes in-process IEvent publication from IIntegrationEvent publication configured through messaging. Local command SendAsync invokes a local handler. It does not send a remote command to a broker. The outbox and explicit message staging provide the durable handoff. Verify which API matches the promise before writing a handler. [Pinned sending and publishing guide](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/messaging/sending-and-publishing.md)
 
 ## Choose facts with useful information
 
@@ -117,7 +169,7 @@ State whether acceptance is valid without the record. That answer determines whe
 
 ## Reuse the command and query distinction
 
-Chapter 6 introduced CQRS through separate submission and read contracts. A broker does not require separate read and write databases. A costly derived view is an additional choice with a refresh and recovery path, developed in Chapter 16.
+Chapter 6 separated submission and read contracts, which is command–query separation. CQRS adds a read model of its own. Neither requires a broker, and a broker does not require separate read and write databases. A costly derived view is an additional choice with a refresh and recovery path, developed in Chapter 16.
 
 A command can return a receipt. Its purpose remains a requested change. A query returns information without intentionally changing authoritative business state.
 
@@ -143,6 +195,23 @@ Use the four proposals below to check your sketch. Each row names the promise it
 | Show team approval activity | Independent event reaction | How does the view catch up after an outage? |
 
 Now require training completion before a particular access task starts. An event saying the course was assigned does not establish completion. The coordinator needs a current prerequisite result before issuing the access instruction. Chapter 22 applies that distinction to the onboarding plan.
+
+## Run, expect, break
+
+**Run.** Save the listing from *Classify the messages without a broker* as Chapter11.cs in an empty directory, then run it from that directory.
+
+```powershell
+dotnet run --file Chapter11.cs
+```
+
+**Expect.** Nine lines, one per row. The five messages from the opening table keep their declared kinds, and each misclassified row names its refusal. The run ends with these two lines.
+
+```text
+fact for stale revision 1: RequestApproved -> refused: no committed fact
+M9 published to two subscriptions: FulfilRequest -> refused: a command needs one owner
+```
+
+**Break.** Delete the line `Kind.Event when !message.FactCommitted => "refused: no committed fact",` and run the listing again. The stale-revision row now prints `fact for stale revision 1: RequestApproved -> event`, and the program stops with `Unhandled exception. System.InvalidOperationException: fact for stale revision 1`. The name passed every remaining check, which proves that Priya's committed decision, not the past-tense wording, is what makes RequestApproved a fact.
 
 The message meanings are now explicit. Chapter 12 defines the payload and envelope agreements that let recipients interpret them across releases.
 

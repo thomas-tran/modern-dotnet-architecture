@@ -1,14 +1,37 @@
 # ServiceMind production implementation plan
 
-**Status** · Local workflow verification passed. Provider qualification and Azure pilot pending.
+**Status** · The application is in local integration. Provider qualification, a deployed pilot and production release evidence are pending.
 
-## The outcome
+## Service desk release path
+
+Qualify ServiceMind as a standalone internal service desk for one Entra tenant. Use the deployed application and its test record as the source for the ebook labs. Ship increments behind service and role boundaries. Keep technical sign-off independent of the publishing schedule.
+
+The operations modules add problem records, service-scoped configuration items and dependencies, and versioned change approvals. Assign `ServiceMind.ChangeReviewer` together with the specific Network Support or Payroll Support queue role to independent reviewers. The application checks the exact terms, current dependency assessment and window before recording implementation. Qualify inventory ownership, cross-service dependencies, graph sizing, live reviewer assignments, evidence retention and change execution integrations in the pilot. [Operations lab](../../guide/08-problem-change-cmdb.md)
+
+Major incident commanders and independent recovery reviewers require their corresponding specialist queue and `ServiceMind.MajorCommander` or `ServiceMind.RecoveryReviewer` role. The recovery worker runs in the web replicas and executes a bounded local-data recipe using serializable transactions, locked due rows and recorded approval expiry. Qualify live paging and public communications, replica scaling, directory session freshness, work backlog, escalation and operator recovery before enabling any external execution connector. [Major incident lab](../../guide/09-major-incident-recovery.md)
+
+Assign `ServiceMind.AnalyticsViewer` for tenant-wide aggregate dashboards and `ServiceMind.SlaManager` with a specialist queue for policy publication. The production-profile model is an interpretable conditional recovery survival estimate. Scope aggregation and model observations before calculation; cap the prediction sample and withhold unsupported estimates. Validate business calendars, analytics query capacity, retention, privacy, calibration and drift under pilot workload. [Analytics and SLA lab](../../guide/10-analytics-sla.md)
+
+| Boundary | Production design | Evidence required before live use |
+| --- | --- | --- |
+| Web and data | Run stateless ASP.NET Core web replicas and a separate fulfilment worker. PostgreSQL owns tickets, article versions, publication and audit. Deploy schema changes through a dedicated migration job. Separate the migration identity from the runtime writer. | Exercise compatible rolling deployment and rollback, a backup restore and a real failover. Prove ownership and grants against the deployment. |
+| Sign-in and queue access | Admit the configured single Entra tenant. Scope employee incident reads to the owner. Support and on-call roles apply to named queues. Separate payroll status, knowledge publication and equipment dispatch permissions. | Qualify live Entra sign-in, publisher permissions, revocation and cookie anti-forgery. Preserve the signed fixture that proves the source queue loses access on handoff. |
+| Knowledge search | Index terms in PostgreSQL in the same transaction as publication. Filter by tenant, service, audience and active revision before ranking. Store the exact article revision in drafts and resolve it again on every read. Keep private guidance out of requester drafts and keep resolved content out of response caches. | Inspect query plans with the pilot corpus, exercise publication and withdrawal under load, and test access and stale draft behaviour through the deployed ingress. Profile management, search and draft reads as separate workloads. |
+| Analyst assistance | Use extractive guidance with a versioned citation and manual review. Keep inference off the path for intake, escalation and handoff. The production profile uses the deterministic ranker. The optional companion reranker selects among permitted candidates in a local fixture. | Compare a pinned model with the rules baseline on held-out VPN and payroll cases before enabling inference in a live tenant. Record unsupported advice, abstentions, edits, latency and cost. Approve the model endpoint, egress, input policy, budget and failure handling. |
+| Service desk operations | Qualify the live escalation channel and its acknowledgement path. Set real service calendars and retention. Keep audit records for article publication, incident changes and draft evidence. | Run a pager drill, verify escalation during provider failure, test retention and redaction, and measure queue age and response deadlines. |
+| Capacity and recovery | Measure request latency, DB connections and queue growth with synthetic volume before adding services or enabling model calls. Scale web and workers independently. | Measure at twice the agreed peak and record recovery evidence against the proposal’s 99.9% availability, 15-minute recovery point and four-hour recovery time targets. |
+
+Once these gates pass, pilot the VPN, payroll and equipment workflows with a designated support team. Collect confirmed outcomes and operator effort before expanding service coverage. Add the deployed decisions and re-runnable evidence to the corresponding ebook labs.
+
+The [dedicated Azure pilot](../../infra/azure/PILOT.md) starts with synthetic data, a Consumption web app and private PostgreSQL. It uses the desk-only profile while the onboarding worker integrations are qualified separately.
+
+## Onboarding outcome
 
 An employee signs in with Microsoft Entra, submits an Inventory onboarding request, and confirms the plan. An assigned reviewer approves the exact version they saw. ServiceMind then arranges GitHub repository access, team tools, a developer desktop, a temporary database, and training. The employee can see which tasks are ready, which need action, and what ServiceMind is still waiting for.
 
 A contractor can present signed evidence from an approved training issuer and disclose only course completion. If the employee cancels, ServiceMind accounts for every original task and distinguishes resources released, shared access preserved, and work still under investigation.
 
-The first production rollout covers one Entra tenant, one engineering team, one GitHub team, one desktop pool, one isolated database server, and one Moodle course. Keep the existing offline demo available for readers and demonstrations.
+The onboarding pilot covers one Entra tenant, one engineering team, one GitHub team, one desktop pool, one isolated database server, and one Moodle course. Keep the existing offline demo available for readers and demonstrations.
 
 ## Systems and the decisions they own
 
@@ -76,3 +99,31 @@ Confirm whether the proposed Moodle pilot should use an existing instance or a n
 Both staff and contractor flows passed locally with separate web and worker processes, PostgreSQL, Sinew and RabbitMQ. The staff flow used the Moodle REST connector against a local fixture. The contractor flow used a separately issued, signed SD-JWT. The [local verification guide](LOCAL-PRODUCTION-VERIFICATION.md) covers the tested cases and the command to repeat them.
 
 The next stage qualifies the actual provider effects using pilot targets and service identities. Azure deployment starts once the pilot environment and resource mappings are agreed.
+
+## Calendar and integration production gates
+
+- Publish and review tenant-specific working hours, holidays, clock conventions and service policy versions. Confirm SLA contract interpretation with the pilot owner.
+- Assign the two monitoring application roles to the specific authenticated workload identities. Qualify event volume, provider health accuracy, replay and tenant/target restrictions.
+- Qualify the production remediation adapter with a dedicated managed identity, exact service and target allowlist, independently reviewed recipes and idempotent operation ledger. Exercise operation loss, status reconciliation, unhealthy results, changed evidence, expiry, conflicting identities and provider failure.
+- Verify outstanding operations against provider evidence before enabling workers after database restore. Collect queue age, attempt counts, unknown operations, outcome latency and human intervention outcomes under pilot load. Measure new calendar and monitoring cohorts separately before permitting prediction estimates.
+- Use the [companion lab](../../guide/11-business-calendar-integrations-remediation.md) and [Azure pilot](../../infra/azure/PILOT.md).
+
+## Enterprise inventory and paging release gates
+
+- Qualify Azure collectors with dedicated application roles and Reader on their intended resource groups. Review the configuration boundaries and collector observation retention.
+- Confirm cross-service ownership, exact action authority, independent approval and graph scale. Re-evaluate pending decisions after dependency changes.
+- Configure distinct PagerDuty routing keys through Key Vault for designated test services. Verify external notification schedules, local responder identity, acknowledgement and resolution delivery, limits and ambiguous receipt investigation.
+- Restore with external paging and remediation disabled. Reconcile outstanding paging correlation keys and provider operations before enabling effects. [Companion lab](../../guide/12-inventory-discovery-paging.md).
+
+## Advanced automation release gates
+
+- Assign distinct AutomationManager and AutomationReviewer identities with the appropriate queue roles. Remediation operator and independent remediation reviewer roles remain the execution authorities.
+- Qualify each fixed recipe and target with its own provider allowlist. Test wrong tenant, signal, operator, incident and graph revision, revoked model deployment, withdrawn article and ambiguous provider outcome. Verify exact provider identity and health for each allowed action.
+- Run an independently labelled representative comparison against the rules baseline, including distribution shift and unsafe instructions. Review precision, coverage, abstentions, outcome and resource observations before enabling production learned-model promotion.
+- Review the service-scoped qualification evidence and resolve ambiguous receipts with the intended provider owner. Rehearse restore with outbound effects disabled and inspect retained model editions, evidence bindings and proposal links. [Companion lab](../../guide/13-governed-ai-automation-and-qualification.md).
+
+## Live pilot qualification evidence
+
+Record the eleven required deployment, identity, security, paging, remediation, scalability and recovery gates against the exact deployed image and deployment identity. Enterprise automation managers submit sanitized evidence references and hashes; independent enterprise automation reviewers compare the source artifacts and record decisions. A blocked or failed outcome remains an open release gate after acceptance of the evidence. Configuration evidence, device sign-in, actual recipient confirmation, provider effects, load and managed recovery each require the associated observations.
+
+Current live qualification blocker (18 December 2026 UTC). The cached Azure trial tenant was rejected by Entra with AADSTS90002. No dedicated pilot endpoint or live provider credentials were established. The local signed rehearsal can verify the review and persistence boundaries. Actual managed standby failover, point-in-time restore and provider effects require the newly authenticated dedicated pilot. [Pilot lab](../../guide/14-live-pilot-qualification.md).

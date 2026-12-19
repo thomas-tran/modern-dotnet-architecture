@@ -34,7 +34,7 @@ flowchart TB
     accDescr: The approved plan ledger tracks five tasks. It checks R42 reuse, team tools and training assignment independently. Repository and workspace tasks also require completed-training evidence. The plan combines accepted outcomes to report partial, blocked or complete progress.
     Input[Versioned onboarding request] --> Candidate[Propose catalogue tasks]
     Candidate --> Review[Confirm and review P12]
-    Review --> Ledger[Approved required-task ledger]
+    Review --> Ledger[(Approved required-task ledger)]
     Ledger --> Independent["R42 reuse check<br/>Team tools<br/>Training assignment"]
     Ledger --> Gate[Current access prerequisites]
     Evidence[Completed-training evidence] --> Gate
@@ -42,6 +42,7 @@ flowchart TB
     Independent --> Results[Separate accepted task outcomes]
     Access --> Results
     Results --> Progress[Partial, blocked or complete]
+    class Ledger store
 ```
 
 *Figure 22.1. The compact groups contain five separately accounted tasks. Training assignment is independent of the evidence required by repository and workspace access.*
@@ -54,7 +55,7 @@ The assistant loop observes a conversation or tool result, proposes a next call,
 
 The durable coordinator has a different job. It receives an approved task set and accepted facts. It can decide whether all required outcomes exist using ordinary application rules. Running the same planning prompt again would produce another suggestion and cannot recover its unfinished provider work.
 
-Keep human clarification and review in persisted application records. Use explicit commands to resume them. Sinew's pinned lightweight sagas can support bounded message-driven processes with registered state and effects. The pinned release does not provide the general workflow-engine integration described in its workflow design. Its consumer-host saga subscriptions also require separate integration work. [Lightweight saga implementation](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/messaging/lightweight-sagas.md) · [Workflow integration status](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/workflows.md)
+Keep human clarification and review in persisted application records. Use explicit commands to resume them. Sinew's pinned lightweight sagas can support bounded message-driven processes with registered state and effects. The pinned release does not provide the general workflow-engine integration described in its workflow design. Its consumer-host saga subscriptions also require separate integration work. [Lightweight saga implementation](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/messaging/lightweight-sagas.md) · [Workflow integration status](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/workflows.md)
 
 That distinction lets the product remain local and understandable. An employee can return tomorrow to saved questions, while an allocation process reconciles O7 without retaining a live model conversation.
 
@@ -144,6 +145,8 @@ Recorded agent choices read scoped progress; forbidden calls and budget overrun 
 
 The RecordedChoices function makes the tests repeatable. Replacing it with a model adapter adds generation and tool-selection quality questions. It does not remove the registry, argument checks or run budget.
 
+**Alternatives.** Microsoft.Extensions.AI turns a .NET method into a tool with `AIFunctionFactory.Create`, which derives the argument schema from the method. Its function-invoking chat client then runs the call loop for up to `MaximumIterationsPerRequest` rounds, 40 by default. Microsoft Agent Framework, at version 1.0 since April 2026, builds agents and checkpointed graph workflows on the same abstractions. The Model Context Protocol C# SDK, now stable, publishes tools to assistants outside the application over stdio or Streamable HTTP. These replace `RecordedChoices` and the loop in `AgentTurn`, not the ledger. Register only readPlanStatus, set the iteration limit to the run budget you chose, and keep P12's progress with the durable coordinator. Choose MCP when another team's assistant must call ServiceMind. [Microsoft Agent Framework overview](https://learn.microsoft.com/agent-framework/overview/) · [.NET and the Model Context Protocol](https://learn.microsoft.com/dotnet/ai/get-started-mcp)
+
 The ledger is in memory for this lesson. The durable application must commit outcome, handling evidence and any newly ready commands together, using the transaction techniques in Part III. Its read policy must establish real actor and grant scope. Chapter 23 develops those current-authority checks.
 
 ## Implement the complete plan handoff
@@ -187,7 +190,7 @@ Implement in dependency order.
 7. Launch ready work and accept each result under its owner, version and original intention.
 8. Return a permitted progress projection that identifies pending, blocked and uncertain tasks separately.
 
-This is the integration walkthrough for the future application coordinator. The executable fixture isolates accounting and the bounded tool loop.
+The onboarding demo implements this sequence. `IntakeAnalysis` validates the candidate, `DemoStore` records confirmation and commits the decision with its launch instruction, and `WorkflowStore` keeps the task ledger and the progress projection. The executable fixture isolates accounting and the bounded tool loop. [Onboarding workflow store](../../src/ServiceMind.Demo/Data/WorkflowStore.cs)
 
 ## Add Sinew mechanisms where the plan needs them
 
@@ -197,7 +200,7 @@ A short allocation-and-release saga can remember O7, Ref7 and K7. Its handlers c
 
 A progress explanation can use an in-process **stream query**, a sequence enumerated over time. Ending the stream should release its resources. It does not cancel durable onboarding. Sinew checks stream access at entry, so a long-lived stream needs an application policy for permission changes during enumeration. HTTP streaming requires its own endpoint in the pinned version.
 
-The route manifest can expose an accidental addition of Agent to the plan-approval operation. It complements behavioural access tests. [Scheduling](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/messaging/scheduling.md) · [Streaming](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/handlers/streaming.md) · [Manifest checks](https://github.com/thomas-tran/sinew/blob/v1.0.0-rc.2/docs/guide/security/manifest.md)
+The route manifest can expose an accidental addition of Agent to the plan-approval operation. It complements behavioural access tests. [Scheduling](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/messaging/scheduling.md) · [Streaming](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/handlers/streaming.md) · [Manifest checks](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/security/manifest.md)
 
 ## Keep partial progress useful
 
@@ -215,6 +218,20 @@ A second model is justified only if it supplies a useful, independently evaluate
 
 Add an optional welcome notification. Decide whether its failure prevents onboarding completion. An independent observer can fail while required resource outcomes remain complete. Encode that decision in the required task set.
 
-Then let the recorded choices request approvePlan and read P99. The fixture stops both. Those local registry tests do not establish that the real approval route or status API is protected against direct calls. Chapter 23 tests the server even when a caller bypasses the assistant's tool list.
+Then let the recorded choices request approvePlan and read P99. The fixture stops both. Those local registry tests do not establish that the real approval route or status API is protected against direct calls.
+
+## Run, expect, break
+
+**Run.** From the repository root, run the lesson from "Run a bounded agent-and-progress lesson".
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- plan
+```
+
+**Expect.** The two lines shown after the `AgentTurn` excerpt, beginning with `P12 accounts for original task identities, stale results and current outcomes.`
+
+**Break.** In `Status`, delete `outcomes.Count == Required.Count &&` from the completion check. Rebuild the project in Release, run `plan` again and restore the line afterwards. The lesson stops with `LessonFailure: Missing workspace counted as complete.` After the repository's later ready result, four ready tasks and no workspace result now satisfy the check. Completion of Maya's onboarding plan, P12, has to count the required tasks, not only the ready results that happen to have arrived.
+
+The fixture's refusals stop at the assistant's tool list. Chapter 23 tests the server itself, including a caller that bypasses that list entirely.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](21-retrieval-augmented-generation-and-knowledge-boundaries.md) · [Next chapter](23-governing-agent-identity-capabilities-and-human-approval.md)

@@ -37,7 +37,7 @@ try {
     $exercise = Join-Path $repo ('artifacts/reader-verification/' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force -Path $exercise | Out-Null
     Copy-Item -LiteralPath NuGet.Config -Destination $exercise
-    foreach ($number in '07','23','26') {
+    foreach ($number in '01','02','04','07','08','11','18','23','26','29','32','36','37','38','39','40') {
         $chapter = Get-ChildItem book/chapters -Filter "$number-*.md"
         $text = [IO.File]::ReadAllText($chapter.FullName)
         $blocks = [regex]::Matches($text, '(?ms)^§§§csharp\r?\n(.*?)^§§§\s*$'.Replace('§',[char]96))

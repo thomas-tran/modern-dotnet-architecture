@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using System.Security.Cryptography.X509Certificates;
 using Sinew;
+using ServiceMind.Demo.ServiceDesk;
 
 namespace ServiceMind.Demo;
 
@@ -23,6 +24,8 @@ internal sealed class ProductionProfile(IConfiguration config, bool integration)
             "ConnectionStrings:ServiceMind")) { ApplicationName = $"servicemind-{Role}" };
         if (!Integration && connection.SslMode != SslMode.VerifyFull)
             throw new InvalidOperationException("Use SSL Mode=VerifyFull and a trusted PostgreSQL CA in production.");
+        if (!connection.ShouldSerialize("Maximum Pool Size"))
+            connection.MaxPoolSize = Role == "web" ? 12 : 6;
         return new NpgsqlDataSourceBuilder(connection.ConnectionString).Build();
     }
 
@@ -38,6 +41,17 @@ internal sealed class ProductionProfile(IConfiguration config, bool integration)
             : $"https://login.microsoftonline.com/{tenant}/v2.0";
         var clientId = config["Identity:BrowserClientId"];
         var browser = !string.IsNullOrWhiteSpace(clientId);
+        // A delegated token names the client application holding it (azp or appid). Only these clients speak as the
+        // signed-in person. The assistant's client acts for that person as an agent. Every other client is refused.
+        var assistantClient = config["Identity:AssistantClientId"] is { Length: > 0 } assistantApp
+            ? RequiredGuid(assistantApp, "Identity:AssistantClientId") : null;
+        var userClients = new HashSet<string>();
+        foreach (var id in (config["Identity:UserClientIds"] ?? "").Split([',', ';'],
+                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            userClients.Add(RequiredGuid(id, "Identity:UserClientIds"));
+        if (browser) userClients.Add(RequiredGuid(clientId, "Identity:BrowserClientId"));
+        if (assistantClient is not null && userClients.Contains(assistantClient))
+            throw new InvalidOperationException("Identity:AssistantClientId must not also be a user client.");
         var auth = services.AddAuthentication();
         auth.AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
         {
@@ -108,7 +122,7 @@ internal sealed class ProductionProfile(IConfiguration config, bool integration)
                 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             });
         }
-        return new(tenant, reviewer, assistant, browser);
+        return new(tenant, reviewer, assistant, browser, assistantClient, userClients);
     }
 
     private static string RequiredGuid(string? value, string name) => Guid.TryParse(value, out var id)
@@ -118,7 +132,8 @@ internal sealed class ProductionProfile(IConfiguration config, bool integration)
         ? value : throw new InvalidOperationException($"Configure {name}.");
 }
 
-internal sealed record ProductionIdentity(string Tenant, string Reviewer, string? Assistant, bool BrowserEnabled)
+internal sealed record ProductionIdentity(string Tenant, string Reviewer, string? Assistant, bool BrowserEnabled,
+    string? AssistantClient, IReadOnlySet<string> UserClients)
 {
     public async Task<(DemoActor? Actor, bool Cookie)> Authenticate(HttpContext http)
     {
@@ -138,6 +153,10 @@ internal sealed record ProductionIdentity(string Tenant, string Reviewer, string
         {
             if (userId == Assistant && roles.Contains("ServiceMind.Assistant"))
                 return (new(CallerKind.Agent, Tenant, null, "assistant", Roles: roles, ReviewerId: Reviewer), false);
+            if (roles.Any(role=>role is "ServiceMind.Monitoring.Vpn" or "ServiceMind.Monitoring.Payroll"))
+                return (new(CallerKind.Workload,Tenant,userId,"monitoring",Roles:roles,ReviewerId:Reviewer),false);
+            if (roles.Any(role=>role is "ServiceMind.Discovery.Vpn" or "ServiceMind.Discovery.Payroll"))
+                return (new(CallerKind.Workload,Tenant,userId,"discovery",Roles:roles,ReviewerId:Reviewer),false);
             if (roles.Contains("ServiceMind.TrainingVerifier"))
                 return (new(CallerKind.Workload, Tenant, userId, "training-verifier",
                     Roles: roles, ReviewerId: Reviewer), false);
@@ -145,8 +164,18 @@ internal sealed record ProductionIdentity(string Tenant, string Reviewer, string
         }
 
         if (!cookie && !scopes.Contains("ServiceMind.Access")) return (null, false);
-        if (!roles.Any(role => role is "ServiceMind.Employee" or "ServiceMind.Contractor" or
-                "ServiceMind.Reviewer" or "ServiceMind.Operator" or "ServiceMind.TrainingVerifier"))
+        if (!cookie)
+        {
+            var client = Guid.TryParse(principal.FindFirst("azp")?.Value ?? principal.FindFirst("appid")?.Value, out var app)
+                ? app.ToString() : null;
+            if (client is not null && client == AssistantClient)
+                return (new(CallerKind.Agent, Tenant, null, "assistant", ActingFor: userId,
+                    Roles: ["ServiceMind.Assistant"], ReviewerId: Reviewer), false);
+            if (client is null || !UserClients.Contains(client)) return (null, false);
+        }
+        if (!roles.Any(role => DeskAccess.IsQueueRole(role) || role is "ServiceMind.Employee" or "ServiceMind.Contractor" or
+                "ServiceMind.Reviewer" or "ServiceMind.Operator" or "ServiceMind.KnowledgePublisher" or "ServiceMind.TrainingVerifier" or "ServiceMind.ChangeReviewer" or
+                "ServiceMind.MajorCommander" or "ServiceMind.RecoveryReviewer" or "ServiceMind.AnalyticsViewer" or "ServiceMind.SlaManager" or "ServiceMind.RemediationOperator" or "ServiceMind.RemediationReviewer" or "ServiceMind.InventoryManager" or "ServiceMind.AutomationManager" or "ServiceMind.AutomationReviewer"))
             return (null, cookie);
         return (new(CallerKind.User, Tenant, userId, Roles: roles, ReviewerId: Reviewer, DisplayName: name), cookie);
     }

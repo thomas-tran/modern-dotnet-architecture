@@ -10,7 +10,7 @@ With .NET 10, open PowerShell 7 in the repository root and run:
 dotnet run --project src/ServiceMind.Demo -- --Demo:Data artifacts/demo
 ```
 
-Open [ServiceMind on your laptop](http://127.0.0.1:5082/). The data directory holds two SQLite databases. One stores the application and delivery records. The other represents the provider’s independent state. Restart using the same directory to continue a saved plan. Use a fresh directory or a new plan ID for another run.
+Open the [onboarding lab on your laptop](http://127.0.0.1:5082/index.html). The data directory holds two SQLite databases. One stores the application and delivery records. The other represents the provider’s independent state. Restart using the same directory to continue a saved plan. Use a fresh directory or a new plan ID for another run. When the React workspace has been built, the root URL opens it and the lab remains available at this explicit address.
 
 With Docker Desktop configured for Linux containers, use the Compose file from the same repository root:
 

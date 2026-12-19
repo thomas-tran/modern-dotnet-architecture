@@ -56,6 +56,8 @@ flowchart LR
     Desk -->|Authorised allocation request| Provider[Resource provider]
     Provider -->|Allocation outcome| Desk
     Desk -->|Status and next action| Maya
+    class Maya,Priya person
+    class Provider external
 ```
 
 *Figure 1.1. The system context identifies the people and external systems involved. Arrows show information exchanged with ServiceMind. A box in this view can contain several responsibilities.*
@@ -63,6 +65,8 @@ flowchart LR
 This view answers who supplies information and who may act. An assistant and a database provider appear as participants because the application exchanges different information with each. Chapter 4 shows where the code for each responsibility runs.
 
 Within ServiceMind, the work falls into understandable responsibilities. Requests keeps the case and its decisions. Analysis produces suggestions from submitted text. Fulfilment tracks the attempt to obtain a resource. Notifications informs participants about progress. Naming these responsibilities gives developers a vocabulary for discussing changes before deciding how many projects or processes to create.
+
+**Alternatives.** Many teams draw these views with the C4 model, Simon Brown's approach to architecture diagramming. Its system context diagram plays the role of Figure 1.1, and its container, component and code levels zoom in from there. This book draws only the view a decision needs, so a later chapter can show deployment without a full set of levels. Adopt C4 when several teams must read each other's diagrams. Conway's law adds a force this chapter leaves aside: a design tends to copy the communication structure of the organisation that produces it. Here the responsibilities follow the information each decision needs. When separate teams will own Requests and Fulfilment, check that division against how those teams communicate. [The C4 model](https://c4model.com/) · [Conway's law](https://www.melconway.com/Home/Conways_Law.html)
 
 ## Walk through the successful request
 
@@ -126,6 +130,57 @@ Suppose Priya still has the seven-day page open. She can be the right manager an
 
 The same separation will matter when somebody besides Maya supplies information. An assistant can suggest a duration from ticket text. Daniel can present evidence that he completed a course. Each contribution answers a different question about a case. The rules for accepting those facts still belong to the application.
 
+Save the complete listing as Chapter01.cs outside another project. With .NET 10, run `dotnet run --file Chapter01.cs`.
+
+The listing gives each kind of contribution one owner. Maya's three-day terms are review revision 2, while the seven-day page Priya still has open shows revision 1. Before running it, predict the outcome for the ticket's claim that Priya agreed.
+
+```csharp
+// Maya changed seven days to three, so her case is at review revision 2.
+var pending = new Case(Revision: 2, Approved: false);
+var approved = pending with { Approved = true };
+
+(string, Case, Input, Outcome)[] cases =
+[
+    ("Maya proposes three days", pending, new("Maya", "terms", 2, 3), Outcome.AwaitingReview),
+    ("assistant suggests seven days", pending, new("Assistant", "terms", 2, 7), Outcome.Candidate),
+    ("Maya asks for eight days", pending, new("Maya", "terms", 2, 8), Outcome.Ineligible),
+    ("ticket says Priya agreed", pending, new("Maya", "approval", 2), Outcome.Refused),
+    ("Priya approves revision 2", pending, new("Priya", "approval", 2), Outcome.Approved),
+    ("Priya approves the seven-day page", pending, new("Priya", "approval", 1, 7), Outcome.Stale),
+    ("provider replies before approval", pending, new("Provider", "result", 2), Outcome.Refused),
+    ("provider replies after approval", approved, new("Provider", "result", 2), Outcome.Ready)
+];
+
+foreach (var (description, state, input, expected) in cases)
+{
+    var actual = Intake.Accept(input, state);
+    Console.WriteLine($"{description} -> {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException(description);
+}
+
+record Case(int Revision, bool Approved);
+record Input(string From, string Claim, int Revision, int Days = 0);
+enum Outcome { AwaitingReview, Candidate, Ineligible, Refused, Approved, Stale, Ready }
+
+static class Intake
+{
+    // Each kind of claim has one owner. The catalogue allows one to seven days.
+    public static Outcome Accept(Input input, Case current) => (input.From, input.Claim) switch
+    {
+        (_, "terms") when input.Days is < 1 or > 7 => Outcome.Ineligible,
+        ("Maya", "terms") => Outcome.AwaitingReview,
+        ("Assistant", "terms") => Outcome.Candidate,
+        ("Priya", "approval") when input.Revision != current.Revision => Outcome.Stale,
+        ("Priya", "approval") => Outcome.Approved,
+        ("Provider", "result") when current.Approved => Outcome.Ready,
+        _ => Outcome.Refused
+    };
+}
+```
+
+The same words lead to different outcomes because each source answers a different question. Seven days from the assistant is only a candidate. Priya's own approval is stale when it names revision 1. A provider result means Ready only after an approval exists.
+
 ## Exercise the reasoning
 
 Consider a request for access to a source repository. The ticket says that the project lead agreed in chat.
@@ -133,6 +188,24 @@ Consider a request for access to a source repository. The ticket says that the p
 Write down what the ticket establishes, what the project lead must confirm and what the repository provider must report. Then interrupt the process immediately after approval. Describe what the employee should see and what an operator needs to resume the work.
 
 Try writing the employee’s status twice. Immediately after the decision, “Your contributor access was approved and is waiting to be granted” is accurate. “You can push a change now” would need evidence from the repository provider. A day later the employee might be able to push, yet Alex still needs to know which grant enabled it. That distinction matters if Maya already had access when this ticket arrived. Save the requested role, the reviewed terms and the provider’s grant as separately identifiable facts.
+
+## Run, expect, break
+
+**Run.** Save the listing from "Follow the case through a change of terms" as Chapter01.cs in an empty directory outside another project, then run it from that directory.
+
+```powershell
+dotnet run --file Chapter01.cs
+```
+
+**Expect.** Eight lines and no exception. The three approval lines show that a decision needs both the right source and the current terms:
+
+```text
+ticket says Priya agreed -> Refused
+Priya approves revision 2 -> Approved
+Priya approves the seven-day page -> Stale
+```
+
+**Break.** In `Intake.Accept`, change `("Priya", "approval") => Outcome.Approved,` to `(_, "approval") => Outcome.Approved,` and run it again. The fourth line becomes `ticket says Priya agreed -> Approved`, and the program stops with `System.InvalidOperationException: ticket says Priya agreed`. A rule that reads only what a message claims, and not who supplied it, turns Maya's report of a conversation into Priya's decision. Apply the same test to the repository-access exercise above: name the source of each fact before recording it.
 
 Chapter 2 turns these observations into architectural requirements. We will examine how reliability, security and ease of change influence the design, and why improving one property can create work elsewhere.
 

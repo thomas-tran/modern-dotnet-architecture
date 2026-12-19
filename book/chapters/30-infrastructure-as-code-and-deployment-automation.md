@@ -219,7 +219,6 @@ This deployment identity is separate from the five runtime identities in the tem
 
 Set these as GitHub environment variables for `servicemind-sandbox`. They are identifiers, not client secrets. `workflow_dispatch` makes the adapted workflow manually invocable; `id-token: write` permits requesting the job proof. Neither setting supplies Azure permissions by itself. [GitHub OIDC claims](https://docs.github.com/en/actions/reference/security/oidc)
 
-
 ```yaml
 name: Preview ServiceMind messaging
 on:
@@ -316,6 +315,23 @@ If old code cannot read the new state, an image rollback is not a valid recovery
 ### Exercise the rollback boundary
 
 A previous worker reads only job format 1. The outgoing worker has already saved a format-2 job. On paper, roll back the image and leave the database exactly as it was. The old process can start, report healthy and still fail on the first owed job. Before reopening intake, identify a compatible reader or an explicit translation for that job. Preserve its operation identity through the repair so Oliver can reconcile it with any attempt already made.
+
+## Run, expect, break
+
+**Run.** From the repository root, compile the template to standard output and read three facts from it. Nothing is written to disk or sent to Azure.
+
+```powershell
+$template = az bicep build --file infra/azure/messaging.bicep --stdout | ConvertFrom-Json
+$template.metadata._generator.version
+$template.resources | Group-Object type -NoElement
+$template.outputs.PSObject.Properties.Name
+```
+
+**Expect.** PowerShell prints the generator version `0.43.8.12551`, then a count per resource type that includes `6 Microsoft.Authorization/roleAssignments`. That is six declarations, because the Notifications and Timeline grants share one loop. The outputs are `namespaceId`, `namespaceHost` and `identityIds`, so no key or connection string leaves the template.
+
+**Break.** In a copy of the template, delete `roleDefinitionId: receiverRole` from the `observerReceive` block and build the copy the same way. Bicep prints `Warning BCP035` for a declaration `missing the following required properties: "roleDefinitionId"`, still writes the template and exits with code 0. Compilation flags a malformed grant only as a warning, and it says nothing about a grant that is missing: delete the whole `observerReceive` block and the build is silent. That is Alex's opening problem, and only the allowed and denied receive test can find it.
+
+**Companion lab.** The service-desk companion binds each release observation to the deployed image digest. [Companion labs and pilot evidence](../COMPANION-LABS.md)
 
 Next compare the namespace deployment output with a real allowed and denied receive test. Explain what each proves. Chapter 31 starts with those release records and asks Oliver to diagnose one stalled case.
 

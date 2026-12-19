@@ -28,6 +28,10 @@ flowchart TB
     P -->|Original resource outcome| F
     F -->|Retained outcome| B
     B -->|Outcome for original case| R
+    class Actor,Holder person
+    class DB store
+    class Relay,B messaging
+    class P,Model external
 ```
 
 *Figure R.1. This logical ownership view groups primary paths. Requests owns decisions; verifier and model results establish different facts. Notifications and Timeline are grouped for space but receive independently. Boxes do not imply separate processes.*

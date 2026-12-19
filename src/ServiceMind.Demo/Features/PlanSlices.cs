@@ -12,7 +12,7 @@ public sealed class SubmitPlanHandler(DemoStore store, IntakeAnalysis analysis, 
     {
         var actor = (DemoActor)caller.Current;
         if (!actor.IsEmployee) return DemoReply.Reject(403, "Sign in as an employee or contractor to submit a plan.");
-        if (!DemoStore.ValidId(command.Id) || string.IsNullOrWhiteSpace(command.Ticket) || command.Ticket.Length > 1000)
+        if (!RequestId.IsValid(command.Id) || string.IsNullOrWhiteSpace(command.Ticket) || command.Ticket.Length > 1000)
             return DemoReply.Reject(400, "Enter a plan identifier and a ticket of at most 1,000 characters.");
         var candidate = await analysis.Suggest(command.Ticket, ct);
         return store.Submit(actor, command, candidate);

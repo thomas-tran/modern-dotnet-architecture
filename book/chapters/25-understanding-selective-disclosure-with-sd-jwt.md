@@ -53,6 +53,8 @@ flowchart TB
     Issuer[Training provider as issuer] -->|Full issuance and disclosures| Holder[Daniel as holder]
     Holder -->|Selected completion and required proof| Verifier[ServiceMind verifier]
     Verifier -->|Minimal verified outcome| Policy[Requests evidence policy]
+    class Issuer external
+    class Holder person
 ```
 
 *Figure 25.1. Selection happens before transmission. Requests receives a verification outcome suited to its decision, rather than a copy of every training value.*
@@ -159,11 +161,25 @@ sequenceDiagram
 
 The library boundary belongs here. Use the core SdJwt.Net package for issuance, presentation and protocol verification. Credential formats, exchange protocols and preview agent-delegation packages have different scopes. They are not prerequisites merely because they share a repository. [Core library documentation](https://github.com/openwallet-foundation-labs/sd-jwt-dotnet/blob/main/src/SdJwt.Net/README.md)
 
+**Alternatives.** Two specifications build on this core. SD-JWT VC adds a credential type claim, `vct`, and the `dc+sd-jwt` header type, so issuers, wallets and verifiers agree what a credential means. As of December 2026, the IETF has approved it, but it is still in the RFC Editor queue and is not yet an RFC. OpenID for Verifiable Presentations (OpenID4VP) 1.0 has been a final OpenID Foundation specification since July 2025. Its request carries a query and a nonce, and the key-binding JWT returns that nonce, normally with the verifier's client identifier as `aud`. ServiceMind implements neither. It uses a bare RFC 9901 credential and its own challenge, because one issuer and one verifier agreed them. Adopt both when Daniel's wallet must serve verifiers you do not control. [SD-JWT VC status](https://datatracker.ietf.org/doc/draft-ietf-oauth-sd-jwt-vc/) · [OpenID4VP 1.0](https://openid.net/specs/openid-4-verifiable-presentations-1_0.html)
+
 ### Exercise the disclosure decision
 
 An issuer offers only a signed score and course name. Daniel hides the score. Can ServiceMind conclude that he passed? It has no visible completion assertion and cannot derive one from the withheld value. Agree a completion claim with the issuer before presenting the design as useful.
 
 Then imagine the score is always visible in the signed payload. Omitting its disclosure cannot remove a field that was never selectively issued. Inspect the bytes and adjust issuance, rather than relying on a screen label.
+
+## Run, expect, break
+
+**Run.** From the repository root, run the disclosure lesson listed earlier in this chapter.
+
+```powershell
+dotnet run -c Release --project src/ServiceMind.Lessons -- disclosure
+```
+
+**Expect.** One line: `Original disclosure matches its digest; changed value does not.`
+
+**Break.** Play the attacker described after the listing. In `src/ServiceMind.Lessons/DisclosureLesson.cs`, change `var committedDigest = Digest(disclosed);` to `var committedDigest = Digest(Encode(false));`, so the expected digest now comes from the changed disclosure. Run `dotnet run -c Release --project src/ServiceMind.Lessons -- disclosure`, which rebuilds the project. It prints `LessonFailure: Original disclosure did not match.` and exits with code 1. Whoever supplies the expected digest decides which disclosure passes, and here Daniel's genuine completion is the one refused. Only the issuer's signature over the digest, which Chapter 26 verifies, tells ServiceMind which expectation to trust. Restore the line afterwards.
 
 The next chapter uses a pinned .NET package to issue the agreed synthetic credential, select completion, verify the presentation and reject three invalid variants. Only then will we save the evidence for R84.
 

@@ -24,13 +24,16 @@ For P12, define plan readiness independently of a database task's readiness. Req
 flowchart TB
     accTitle: Figure 32.1
     accDescr: Web, relay and fulfilment share a database failure domain. The relay and worker also share a messaging dependency. The provider holds separate state and current authority comes from its own source. Restoring one dependency leaves the others with their own histories.
-    Web[Requests host] --> DB[Shared database failure domain]
+    Web[Requests host] --> DB[(Shared database failure domain)]
     Relay[Relay role] --> DB
     Worker[Fulfilment role] --> DB
     Relay --> Broker[Messaging failure domain]
     Broker --> Worker
     Worker --> Provider[Independent provider state]
     Web --> Authority[Identity and current authority source]
+    class DB store
+    class Relay,Broker messaging
+    class Provider,Authority external
 ```
 
 *Figure 32.1. Separate logical owners can share operational dependencies. Provider state can survive an application-database loss.*
@@ -71,6 +74,7 @@ flowchart TB
     Provider --> Reconcile
     Authority --> Reconcile
     Reconcile --> Resume[Resume permitted work and retain unresolved cases]
+    class Provider external
 ```
 
 *Figure 32.2. Restoring one database rewinds neither provider effects nor current authority. Both must be reconciled before ambiguous execution resumes.*
@@ -111,7 +115,9 @@ Work through the implementation.
 7. **Resume compatible consumers.** Repeated messages may appear after restoring handling evidence. Business constraints and original provider identities still matter.
 8. **Account for every exercise operation.** Classify confirmed, blocked, compensated, uncertain and lost outcomes.
 
-This is a design walkthrough for the real backup and provider adapters. The independent simulator makes it possible to inject the disagreement. The full recovery claim requires running that procedure against the actual environment.
+The demo's production verification script exercises steps 5 to 8 locally. It looks up original provider operations after a restart, applies the current case intent and counts the provider fixture's effects. Restoring from a real backup and reconciling against an actual provider still has to be run in the target environment.
+
+**Alternatives.** The mainstream .NET tools handle retry and throttling at each call. Microsoft.Extensions.Http.Resilience, built on Polly, adds a standard handler to an `HttpClient` that chains a rate limiter, timeouts, retries and a circuit breaker. By default it retries every HTTP method, so a provider create that timed out is sent again unless you call `DisableForUnsafeHttpMethods()` or the provider accepts O7 as an idempotency key. System.Threading.RateLimiting supplies limiters such as `ConcurrencyLimiter` and `TokenBucketRateLimiter`, which can pace consumers as they resume by stage. Use them for transient faults and load at one call. Neither can tell whether Ref7 already exists, so step 5 still decides that. [HTTP resilience in .NET](https://learn.microsoft.com/dotnet/core/resilience/http-resilience) · [Rate limiting an HTTP handler](https://learn.microsoft.com/dotnet/core/extensions/http-ratelimiter)
 
 ## Review access and operating authority together
 
@@ -127,6 +133,8 @@ A **threat model** names assets, actors, boundaries and plausible ways those bou
 
 Test an allowed action and an intended denial under each runtime identity. Keep deployment, migration and operator permissions separate from ordinary application access. A private endpoint or valid token does not replace those application relationships.
 
+**Alternatives.** STRIDE is the threat-modelling checklist that Microsoft's security guidance recommends. For each element and data flow in a diagram it asks about spoofing, tampering, repudiation, information disclosure, denial of service and elevation of privilege, and the Microsoft Threat Modeling Tool generates candidate threats in those six categories. The table above starts from ServiceMind's assets and the recovery path instead, so it can miss a category nobody raised. Repudiation is the gap here: can Oliver later deny that he reconciled O7, or prove that he did? Run STRIDE over a data-flow diagram of the recovery path when the system crosses many trust boundaries, or when a reviewer needs evidence that every category was considered. [STRIDE categories](https://learn.microsoft.com/azure/security/develop/threat-modeling-tool-threats#stride-model)
+
 Cost also belongs to readiness. Active replicas, database capacity, model compute, backup retention and diagnostic storage affect the adopted operating plan. Use workload assumptions and measured usage before choosing sizing. There is no universal resource configuration that follows from the diagram alone.
 
 ## Finish with an operating decision
@@ -135,11 +143,88 @@ A readiness review should answer who measures the agreed outcomes, who responds 
 
 A successful local test establishes its tested conditions. It does not qualify a real identity provider, cloud network, issuer status service or external provider automatically. The useful publication example still has to behave correctly under the failures it teaches.
 
+A release gate can hold the team to that evidence. The listing checks four observations this chapter asks for: a restore drill, the reconciliation of O7 to Ref7, reissued challenges and the intended denials under each runtime identity. It refuses a release when a check is missing, older than 30 days or failed in its latest run.
+
+Save the complete listing as Chapter32.cs outside another project. With .NET 10, run `dotnet run --file Chapter32.cs`.
+
+```csharp
+const int MaxAgeDays = 30;
+string[] required =
+    ["restore drill", "O7 reconciled to Ref7", "challenges reissued", "runtime denials"];
+
+Evidence[] current =
+[
+    new("restore drill", AgeDays: 4, Passed: true),
+    new("O7 reconciled to Ref7", AgeDays: 4, Passed: true),
+    new("challenges reissued", AgeDays: 4, Passed: true),
+    new("runtime denials", AgeDays: 9, Passed: true),
+];
+
+var cases = new (string Release, Evidence[] Evidence, string Expected)[]
+{
+    ("all evidence current", current, "release"),
+    ("restore drill never run", current[1..], "refuse: missing restore drill"),
+    ("restore drill 80 days old", [new("restore drill", 80, true), .. current[1..]],
+        "refuse: stale restore drill"),
+    ("replay created a second database", [.. current, new("O7 reconciled to Ref7", 1, false)],
+        "refuse: failed O7 reconciled to Ref7"),
+    ("failure fixed and drill rerun", [.. current, new("O7 reconciled to Ref7", 9, false)],
+        "release"),
+};
+
+foreach (var (release, evidence, expected) in cases)
+{
+    var actual = Decide(evidence);
+    Console.WriteLine($"{release} -> {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException(release);
+}
+
+string Decide(Evidence[] evidence)
+{
+    foreach (var check in required)
+    {
+        var latest = evidence.Where(e => e.Check == check).MinBy(e => e.AgeDays);
+        if (latest is null)
+            return $"refuse: missing {check}";
+        if (latest.AgeDays > MaxAgeDays)
+            return $"refuse: stale {check}";
+        if (!latest.Passed)
+            return $"refuse: failed {check}";
+    }
+    return "release";
+}
+
+record Evidence(string Check, int AgeDays, bool Passed);
+```
+
+The gate reads the newest observation of each check. A failed reconciliation followed by a passing rerun releases, while a passing drill followed by a replay that created a second database does not. Thirty days is an illustrative window, not a recommendation. Choose it with the recovery objectives at the start of this chapter.
+
 ### Exercise the restored case
 
 Restore the snapshot before Ref7 was recorded while retaining the simulator resource. Predict what a worker sees before running. Require it to find the original resource or retain uncertainty without another blind create.
 
 Then repeat with a cancellation in the surviving history and a restored old challenge. Explain which actions may resume first, which authority must be refreshed and what evidence could still be lost.
+
+## Run, expect, break
+
+**Run.** Save the release-gate listing as Chapter32.cs in an empty folder outside the repository. Run it from that folder with the .NET 10 SDK.
+
+```powershell
+dotnet run --file Chapter32.cs
+```
+
+**Expect.** Five lines. Only current, passing evidence for all four checks releases.
+
+```text
+restore drill 80 days old -> refuse: stale restore drill
+replay created a second database -> refuse: failed O7 reconciled to Ref7
+failure fixed and drill rerun -> release
+```
+
+**Break.** Change `MaxAgeDays` from 30 to 90 and run again. The old drill now prints `restore drill 80 days old -> release`, and the program stops with `Unhandled exception. System.InvalidOperationException: restore drill 80 days old`. An 80-day-old drill ran against older code, grants and provider state, so widening the window is a policy decision for the readiness review, not a quiet edit. The restored-case exercise above produces the evidence this gate reads.
+
+**Companion lab.** The service-desk companion rehearses its own recovery and evaluates learned recipes against release gates. [Companion labs and pilot evidence](../COMPANION-LABS.md)
 
 Once Oliver can account for Ref7 after a restore, Alex proposes a faster path through the application. Sarah has one condition for a fair comparison. The faster path must still refuse the callers the original path refused. Chapter 33 puts that condition into the benchmark itself.
 
