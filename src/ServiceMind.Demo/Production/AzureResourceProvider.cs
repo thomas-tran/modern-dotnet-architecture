@@ -139,8 +139,11 @@ internal sealed class AzureResourceProvider : IResourceProvider, ITrainingComple
         key.ImportFromPem(await File.ReadAllTextAsync(githubKeyPath, ct));
         var time = DateTimeOffset.UtcNow;
         var header = new JwtHeader(new SigningCredentials(new RsaSecurityKey(key), SecurityAlgorithms.RsaSha256));
-        var payload = new JwtPayload { ["iss"] = appId, ["iat"] = time.AddSeconds(-30).ToUnixTimeSeconds(),
-            ["exp"] = time.AddMinutes(5).ToUnixTimeSeconds() };
+        var payload = new JwtPayload
+        {
+            ["iss"] = appId, ["iat"] = time.AddSeconds(-30).ToUnixTimeSeconds(),
+            ["exp"] = time.AddMinutes(5).ToUnixTimeSeconds()
+        };
         var jwt = new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(header, payload));
         using var response = await SendGitHub(HttpMethod.Post, $"{GitHub}/app/installations/{installation}/access_tokens",
             new { permissions = new { members = "write" } }, jwt, ct);

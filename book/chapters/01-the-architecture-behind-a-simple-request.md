@@ -1,6 +1,6 @@
 # Chapter 1. The architecture behind a simple request
 
-Put yourself at Alex’s desk when the original ticket arrives, before Maya changes the duration. Two phrases sit beside each other on his screen.
+Put yourself at Alex's desk when Maya's ticket arrives, before she shortens the duration to three days. Two phrases sit beside each other on his screen.
 
 > “a development database for seven days”
 >
@@ -8,23 +8,21 @@ Put yourself at Alex’s desk when the original ticket arrives, before Maya chan
 
 Alex could put both into the same notes field. He could also copy the first into “Requested duration” and tick “Approved” on the strength of the second. Imagine Priya opening that record tomorrow. Which parts could she trace to Maya, and where would she look for a decision of her own?
 
-ServiceMind starts by keeping a **case**, the saved record of the request. The **terms** are the details someone can review, such as the type of database and the number of days it will be available. The original ticket stays with the case. If Maya revises her request, Priya can still see which terms she reviewed.
+ServiceMind starts by keeping a **case**, the saved record of the request. The **terms** are the details someone can review, such as the type of database and the number of days. The original ticket stays with the case, so if Maya revises her request, Priya can still see which terms she reviewed. The book follows this one request from its first terms through approval, interruption and recovery.
 
-The company defines which resources employees can request in a **catalogue**. It allows this development database for up to seven days. That rule answers the **eligibility** question. The separate **approval** question asks whether someone with authority agrees to let this particular request go ahead. Once both conditions are met, **fulfilment** obtains the resource from a **provider**, the system responsible for creating and managing the database.
+The company **catalogue** allows this development database for up to seven days. That rule answers the **eligibility** question. The separate **approval** question asks whether someone with authority agrees to let this request go ahead. Once both are answered, **fulfilment** obtains the resource from a **provider**, the system that creates and manages the database.
 
-These decisions shape the software. **Architecture** describes how an application divides responsibilities, how the parts work together and which decisions guide changes to the design. In ServiceMind, recognising a resource, judging its eligibility and creating it have separate responsibilities because each depends on different information.
+**Architecture** describes how an application divides responsibilities, how the parts work together and which decisions guide changes to the design. In ServiceMind, recognising a resource, judging its eligibility and creating it are separate responsibilities because each depends on different information. This chapter follows the request through those decisions, then asks what must survive a failure and which qualities each operation needs.
 
 ## Separate a person, an account and a tenant
 
-Priya uses an **account**, the identity the application recognises. ServiceMind also partitions access by **tenant**, an organisational boundary used to keep cases and permissions separate. Inventory is one tenant in this example. A manager in another tenant may have the same job title as Priya while having no access to Maya's case. Inventory and Finance name separate tenant partitions in the examples. A tenant may contain several teams, so matching the tenant does not establish a reviewer assignment.
+Priya uses an **account**, the identity the application recognises. A **tenant** is an organisational boundary that keeps cases and permissions separate. Inventory and Finance are separate tenants in the examples, so a Finance manager with Priya's job title has no access to Maya's case. A tenant may contain several teams, so matching the tenant does not establish a reviewer assignment.
 
-A **boundary** marks a point where information or responsibility changes hands. Priya crosses one when she sends a decision from her browser to ServiceMind. ServiceMind crosses another when it asks the provider for a database. Creating the database is an **external effect** because it changes something outside ServiceMind's own records.
-
-A **business rule** determines whether terms or an action are acceptable. A **policy** groups the rules used for a particular decision. A **use case**, also called an application operation, carries out one intention, such as checking eligibility or recording approval.
+A **boundary** marks a point where information or responsibility changes hands, such as Priya's browser sending a decision or ServiceMind asking the provider for a database. Creating the database is an **external effect** because it changes something outside ServiceMind's own records. A **business rule** determines whether terms or an action are acceptable, and a **policy** groups the rules used for one decision. A **use case**, also called an application operation, carries out one intention, such as recording approval.
 
 ## Follow the information through four decisions
 
-Maya’s message supplies a proposed resource and duration. It also contains a claim about approval. The application needs different evidence for each part of the process.
+Maya's ticket supplies a proposed resource and duration, plus a claim about approval. Each decision needs different evidence.
 
 | Decision | Question | Information needed |
 | --- | --- | --- |
@@ -33,17 +31,11 @@ Maya’s message supplies a proposed resource and duration. It also contains a c
 | Approval | May this request proceed? | A verified reviewer, their authority and the terms they reviewed |
 | Fulfilment | Has the resource been allocated? | The outcome of the provider operation |
 
-An assistant can help interpret the sentence. It might suggest the catalogue entry for a development database and a duration of seven days. The application can then check those values against policy. A correct interpretation is valuable because it saves Maya from navigating a long catalogue, but it establishes only candidate terms.
-
-The approval claim requires another source. Priya may have agreed in conversation, and Maya may be reporting that conversation accurately. ServiceMind still needs a decision associated with a reviewer and the specific terms they accepted. Recording that decision lets the organisation answer later questions about access, cost and responsibility.
-
-Finally, an accepted approval creates work for the platform team. The application must obtain an allocation and associate the provider’s result with the original request. That result may arrive later than Priya’s decision. Representing the two facts separately lets Maya see useful progress during the wait.
+An assistant can suggest the catalogue entry and a duration of seven days. The application still checks those values against policy, because a correct interpretation establishes only candidate terms. The approval claim needs another source. Priya may have agreed in conversation, but ServiceMind needs a decision tied to a reviewer and the exact terms they accepted, so the organisation can answer later questions about access, cost and responsibility. The provider's result may then arrive long after Priya's decision. Recording the two facts separately lets Maya see progress during the wait.
 
 ## Identify the participants
 
-A **context diagram** shows the application, the people using it and the external systems it interacts with. Read each labelled arrow as information moving between participants. The boxes in this view describe roles and systems; the deployment view in Chapter 4 will show what runs separately.
-
-ServiceMind is the reference application we will develop. It sits between the people asking for resources, the people authorising them, and the systems providing them.
+A **context diagram** shows the application, the people using it and the external systems it exchanges information with. Chapter 3 shows what runs separately.
 
 ```mermaid
 flowchart LR
@@ -62,17 +54,13 @@ flowchart LR
 
 *Figure 1.1. The system context identifies the people and external systems involved. Arrows show information exchanged with ServiceMind. A box in this view can contain several responsibilities.*
 
-This view answers who supplies information and who may act. An assistant and a database provider appear as participants because the application exchanges different information with each. Chapter 4 shows where the code for each responsibility runs.
+Inside ServiceMind, Requests keeps the case and its decisions, Analysis produces suggestions from submitted text, Fulfilment tracks the attempt to obtain a resource and Notifications informs participants. Naming these responsibilities lets developers discuss a change before deciding how many projects or processes to create.
 
-Within ServiceMind, the work falls into understandable responsibilities. Requests keeps the case and its decisions. Analysis produces suggestions from submitted text. Fulfilment tracks the attempt to obtain a resource. Notifications informs participants about progress. Naming these responsibilities gives developers a vocabulary for discussing changes before deciding how many projects or processes to create.
-
-**Alternatives.** Many teams draw these views with the C4 model, Simon Brown's approach to architecture diagramming. Its system context diagram plays the role of Figure 1.1, and its container, component and code levels zoom in from there. This book draws only the view a decision needs, so a later chapter can show deployment without a full set of levels. Adopt C4 when several teams must read each other's diagrams. Conway's law adds a force this chapter leaves aside: a design tends to copy the communication structure of the organisation that produces it. Here the responsibilities follow the information each decision needs. When separate teams will own Requests and Fulfilment, check that division against how those teams communicate. [The C4 model](https://c4model.com/) · [Conway's law](https://www.melconway.com/Home/Conways_Law.html)
+**Alternatives.** Many teams draw these views with the C4 model, Simon Brown's approach to architecture diagramming. Its system context diagram plays the role of Figure 1.1. Adopt it when several teams must read each other's diagrams. This book draws only the view a decision needs. Conway's law describes a pressure from outside the code: a design tends to copy the communication structure of the organisation that produces it. When separate teams will own Requests and Fulfilment, check that division against how those teams communicate. [The C4 model](https://c4model.com/) · [Conway's law](https://www.melconway.com/Home/Conways_Law.html)
 
 ## Walk through the successful request
 
-A **sequence diagram** follows interactions over time. Each participant has a column. Read messages from top to bottom, following the labelled arrows between columns. An arrow back to the same participant represents work within it. The diagram below describes one successful execution, and the numbered walkthrough explains each step.
-
-First follow a control history in which the seven-day terms stay unchanged and Priya reviews them through ServiceMind. We will then return to the open review and change one condition. The later worked case carries the three-day revision forward.
+A **sequence diagram** follows interactions over time, from top to bottom, with one column for each participant. Figure 1.2 follows a control history in which the seven-day terms stay unchanged.
 
 ```mermaid
 sequenceDiagram
@@ -95,44 +83,22 @@ sequenceDiagram
     S-->>M: Resource ready
 ```
 
-*Figure 1.2. The target workflow records a decision before requesting allocation. A sequence diagram shows the order of interactions in one scenario. It does not establish how the pending work survives a restart.*
+*Figure 1.2. The target workflow records a decision before requesting allocation. It shows one scenario and does not establish how the pending work survives a restart.*
 
-1. **Receive the request.** ServiceMind creates a case that Maya can find again. Keeping the original text helps explain how the eventual terms were obtained.
-2. **Establish the terms.** The application identifies the catalogue item and duration. If either remains uncertain, Maya supplies clarification before the case goes to review.
-3. **Present the decision.** Priya sees the requester and complete terms. The application checks that she may decide this case.
-4. **Record approval.** ServiceMind saves what Priya accepted and records the allocation it now owes.
-5. **Track the provider operation.** The provider creates the database and returns a reference. ServiceMind associates that result with the intended operation.
-6. **Expose the result.** Maya receives an available status and the information she is permitted to use.
-
-Now consider a change between steps 3 and 4. Maya shortens the duration while Priya has the page open. The application needs a way to identify the terms Priya saw. We call that version a **review revision**. Later, the approval command will carry the expected revision, and the write will succeed only if those terms remain current. For now, the important consequence is that a decision belongs to particular terms.
-
-## Ask what survives an interruption
-
-The successful sequence leaves a question unresolved. At step 4 the application has recorded approval. At step 5 it asks another system to perform work. What happens if the application stops between them?
-
-A **durable** record remains available after the application stops and starts again. A **transaction** groups changes that must become durable together. A successful **commit** accepts those changes as one unit. Chapter 10 examines the implications when two people try to make competing changes. After restart, a durable record of approval is useful to Priya. Maya still needs the database. The system therefore needs a durable description of the unfinished allocation too. Without one, an operator has to infer what should have happened from the visible status.
-
-Move the interruption to the next boundary. The provider creates the resource, but its response is lost. A **timeout** means a caller stopped waiting for an answer. ServiceMind cannot tell from a timeout alone whether the allocation happened. Repeating the request could create another database. Alex needs an operation identity that lets him query the provider or reconcile the outcome.
-
-These cases reveal two different responsibilities. The application must remember work that has been accepted, and it must recover uncertain external outcomes. Later chapters introduce the transaction and messaging mechanisms. We first establish the behaviour those mechanisms must support.
-
-| Interruption | What the user needs | What the design must retain |
-| --- | --- | --- |
-| After submission | A way to find the case | Case identity and submitted information |
-| After approval | A truthful pending status | Decision and unfinished allocation |
-| After provider acceptance | Protection against a repeated allocation | Operation identity and reconciliation state |
+1. **Receive the request.** ServiceMind creates a case, with Maya's original text, that she can find again.
+2. **Establish the terms.** The application identifies the catalogue item and duration, and asks Maya to clarify anything uncertain.
+3. **Present the decision.** Priya sees the requester and complete terms, after a check that she may decide this case.
+4. **Record approval.** ServiceMind saves what Priya accepted and the allocation it now owes.
+5. **Track the provider operation.** ServiceMind ties the provider's reference to the intended operation.
+6. **Expose the result.** Maya sees the database as available, with the details she may use.
 
 ## Follow the case through a change of terms
 
-Return to the point before approval in the control history. Maya now changes the request from seven days to three. Her case keeps its identity. This changed-terms history is the one we carry into the implementation chapters. The original ticket and the accepted terms serve different purposes. The ticket explains how the request began. The revision introduced above identifies the complete terms presented for a decision.
+Return to the open review between steps 3 and 4. Maya changes seven days to three while Priya still has the seven-day page open. The case keeps its identity, and later chapters follow this changed history. A **review revision** identifies the complete terms presented for a decision, so the seven-day terms are revision 1 and the three-day terms are revision 2.
 
-Suppose Priya still has the seven-day page open. She can be the right manager and still be looking at the wrong version. If she clicks **Approve**, ServiceMind can ask her to reopen the case and review the three-day version. It must be possible to tell later whether there was a decision about those three days or merely an attempt to approve an outdated page.
+Priya can be the right manager and still be looking at the wrong version. If she clicks **Approve**, ServiceMind asks her to reopen the case, because her approval names revision 1. The record must later show whether she decided about three days or tried to approve an outdated page. The same separation applies when an assistant suggests a duration, or when Daniel presents evidence that he completed a course. Each source answers a different question, and the application owns the rules for accepting it.
 
-The same separation will matter when somebody besides Maya supplies information. An assistant can suggest a duration from ticket text. Daniel can present evidence that he completed a course. Each contribution answers a different question about a case. The rules for accepting those facts still belong to the application.
-
-Save the complete listing as Chapter01.cs outside another project. With .NET 10, run `dotnet run --file Chapter01.cs`.
-
-The listing gives each kind of contribution one owner. Maya's three-day terms are review revision 2, while the seven-day page Priya still has open shows revision 1. Before running it, predict the outcome for the ticket's claim that Priya agreed.
+The listing below, ClaimSources.cs, gives each kind of claim one owner. Before you run it, predict the outcome for the ticket's claim that Priya agreed.
 
 ```csharp
 // Maya changed seven days to three, so her case is at review revision 2.
@@ -179,25 +145,144 @@ static class Intake
 }
 ```
 
-The same words lead to different outcomes because each source answers a different question. Seven days from the assistant is only a candidate. Priya's own approval is stale when it names revision 1. A provider result means Ready only after an approval exists.
+Seven days from the assistant is only a candidate. Priya's own approval is stale when it names revision 1. A provider result means Ready only after an approval exists.
+
+## Ask what survives an interruption
+
+Alex demonstrates an approval screen that saves Priya's decision, asks the provider for the database and emails Maya. Oliver, who investigates stalled work, asks him to repeat it with the email system down. Priya's screen now reports an error, and she cannot tell whether her decision was saved or what a second click would do.
+
+A **durable** record survives the application stopping and starting again. A **transaction** groups changes that must become durable together, and a **commit** accepts them as one unit. Work the application has accepted but still owes, such as the email and the allocation, is a **pending obligation**. If only the approval is durable, an operator must guess what should have followed it.
+
+Now move the interruption to the provider, which creates the database but loses its response. A **timeout** means the caller stopped waiting, so ServiceMind cannot tell whether the allocation happened, and repeating the request could create a second database. An operation identity lets Alex query the provider or reconcile the outcome.
+
+| Interruption | What the user needs | What the design must retain |
+| --- | --- | --- |
+| After submission | A way to find the case | Case identity and submitted information |
+| After approval | A truthful pending status | Decision and unfinished allocation |
+| After provider acceptance | Protection against a repeated allocation | Operation identity and reconciliation state |
+
+ServiceMind therefore commits the decision with its obligations before it answers Priya. A **worker**, a background process, then discovers and continues the pending work, as Figure 1.3 shows for the email.
+
+```mermaid
+sequenceDiagram
+    accTitle: Figure 1.3
+    accDescr: The approval operation receives confirmation that both the decision and the notification obligation committed, then answers Priya. A worker later discovers the pending notification. Delivery can fail and be attempted again while the recorded approval stands.
+    participant P as Priya
+    participant A as Approval operation
+    participant D as Durable store
+    participant N as Notification worker
+    P->>A: Approve current terms
+    A->>D: Record decision and notification obligation
+    D-->>A: Commit confirmed
+    A-->>P: Approval recorded
+    N->>D: Discover pending notification
+    N->>N: Delivery fails
+    Note over D,N: Decision remains recorded and notification remains pending
+    N->>N: Retry when the dependency recovers
+```
+
+*Figure 1.3. The design records accepted work before acknowledging it, so notification recovery happens after the reviewer has confirmation. The outbox exercise in Chapter 12 tests the local commit that makes later delivery possible.*
+
+The cost is more state and a backlog that someone must monitor. It is worthwhile here because an email outage should not make a manager repeat a business decision. An emergency workflow that promises confirmed delivery to an on-call responder could reasonably choose otherwise.
+
+## Describe the qualities each operation needs
+
+Alex's demonstration met its **functional requirement**: a manager can approve a request. It failed a **quality attribute**, a property of how the operation behaves, which here is keeping the decision recoverable during an email outage. A **constraint** limits the team's choices, such as requiring the first exercise to run on a developer's computer. Together these are the **architectural forces** that shape a design. A quality guides a design only once it is stated for an operation.
+
+| Attribute | Question for ServiceMind | Observation that supports an answer |
+| --- | --- | --- |
+| Maintainability | How widely does a catalogue-rule change spread? | The rule has one owner and known tests. |
+| Reliability | Can accepted work disappear after restart? | Approval and the pending allocation remain recoverable. |
+| Availability | Can a reviewer act while notifications are unavailable? | Approval can commit and notification remains pending. |
+| Security | Can a manager read a case in another tenant? | The lookup and response preserve that boundary. |
+| Performance | How long does an operation take? | Latency and error rate for a stated workload |
+| Operability | Can support locate a delayed allocation? | The case leads to its operation and latest known outcome. |
+
+**Maintainability** depends on **cohesion**, how closely the responsibilities in a component belong together, and **coupling**, the dependencies between components. Shortening the maximum duration to five days should change one authoritative rule, not three endpoint limits. Part II groups code around individual operations, called **vertical slices**.
+
+**Availability** belongs to an operation. With the provider down, Priya can still approve because the decision and allocation instruction commit. With the case database down as well, the service cannot promise a saved decision. A **health probe**, a check that a service is running, says nothing about work that has waited an hour.
+
+**Security** depends on relationships. Authentication establishes who the caller is, and authorisation decides what that caller may do with this case. Sarah, the security architect, notices that the demonstration loads any case from the number in the browser address. Approval needs the caller's verified tenant and team assignment, and reviewers may not approve their own requests. An assistant acting for Priya keeps its own identity.
+
+**Performance** needs a stated **workload**, the operations, data and arrival pattern being measured. **Latency** is the time one operation takes, and **throughput** counts operations completed per unit of time. “Fast onboarding” mixes a quick eligibility check, a manager's review and minutes of provider work, so Chapter 33 measures a first response separately from the allocation journey. Every mechanism added for a quality, such as a broker or a local model, brings its own work, so tie each cost to a requirement.
+
+## Walk through an architectural review
+
+An **architectural scenario** makes a quality requirement concrete. Apply one to the approval path.
+
+1. **Name the operation and disturbance.** Priya approves the current terms while email is down.
+2. **Choose the expected behaviour.** Priya receives confirmation and the notification remains recoverable.
+3. **Identify the structure.** The decision and notification obligation commit together, and a worker retries the obligation.
+4. **Define the evidence and cost.** Repeating approval leaves one decision, the pending work is visible and someone owns the backlog.
+
+The listing below, DesignReview.cs, applies this scenario and the earlier constraint to three designs. Predict which design survives.
+
+```csharp
+// Scenario: Priya approves while one dependency is down.
+// Constraint: the first exercise must run on a developer's computer.
+var direct = new Design("email in the request", KeepsObligation: false, NeedsCloud: false);
+var cloud = new Design("managed cloud queue", KeepsObligation: true, NeedsCloud: true);
+var outbox = new Design("decision with obligation", KeepsObligation: true, NeedsCloud: false);
+
+var cases = new[]
+{
+    (direct, Outage.Nothing, Reply.Recorded),
+    (direct, Outage.Email, Reply.ErrorAfterSave),
+    (cloud, Outage.Email, Reply.BreaksConstraint),
+    (outbox, Outage.Email, Reply.RecordedEmailPending),
+    (outbox, Outage.Database, Reply.NotRecorded)
+};
+
+foreach (var (design, outage, expected) in cases)
+{
+    var actual = Review.Answer(design, outage);
+    Console.WriteLine($"{design.Name}, {outage.ToString().ToLower()} down -> {actual}");
+    if (actual != expected)
+        throw new InvalidOperationException(design.Name);
+}
+
+var chosen = new[] { direct, cloud, outbox }.Single(Review.Acceptable);
+Console.WriteLine($"Chosen: {chosen.Name}");
+if (chosen != outbox)
+    throw new InvalidOperationException("Wrong design chosen.");
+
+record Design(string Name, bool KeepsObligation, bool NeedsCloud);
+enum Outage { Nothing, Email, Database }
+enum Reply { Recorded, RecordedEmailPending, NotRecorded, ErrorAfterSave, BreaksConstraint }
+
+static class Review
+{
+    public static Reply Answer(Design design, Outage outage)
+    {
+        if (design.NeedsCloud) return Reply.BreaksConstraint;
+        if (outage == Outage.Database) return Reply.NotRecorded;
+        if (outage == Outage.Nothing) return Reply.Recorded;
+        return design.KeepsObligation ? Reply.RecordedEmailPending : Reply.ErrorAfterSave;
+    }
+
+    // A design passes when no outage leaves Priya unsure and no constraint is broken.
+    public static bool Acceptable(Design design) => Enum.GetValues<Outage>()
+        .All(outage => Answer(design, outage)
+            is not (Reply.ErrorAfterSave or Reply.BreaksConstraint));
+}
+```
+
+Its first two output lines replay Oliver's request. With the decision store down, the chosen design reports NotRecorded rather than a confirmation it cannot honour. A cross-tenant read needs a different review: its expected outcome is a denial that discloses nothing, which depends on a scoped lookup rather than a worker.
 
 ## Exercise the reasoning
 
-Consider a request for access to a source repository. The ticket says that the project lead agreed in chat.
-
-Write down what the ticket establishes, what the project lead must confirm and what the repository provider must report. Then interrupt the process immediately after approval. Describe what the employee should see and what an operator needs to resume the work.
-
-Try writing the employee’s status twice. Immediately after the decision, “Your contributor access was approved and is waiting to be granted” is accurate. “You can push a change now” would need evidence from the repository provider. A day later the employee might be able to push, yet Alex still needs to know which grant enabled it. That distinction matters if Maya already had access when this ticket arrived. Save the requested role, the reviewed terms and the provider’s grant as separately identifiable facts.
+Take a request for repository access whose ticket says the project lead agreed in chat. Write down what the ticket establishes, what the lead must confirm and what the repository provider must report. Then word the employee's status just after approval. “Approved and waiting to be granted” is accurate, but “you can push now” needs the provider's evidence. Finally, write an architectural scenario for a support dashboard that shows an old status while its update consumer is paused. Decide what its Retry button must check before it acts.
 
 ## Run, expect, break
 
-**Run.** Save the listing from "Follow the case through a change of terms" as Chapter01.cs in an empty directory outside another project, then run it from that directory.
+**Run.** Save the two listings as ClaimSources.cs and DesignReview.cs in one empty directory outside another project. With .NET 10, run both from that directory.
 
 ```powershell
-dotnet run --file Chapter01.cs
+dotnet run --file ClaimSources.cs
+dotnet run --file DesignReview.cs
 ```
 
-**Expect.** Eight lines and no exception. The three approval lines show that a decision needs both the right source and the current terms:
+**Expect.** Neither program throws an exception. ClaimSources.cs prints eight lines, and its three approval lines show that a decision needs both the right source and the current terms:
 
 ```text
 ticket says Priya agreed -> Refused
@@ -205,8 +290,19 @@ Priya approves revision 2 -> Approved
 Priya approves the seven-day page -> Stale
 ```
 
-**Break.** In `Intake.Accept`, change `("Priya", "approval") => Outcome.Approved,` to `(_, "approval") => Outcome.Approved,` and run it again. The fourth line becomes `ticket says Priya agreed -> Approved`, and the program stops with `System.InvalidOperationException: ticket says Priya agreed`. A rule that reads only what a message claims, and not who supplied it, turns Maya's report of a conversation into Priya's decision. Apply the same test to the repository-access exercise above: name the source of each fact before recording it.
+DesignReview.cs prints five scenario lines, then the choice:
 
-Chapter 2 turns these observations into architectural requirements. We will examine how reliability, security and ease of change influence the design, and why improving one property can create work elsewhere.
+```text
+email in the request, nothing down -> Recorded
+email in the request, email down -> ErrorAfterSave
+managed cloud queue, email down -> BreaksConstraint
+decision with obligation, email down -> RecordedEmailPending
+decision with obligation, database down -> NotRecorded
+Chosen: decision with obligation
+```
 
-[Book contents](../CONTENTS.md) · [Next chapter](02-understanding-the-forces-that-shape-software-architecture.md)
+**Break.** In `Intake.Accept`, change `("Priya", "approval") => Outcome.Approved,` to `(_, "approval") => Outcome.Approved,` and run ClaimSources.cs again. The fourth line becomes `ticket says Priya agreed -> Approved`, and the program stops with `System.InvalidOperationException: ticket says Priya agreed`. A rule that reads what a message claims, but not who supplied it, turns Maya's report of a conversation into Priya's decision. Then delete `if (design.NeedsCloud) return Reply.BreaksConstraint;` from `Review.Answer` and run DesignReview.cs again. The third line becomes `managed cloud queue, email down -> RecordedEmailPending`, and the program stops with `System.InvalidOperationException: managed cloud queue`. Without the constraint, the cloud design looks as reliable as the chosen one, so a review must check stated constraints as well as quality scenarios.
+
+Chapter 2, “Introducing ServiceMind, our reference application”, runs the first part of ServiceMind on your own computer. You will submit Maya's catalogue line as different callers and see two decisions this chapter kept apart: who may ask, and whether the terms meet the rule.
+
+[Book contents](../CONTENTS.md) · [Next chapter](02-introducing-servicemind-our-reference-application.md)

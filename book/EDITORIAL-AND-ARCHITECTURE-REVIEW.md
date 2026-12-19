@@ -1,5 +1,7 @@
 # Editorial and architecture review, December 2026
 
+> This review uses the forty-chapter numbering that preceded the December 2026 restructure to thirty-eight chapters. Its links point to the renamed chapter files.
+
 This review covers the forty chapters, the front matter, the reference architecture and the companion source. Six independent reviewers each took one batch. Five covered chapter ranges and one audited the companion code against the architecture the book teaches. High-severity claims were then checked against the files. The [findings register](EDITORIAL-AND-ARCHITECTURE-REVIEW-FINDINGS.md) lists every finding with file and line, severity, confidence and a suggested fix. This document gives the synthesis, the proposed book structure and the proposed companion architecture.
 
 This is an editorial planning document. It is not part of the reader edition.

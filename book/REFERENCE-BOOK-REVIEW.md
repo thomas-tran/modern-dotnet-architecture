@@ -1,5 +1,7 @@
 # What makes the ServiceMind case worth following
 
+> This review uses the forty-chapter numbering that preceded the December 2026 restructure to thirty-eight chapters. Its links point to the renamed chapter files.
+
 The manuscript is most engaging when two people can look at the same system and reach different, defensible conclusions. Maya sees an empty activity panel. Priya knows she approved. A developer who can explain both observations has learned something they can use. Chapter 16 already achieves this. Use that standard when editing the surrounding chapters.
 
 ## What the reference books contribute

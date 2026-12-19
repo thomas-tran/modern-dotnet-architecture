@@ -6,31 +6,31 @@ Start with the [eligibility lab](../guide/01-onboarding-eligibility.md) to run S
 
 The full onboarding demo lets you switch between Maya, Priya, Daniel and the operator. Run it before the individual lessons if you want to see how a saved approval, independently delivered work, and training evidence fit together. [Run the ServiceMind demo](../guide/02-servicemind-demo.md)
 
-The remaining labs extend ServiceMind from Maya's onboarding into a service desk. Each one applies reasoning from the chapters it lists to a different workflow. [Companion labs and pilot evidence](COMPANION-LABS.md) collects the related notes chapter by chapter.
+The remaining labs use the service desk sample, a separate solution in `samples/ServiceMind.ServiceDesk` that extends ServiceMind from Maya's onboarding into IT service management. Build it on its own, following its README. Each lab applies reasoning from the chapters it lists to a different workflow. [Companion labs and pilot evidence](COMPANION-LABS.md) collects the related notes chapter by chapter.
 
-After Chapter 17, try the headset request in the same app. Reproduce a stale review, then trace the decision, manual dispatch task and requester’s receipt. [Run the headset request lab](../guide/03-headset-request.md)
+After Chapter 15, try the headset request in the sample. Reproduce a stale review, then trace the decision, manual dispatch task and requester’s receipt. [Run the headset request lab](../samples/ServiceMind.ServiceDesk/guide/03-headset-request.md)
 
-After Chapter 23, find a VPN or payroll article and trace it into a draft. Withdraw the revision and recheck both the citation and the draft. [Run the knowledge and copilot lab](../guide/05-knowledge-copilot.md)
+After Chapter 22, find a VPN or payroll article and trace it into a draft. Withdraw the revision and recheck both the citation and the draft. [Run the knowledge and copilot lab](../samples/ServiceMind.ServiceDesk/guide/05-knowledge-copilot.md)
 
-After Chapter 31, hand off a VPN incident without resetting its deadline, acknowledge a critical alert and compare a payroll status lookup with a confirmed repair. [Run the service desk lab](../guide/04-service-desk.md)
+After Chapter 29, hand off a VPN incident without resetting its deadline, acknowledge a critical alert and compare a payroll status lookup with a confirmed repair. [Run the service desk lab](../samples/ServiceMind.ServiceDesk/guide/04-service-desk.md)
 
-After Chapters 24 and 32, test which queue can act after a handoff and verify records in a restored PostgreSQL database. [Run the permissions and recovery lab](../guide/06-queue-permissions-and-recovery.md)
+After Chapters 21 and 30, test which queue can act after a handoff and verify records in a restored PostgreSQL database. [Run the permissions and recovery lab](../samples/ServiceMind.ServiceDesk/guide/06-queue-permissions-and-recovery.md)
 
-The [React workspace](../guide/07-workspace.md) shows these workflows in a shared employee and analyst application. Each companion lab also retains its original lightweight browser page.
+The [React workspace](../samples/ServiceMind.ServiceDesk/guide/07-workspace.md) shows these workflows in a shared employee and analyst application. Each companion lab also retains its original lightweight browser page.
 
-After Chapters 21, 24 and 32, extend the incident history into a problem, trace the dependency impact of a proposed change, and observe why the reviewer must reassess after configuration changes. The [problem, change and CMDB lab](../guide/08-problem-change-cmdb.md) uses the React analyst workspace and the production-profile SQL schema.
+After Chapters 18, 21 and 30, extend the incident history into a problem, trace the dependency impact of a proposed change, and observe why the reviewer must reassess after configuration changes. The [problem, change and CMDB lab](../samples/ServiceMind.ServiceDesk/guide/08-problem-change-cmdb.md) uses the React analyst workspace and the production-profile SQL schema.
 
-After Chapters 17, 23 and 32, run the [major incident and recovery lab](../guide/09-major-incident-recovery.md). Inspect diagnostic citations, a separated public status message, an independently approved recovery run, and the committed workflow state after restart and requester verification.
+After Chapters 15, 22 and 30, run the [major incident and recovery lab](../samples/ServiceMind.ServiceDesk/guide/09-major-incident-recovery.md). Inspect diagnostic citations, a separated public status message, an independently approved recovery run, and the committed workflow state after restart and requester verification.
 
-After Chapters 18, 24, 35 and 36, use the [analytics and SLA lab](../guide/10-analytics-sla.md) to compare role-scoped aggregate projections, captured deadlines, a time-split survival estimate and measured PostgreSQL analytics under a labelled synthetic workload.
+After Chapters 16, 21, 33 and 34, use the [analytics and SLA lab](../samples/ServiceMind.ServiceDesk/guide/10-analytics-sla.md) to compare role-scoped aggregate projections, captured deadlines, a time-split survival estimate and measured PostgreSQL analytics under a labelled synthetic workload.
 
-After Chapters 12, 17, 24, 29, 31, 32 and 35, run the [business-calendar and managed remediation lab](../guide/11-business-calendar-integrations-remediation.md). Inspect regional working hours, immutable SLA binding, signed application-role ingestion, independent approval and separately verified provider health. Live provider integration and Azure qualification remain release gates.
+After Chapters 10, 15, 21, 27, 29, 30 and 33, run the [business-calendar and managed remediation lab](../samples/ServiceMind.ServiceDesk/guide/11-business-calendar-integrations-remediation.md). Inspect regional working hours, immutable SLA binding, signed application-role ingestion, independent approval and separately verified provider health. Live provider integration and Azure qualification remain release gates.
 
-After Chapters 12, 15, 24, 29, 31, 32, 35 and 36, run the [enterprise inventory, discovery and paging lab](../guide/12-inventory-discovery-paging.md). Inspect cross-queue dependency impact, source-scoped observations, reviewed configuration updates and durable external paging. The local provider fixture verifies ambiguous replies and rate limits.
+After Chapters 10, 13, 21, 27, 29, 30, 33 and 34, run the [enterprise inventory, discovery and paging lab](../samples/ServiceMind.ServiceDesk/guide/12-inventory-discovery-paging.md). Inspect cross-queue dependency impact, source-scoped observations, reviewed configuration updates and durable external paging. The local provider fixture verifies ambiguous replies and rate limits.
 
-After Chapters 18, 23, 24, 31, 32, 35 and 36, run the [governed AI automation lab](../guide/13-governed-ai-automation-and-qualification.md). Compare the fixed rules baseline with a reproducibly trained classifier, inspect independent deployment and remediation decisions, and follow the proposal through verified recovery. Production model calibration and actual provider qualification remain release gates.
+After Chapters 16, 21, 22, 29, 30, 33 and 34, run the [governed AI automation lab](../samples/ServiceMind.ServiceDesk/guide/13-governed-ai-automation-and-qualification.md). Compare the fixed rules baseline with a reproducibly trained classifier, inspect independent deployment and remediation decisions, and follow the proposal through verified recovery. Production model calibration and actual provider qualification remain release gates.
 
-After Chapters 24 and 29–36, run the [live pilot qualification lab](../guide/14-live-pilot-qualification.md). Compare planned release gates with actual deployment receipts and independent evidence decisions. Live cloud and provider evidence is outside this edition.
+After Chapters 21 and 27–34, run the [live pilot qualification lab](../samples/ServiceMind.ServiceDesk/guide/14-live-pilot-qualification.md). Compare planned release gates with actual deployment receipts and independent evidence decisions. Live cloud and provider evidence is outside this edition.
 
 | Area | Exercise | What it covers |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ Use the [companion source](https://github.com/thomas-tran/modern-dotnet-architec
 
 ## Find the right exercise
 
-Run the console lessons from the companion repository root using `dotnet run -c Release --project src/ServiceMind.Lessons -- <command>`. Chapter 10 explains the shared helpers and initial build. The project supplies each full class. Chapters 14, 20 and 22 print selected passages beside the decisions they explain. Run the project command to exercise the whole lesson.
+Run the console lessons from the companion repository root using `dotnet run -c Release --project src/ServiceMind.Lessons -- <command>`. Chapter 9 explains the shared helpers and initial build. The project supplies each full class. Chapters 12, 17 and 20 print selected passages beside the decisions they explain. Run the project command to exercise the whole lesson.
 
 | Ch. | Lesson command or source | Tools or input |
 | --- | --- | --- |
@@ -62,11 +62,11 @@ Run the console lessons from the companion repository root using `dotnet run -c 
 | 26 | challenge | SQLite acceptance model after protocol verification |
 | 35 | backlog; backlog 40 40 60 | Constant-rate calculation; equal-capacity variant deliberately fails |
 
-Standalone file-based C# lessons run outside another C# project. Chapter 26 creates a directory under artifacts and copies its package configuration explicitly. The browser host, console project, publishing commands and PowerShell scripts use the companion repository root.
+Standalone file-based C# lessons run outside another C# project. Chapter 23 creates a directory under artifacts and copies its package configuration explicitly. The browser host, console project, publishing commands and PowerShell scripts use the companion repository root.
 
 ## Follow the sender into the receiver
 
-The [Chapter 14 producer](chapters/14-reliable-messaging-with-the-transactional-outbox.md) and [Chapter 15 consumer](chapters/15-idempotency-inboxes-and-duplicate-delivery.md) share `artifacts/reader-labs/lab.db`. Run the two commands in order with the same new filename. The receiver processes the exact M9 and E9 payloads committed by the sender.
+The [Chapter 12 producer](chapters/12-reliable-messaging-with-the-transactional-outbox.md) and [Chapter 13 consumer](chapters/13-idempotency-inboxes-and-duplicate-delivery.md) share `artifacts/reader-labs/lab.db`. Run the two commands in order with the same new filename. The receiver processes the exact M9 and E9 payloads committed by the sender.
 
 To repeat, choose another fresh filename. The producer refuses to overwrite its previous result, and the receiver creates its tables once. Their C# classes share the connection and transaction helpers in LessonSupport.cs.
 
@@ -78,19 +78,19 @@ From PowerShell 7 in the repository root:
 & ./scripts/Test-Companion.ps1
 ```
 
-The script checks printed C# against companion source, builds and exercises every mechanism lesson, runs the deliberate failure variants and compiles the standalone policy, delegated-read and credential listings. With the two Windows executables from Chapter 34, add HTTP parity:
+The script checks printed C# against companion source, builds and exercises every mechanism lesson, runs the deliberate failure variants and compiles the standalone policy, delegated-read and credential listings. With the two Windows executables from Chapter 32, add HTTP parity:
 
 ```powershell
 & ./scripts/Test-Companion.ps1 -Binary artifacts/jit/ServiceMind.Eligibility.exe,artifacts/aot/ServiceMind.Eligibility.exe
 ```
 
-Chapter 35 uses `benchmarks/Measure-Startup.ps1` for a separate performance experiment. Passing the functional checks does not establish a performance result.
+Chapter 33 uses `benchmarks/Measure-Startup.ps1` for a separate performance experiment. Passing the functional checks does not establish a performance result.
 
 ## Verify selected evidence and messaging configuration
 
-[Chapter 26](chapters/26-verifying-contractor-credentials.md) issues synthetic credentials, withholds the score and rejects wrong challenge, wrong audience and changed disclosure. The separate C# SQLite lesson models one-time local acceptance after verification. It does not authenticate the account or connect the protocol to the application host.
+[Chapter 23](chapters/23-accepting-verifiable-evidence-from-outside-your-boundary.md) issues synthetic credentials, withholds the score and rejects wrong challenge, wrong audience and changed disclosure. The separate C# SQLite lesson models one-time local acceptance after verification. It does not authenticate the account or connect the protocol to the application host.
 
-The [Azure messaging files](../infra/azure/README.md) match Chapter 30's Bicep and manual preview example. Compilation checks the template. A complete deployment still needs the application hosts, data adapters and actual allowed and denied identity tests.
+The [Azure messaging files](../infra/azure/README.md) match Chapter 28's Bicep and manual preview example. Compilation checks the template. A complete deployment still needs the application hosts, data adapters and actual allowed and denied identity tests.
 
 ## Architecture decision index
 
@@ -98,12 +98,12 @@ An architecture decision record captures the context, alternatives, choice and c
 
 | Decision | Read the rationale |
 | --- | --- |
-| Organise a greenfield application around capabilities | [Chapter 4](chapters/04-choosing-an-architecture-for-a-greenfield-dotnet-application.md) and [Chapter 8](chapters/08-designing-a-modular-monolith.md) |
-| Apply dependency inversion selectively | [Chapter 7](chapters/07-combining-vertical-slices-with-clean-architecture.md) |
-| Preserve approval and outgoing duties together | [Chapter 14](chapters/14-reliable-messaging-with-the-transactional-outbox.md) |
-| Constrain AI interpretation and tool authority | [Chapter 20](chapters/20-designing-structured-and-deterministic-ai-integrations.md) and [Chapter 23](chapters/23-governing-agent-identity-capabilities-and-human-approval.md) |
-| Accept selected external training evidence | [Chapter 26](chapters/26-verifying-contractor-credentials.md) |
-| Qualify cloud hosting and runtime performance independently | [Chapter 29](chapters/29-mapping-the-reference-architecture-to-azure.md) and [Chapter 35](chapters/35-measuring-application-and-workflow-performance.md) |
+| Organise a greenfield application around capabilities | [Chapter 3](chapters/03-choosing-an-architecture-for-a-greenfield-dotnet-application.md) and [Chapter 7](chapters/07-designing-a-modular-monolith.md) |
+| Apply dependency inversion selectively | [Chapter 6](chapters/06-combining-vertical-slices-with-clean-architecture.md) |
+| Preserve approval and outgoing duties together | [Chapter 12](chapters/12-reliable-messaging-with-the-transactional-outbox.md) |
+| Constrain AI interpretation and tool authority | [Chapter 17](chapters/17-obtaining-and-validating-structured-model-output.md), [Chapter 19](chapters/19-exposing-application-capabilities-as-tools.md) and [Chapter 22](chapters/22-governing-agent-identity-capabilities-and-human-approval.md) |
+| Accept selected external training evidence | [Chapter 23](chapters/23-accepting-verifiable-evidence-from-outside-your-boundary.md) |
+| Qualify cloud hosting and runtime performance independently | [Chapter 27](chapters/27-mapping-the-reference-architecture-to-azure.md) and [Chapter 33](chapters/33-measuring-application-and-workflow-performance.md) |
 
 ## Corrections
 

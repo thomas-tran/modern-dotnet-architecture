@@ -69,8 +69,13 @@ public sealed partial class IntakeAnalysis : IDisposable
     {
         var parsed = value.ToLowerInvariant() switch
         {
-            "one" => 1, "two" => 2, "three" => 3, "four" => 4,
-            "five" => 5, "six" => 6, "seven" => 7,
+            "one" => 1,
+            "two" => 2,
+            "three" => 3,
+            "four" => 4,
+            "five" => 5,
+            "six" => 6,
+            "seven" => 7,
             _ => int.TryParse(value, out var number) ? number : 0
         };
         return parsed is >= 1 and <= 7 ? parsed : null;

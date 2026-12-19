@@ -29,8 +29,8 @@ def main():
     if outline(contents) != proposal:
         raise ValueError("Contents differ from the part names, chapter titles or order in the proposal")
     chapters = dict(item for _, rows in proposal for item in rows)
-    if len(proposal) != 8 or list(chapters) != list(range(1, 41)):
-        raise ValueError("Expected eight parts and forty consecutive chapters")
+    if len(proposal) != 8 or list(chapters) != list(range(1, 39)):
+        raise ValueError("Expected eight parts and thirty-eight consecutive chapters")
     seen = set()
     for path in (BOOK / "chapters").glob("*.md"):
         n = int(path.name.split("-", 1)[0])

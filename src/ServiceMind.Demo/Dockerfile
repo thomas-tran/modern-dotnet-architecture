@@ -7,7 +7,7 @@ RUN npm run build
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /source
-COPY global.json NuGet.Config ./
+COPY global.json NuGet.Config Directory.Build.props Directory.Packages.props ./
 COPY src/ServiceMind.Demo/ServiceMind.Demo.csproj src/ServiceMind.Demo/
 RUN dotnet restore src/ServiceMind.Demo/ServiceMind.Demo.csproj
 COPY src/ServiceMind.Demo/ src/ServiceMind.Demo/

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The Requests module's rules. Domain tests call the pure policy and lifecycle. The other tests dispatch each
+    operation through Sinew against a temporary SQLite file per test, with a FakeTimeProvider for decision times and
+    receipt expiry, and read the file directly to see what committed. No Docker. The lab host's actor fixtures and
+    review policy are tested here too.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Requests\ServiceMind.Requests\ServiceMind.Requests.csproj" />
+    <ProjectReference Include="..\..\src\Hosts\ServiceMind.Requests.Api\ServiceMind.Requests.Api.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

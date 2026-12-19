@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/ServiceMind.Demo/ServiceMind.Demo.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Snapshots are read from, and on request rewritten in, the source tree. -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>SnapshotDirectory</_Parameter1>
+      <_Parameter2>$(MSBuildProjectDirectory)/Snapshots</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>DemoSourceDirectory</_Parameter1>
+      <_Parameter2>$(MSBuildProjectDirectory)/../../src/ServiceMind.Demo</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

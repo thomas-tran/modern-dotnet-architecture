@@ -1,0 +1,32 @@
+[
+  {
+    "type": "ServiceMind.Demo.LaunchPlanDelivery",
+    "name": "servicemind.plan-launch",
+    "version": 1,
+    "kind": "integration-event",
+    "queue": "servicemind-plan-work",
+    "payload": {
+      "SourceId": "0f8e5d7c6b5a49382716f5e4d3c2b1a0"
+    }
+  },
+  {
+    "type": "ServiceMind.Demo.TimelineDelivery",
+    "name": "servicemind.timeline-entry",
+    "version": 1,
+    "kind": "integration-event",
+    "queue": "servicemind-plan-timeline",
+    "payload": {
+      "SourceId": "0f8e5d7c6b5a49382716f5e4d3c2b1a0"
+    }
+  },
+  {
+    "type": "ServiceMind.Demo.NotificationDelivery",
+    "name": "servicemind.notification",
+    "version": 1,
+    "kind": "integration-event",
+    "queue": "servicemind-plan-notifications",
+    "payload": {
+      "SourceId": "0f8e5d7c6b5a49382716f5e4d3c2b1a0"
+    }
+  }
+]

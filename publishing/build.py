@@ -73,7 +73,7 @@ def get_sections():
             chapter = (f"chapter-{int(number):02}", f"book/{path}", f"{number}. {title}")
             chapters.append(chapter)
             parts[-1][1].append(chapter)
-    assert len(parts) == 8 and len(chapters) == 40
+    assert len(parts) == 8 and len(chapters) == 38
     front = [("introduction", "book/INTRODUCTION.md", "Introduction")]
     back = [
         ("reading-guide", "book/READING-GUIDE.md", "Diagram and example conventions"),

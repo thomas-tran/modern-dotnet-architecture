@@ -1,0 +1,47 @@
+name: .NET build, tests and format
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dotnet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore ServiceMind.slnx
+      - name: Build Release with warnings as errors
+        run: dotnet build ServiceMind.slnx -c Release --no-restore -warnaserror
+      - name: Run every test project under tests/
+        # Globbing picks up new test projects even before they are added to the solution. Directory.Build.props
+        # already treats warnings as errors; Microsoft Testing Platform would reject -warnaserror as a test option.
+        shell: bash
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          projects=(tests/*/*.csproj)
+          if [ ${#projects[@]} -eq 0 ]; then echo 'No test projects found.'; exit 1; fi
+          failed=()
+          for project in "${projects[@]}"; do
+            echo "::group::$project"
+            dotnet test --project "$project" -c Release || failed+=("$project")
+            echo "::endgroup::"
+          done
+          if [ ${#failed[@]} -gt 0 ]; then printf '::error::Tests failed: %s\n' "${failed[@]}"; exit 1; fi
+      - name: Check formatting
+        # The lesson sources are printed in the book line for line, so their layout follows the printed listing
+        # (scripts/Test-Companion.ps1 checks it) rather than the formatter.
+        run: |
+          dotnet format whitespace ServiceMind.slnx --verify-no-changes --exclude src/ServiceMind.Lessons
+          dotnet format style ServiceMind.slnx --verify-no-changes --exclude src/ServiceMind.Lessons

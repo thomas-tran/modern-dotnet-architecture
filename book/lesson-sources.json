@@ -1,16 +1,16 @@
 [
   {
-    "chapter": "book/chapters/10-modelling-business-rules-approvals-and-concurrency.md",
+    "chapter": "book/chapters/09-modelling-business-rules-approvals-and-concurrency.md",
     "block": 0,
     "source": "src/ServiceMind.Lessons/ApprovalRaceLesson.cs"
   },
   {
-    "chapter": "book/chapters/12-designing-event-contracts-and-integration-boundaries.md",
-    "block": 0,
+    "chapter": "book/chapters/10-commands-queries-events-and-their-contracts.md",
+    "block": 1,
     "source": "src/ServiceMind.Lessons/ContractLesson.cs"
   },
   {
-    "chapter": "book/chapters/14-reliable-messaging-with-the-transactional-outbox.md",
+    "chapter": "book/chapters/12-reliable-messaging-with-the-transactional-outbox.md",
     "block": 0,
     "source": "src/ServiceMind.Lessons/ProducerLesson.cs",
     "ranges": [
@@ -29,12 +29,12 @@
     ]
   },
   {
-    "chapter": "book/chapters/15-idempotency-inboxes-and-duplicate-delivery.md",
+    "chapter": "book/chapters/13-idempotency-inboxes-and-duplicate-delivery.md",
     "block": 0,
     "source": "src/ServiceMind.Lessons/ConsumerLesson.cs"
   },
   {
-    "chapter": "book/chapters/20-designing-structured-and-deterministic-ai-integrations.md",
+    "chapter": "book/chapters/17-obtaining-and-validating-structured-model-output.md",
     "block": 0,
     "source": "src/ServiceMind.Lessons/CandidateLesson.cs",
     "ranges": [
@@ -53,12 +53,12 @@
     ]
   },
   {
-    "chapter": "book/chapters/21-retrieval-augmented-generation-and-knowledge-boundaries.md",
+    "chapter": "book/chapters/18-retrieval-augmented-generation-and-knowledge-boundaries.md",
     "block": 0,
     "source": "src/ServiceMind.Lessons/RetrievalLesson.cs"
   },
   {
-    "chapter": "book/chapters/22-building-an-event-driven-ai-onboarding-agent.md",
+    "chapter": "book/chapters/20-building-an-event-driven-ai-onboarding-agent.md",
     "block": 0,
     "source": "src/ServiceMind.Lessons/PlanLesson.cs",
     "ranges": [
@@ -77,22 +77,22 @@
     ]
   },
   {
-    "chapter": "book/chapters/25-understanding-selective-disclosure-with-sd-jwt.md",
+    "chapter": "book/chapters/23-accepting-verifiable-evidence-from-outside-your-boundary.md",
     "block": 0,
     "source": "src/ServiceMind.Lessons/DisclosureLesson.cs"
   },
   {
-    "chapter": "book/chapters/26-verifying-contractor-credentials.md",
-    "block": 1,
+    "chapter": "book/chapters/23-accepting-verifiable-evidence-from-outside-your-boundary.md",
+    "block": 2,
     "source": "src/ServiceMind.Lessons/ChallengeLesson.cs"
   },
   {
-    "chapter": "book/chapters/35-measuring-application-and-workflow-performance.md",
+    "chapter": "book/chapters/33-measuring-application-and-workflow-performance.md",
     "block": 0,
     "source": "src/ServiceMind.Lessons/BacklogLesson.cs"
   },
   {
-    "chapter": "book/chapters/15-idempotency-inboxes-and-duplicate-delivery.md",
+    "chapter": "book/chapters/13-idempotency-inboxes-and-duplicate-delivery.md",
     "block": 1,
     "source": "src/ServiceMind.Demo/Fulfilment/WorkflowWorker.cs",
     "ranges": [
@@ -101,5 +101,217 @@
         116
       ]
     ]
+  },
+  {
+    "chapter": "book/chapters/05-understanding-vertical-slice-architecture.md",
+    "block": 0,
+    "source": "src/Modules/Requests/ServiceMind.Requests/Features/RequestsEndpoints.cs",
+    "ranges": [
+      [
+        25,
+        26
+      ]
+    ],
+    "dedent": true
+  },
+  {
+    "chapter": "book/chapters/05-understanding-vertical-slice-architecture.md",
+    "block": 1,
+    "source": "src/Modules/Requests/ServiceMind.Requests/Features/SubmitRequest.cs",
+    "ranges": [
+      [
+        8,
+        9
+      ]
+    ]
+  },
+  {
+    "chapter": "book/chapters/08-building-the-first-complete-feature-with-sinew.md",
+    "block": 0,
+    "source": "src/ServiceMind.Eligibility/Features/CheckEligibility.cs",
+    "ranges": [
+      [
+        5,
+        12
+      ]
+    ]
+  },
+  {
+    "chapter": "book/chapters/08-building-the-first-complete-feature-with-sinew.md",
+    "block": 1,
+    "source": "src/ServiceMind.Eligibility/Program.cs",
+    "ranges": [
+      [
+        10,
+        13
+      ],
+      [
+        24,
+        31
+      ],
+      [
+        37,
+        40
+      ]
+    ],
+    "dedent": true
+  },
+  {
+    "chapter": "book/chapters/09-modelling-business-rules-approvals-and-concurrency.md",
+    "language": "sql",
+    "block": 0,
+    "source": "src/Modules/Requests/ServiceMind.Requests/Persistence/PostgreSql/PostgreSqlRequestsStore.cs",
+    "ranges": [
+      [
+        223,
+        229
+      ]
+    ],
+    "dedent": true
+  },
+  {
+    "chapter": "book/chapters/12-reliable-messaging-with-the-transactional-outbox.md",
+    "block": 4,
+    "source": "src/Modules/Requests/ServiceMind.Requests/Persistence/PostgreSql/PostgreSqlRequestsStore.cs",
+    "ranges": [
+      [
+        64,
+        65
+      ]
+    ],
+    "dedent": true
+  },
+  {
+    "chapter": "book/chapters/12-reliable-messaging-with-the-transactional-outbox.md",
+    "block": 5,
+    "source": "src/Modules/Requests/ServiceMind.Requests/Features/ApproveRequest.cs",
+    "ranges": [
+      [
+        60,
+        80
+      ]
+    ],
+    "dedent": true
+  },
+  {
+    "chapter": "book/chapters/26-testing-the-architecture.md",
+    "block": 0,
+    "source": "tests/ServiceMind.Requests.UnitTests/Domain/ApprovalPolicyTests.cs",
+    "ranges": [
+      [
+        6,
+        21
+      ]
+    ]
+  },
+  {
+    "chapter": "book/chapters/26-testing-the-architecture.md",
+    "block": 1,
+    "source": "tests/ServiceMind.Requests.UnitTests/RetryReceiptTests.cs",
+    "ranges": [
+      [
+        75,
+        91
+      ]
+    ],
+    "dedent": true
+  },
+  {
+    "chapter": "book/chapters/26-testing-the-architecture.md",
+    "block": 2,
+    "source": "tests/ServiceMind.Requests.IntegrationTests/PostgresContainer.cs",
+    "ranges": [
+      [
+        10,
+        18
+      ]
+    ]
+  },
+  {
+    "chapter": "book/chapters/26-testing-the-architecture.md",
+    "block": 3,
+    "source": "tests/ServiceMind.Requests.IntegrationTests/ConditionalCommitTests.cs",
+    "ranges": [
+      [
+        178,
+        189
+      ]
+    ]
+  },
+  {
+    "chapter": "book/chapters/26-testing-the-architecture.md",
+    "block": 4,
+    "source": "tests/ServiceMind.Requests.IntegrationTests/ConditionalCommitTests.cs",
+    "ranges": [
+      [
+        114,
+        139
+      ]
+    ],
+    "dedent": true
+  },
+  {
+    "chapter": "book/chapters/26-testing-the-architecture.md",
+    "block": 5,
+    "source": "tests/ServiceMind.Api.Tests/CallerTests.cs",
+    "ranges": [
+      [
+        53,
+        65
+      ]
+    ],
+    "dedent": true
+  },
+  {
+    "chapter": "book/chapters/26-testing-the-architecture.md",
+    "block": 6,
+    "source": "tests/ServiceMind.ContractTests/BrokerMessageContractTests.cs",
+    "ranges": [
+      [
+        26,
+        46
+      ]
+    ],
+    "dedent": true
+  },
+  {
+    "chapter": "book/chapters/26-testing-the-architecture.md",
+    "block": 7,
+    "source": "tests/ServiceMind.ArchitectureTests/DomainPolicyTests.cs",
+    "ranges": [
+      [
+        31,
+        39
+      ]
+    ],
+    "dedent": true
+  },
+  {
+    "chapter": "book/chapters/26-testing-the-architecture.md",
+    "block": 8,
+    "source": "tests/ServiceMind.ArchitectureTests/OnboardingTableOwnershipTests.cs",
+    "ranges": [
+      [
+        53,
+        58
+      ],
+      [
+        95,
+        105
+      ]
+    ],
+    "dedent": true
+  },
+  {
+    "chapter": "book/chapters/26-testing-the-architecture.md",
+    "block": 10,
+    "source": "tests/ServiceMind.Requests.IntegrationTests/Engines.cs",
+    "ranges": [
+      [
+        142,
+        147
+      ]
+    ],
+    "dedent": true
   }
 ]

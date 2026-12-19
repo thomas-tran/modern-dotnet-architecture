@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    The reader-lab host of the Requests module: loopback only, synthetic actors from the X-Lab-Actor header, and one
+    SQLite file chosen with database. A Requests connection string selects PostgreSQL instead.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\Modules\Requests\ServiceMind.Requests\ServiceMind.Requests.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Sinew" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ServiceMind.Requests.UnitTests" />
+    <InternalsVisibleTo Include="ServiceMind.Api.Tests" />
+  </ItemGroup>
+</Project>

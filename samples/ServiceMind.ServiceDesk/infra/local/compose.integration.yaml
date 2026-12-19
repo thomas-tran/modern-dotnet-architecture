@@ -1,0 +1,19 @@
+# PostgreSQL for the service-desk production verification. The sample does not use a message broker.
+services:
+  postgres:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_DB: servicemind
+      POSTGRES_USER: servicemind_test
+      POSTGRES_PASSWORD: servicemind_integration_only
+    ports:
+      - "127.0.0.1:${SERVICEMIND_TEST_POSTGRES_PORT:-}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "servicemind_test", "-d", "servicemind"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+volumes:
+  postgres-data:

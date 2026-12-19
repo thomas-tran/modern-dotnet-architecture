@@ -6,11 +6,11 @@
 
 Qualify ServiceMind as a standalone internal service desk for one Entra tenant. Use the deployed application and its test record as the source for the ebook labs. Ship increments behind service and role boundaries. Keep technical sign-off independent of the publishing schedule.
 
-The operations modules add problem records, service-scoped configuration items and dependencies, and versioned change approvals. Assign `ServiceMind.ChangeReviewer` together with the specific Network Support or Payroll Support queue role to independent reviewers. The application checks the exact terms, current dependency assessment and window before recording implementation. Qualify inventory ownership, cross-service dependencies, graph sizing, live reviewer assignments, evidence retention and change execution integrations in the pilot. [Operations lab](../../guide/08-problem-change-cmdb.md)
+The operations modules add problem records, service-scoped configuration items and dependencies, and versioned change approvals. Assign `ServiceMind.ChangeReviewer` together with the specific Network Support or Payroll Support queue role to independent reviewers. The application checks the exact terms, current dependency assessment and window before recording implementation. Qualify inventory ownership, cross-service dependencies, graph sizing, live reviewer assignments, evidence retention and change execution integrations in the pilot. [Operations lab](../../samples/ServiceMind.ServiceDesk/guide/08-problem-change-cmdb.md)
 
-Major incident commanders and independent recovery reviewers require their corresponding specialist queue and `ServiceMind.MajorCommander` or `ServiceMind.RecoveryReviewer` role. The recovery worker runs in the web replicas and executes a bounded local-data recipe using serializable transactions, locked due rows and recorded approval expiry. Qualify live paging and public communications, replica scaling, directory session freshness, work backlog, escalation and operator recovery before enabling any external execution connector. [Major incident lab](../../guide/09-major-incident-recovery.md)
+Major incident commanders and independent recovery reviewers require their corresponding specialist queue and `ServiceMind.MajorCommander` or `ServiceMind.RecoveryReviewer` role. The recovery worker runs in the web replicas and executes a bounded local-data recipe using serializable transactions, locked due rows and recorded approval expiry. Qualify live paging and public communications, replica scaling, directory session freshness, work backlog, escalation and operator recovery before enabling any external execution connector. [Major incident lab](../../samples/ServiceMind.ServiceDesk/guide/09-major-incident-recovery.md)
 
-Assign `ServiceMind.AnalyticsViewer` for tenant-wide aggregate dashboards and `ServiceMind.SlaManager` with a specialist queue for policy publication. The production-profile model is an interpretable conditional recovery survival estimate. Scope aggregation and model observations before calculation; cap the prediction sample and withhold unsupported estimates. Validate business calendars, analytics query capacity, retention, privacy, calibration and drift under pilot workload. [Analytics and SLA lab](../../guide/10-analytics-sla.md)
+Assign `ServiceMind.AnalyticsViewer` for tenant-wide aggregate dashboards and `ServiceMind.SlaManager` with a specialist queue for policy publication. The production-profile model is an interpretable conditional recovery survival estimate. Scope aggregation and model observations before calculation; cap the prediction sample and withhold unsupported estimates. Validate business calendars, analytics query capacity, retention, privacy, calibration and drift under pilot workload. [Analytics and SLA lab](../../samples/ServiceMind.ServiceDesk/guide/10-analytics-sla.md)
 
 | Boundary | Production design | Evidence required before live use |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ Assign `ServiceMind.AnalyticsViewer` for tenant-wide aggregate dashboards and `S
 
 Once these gates pass, pilot the VPN, payroll and equipment workflows with a designated support team. Collect confirmed outcomes and operator effort before expanding service coverage. Add the deployed decisions and re-runnable evidence to the corresponding ebook labs.
 
-The [dedicated Azure pilot](../../infra/azure/PILOT.md) starts with synthetic data, a Consumption web app and private PostgreSQL. It uses the desk-only profile while the onboarding worker integrations are qualified separately.
+The [dedicated Azure pilot](../../samples/ServiceMind.ServiceDesk/infra/azure/PILOT.md) starts with synthetic data, a Consumption web app and private PostgreSQL. It deploys the service desk sample, which has no onboarding routes, while the onboarding worker integrations are qualified separately.
 
 ## Onboarding outcome
 
@@ -106,24 +106,24 @@ The next stage qualifies the actual provider effects using pilot targets and ser
 - Assign the two monitoring application roles to the specific authenticated workload identities. Qualify event volume, provider health accuracy, replay and tenant/target restrictions.
 - Qualify the production remediation adapter with a dedicated managed identity, exact service and target allowlist, independently reviewed recipes and idempotent operation ledger. Exercise operation loss, status reconciliation, unhealthy results, changed evidence, expiry, conflicting identities and provider failure.
 - Verify outstanding operations against provider evidence before enabling workers after database restore. Collect queue age, attempt counts, unknown operations, outcome latency and human intervention outcomes under pilot load. Measure new calendar and monitoring cohorts separately before permitting prediction estimates.
-- Use the [companion lab](../../guide/11-business-calendar-integrations-remediation.md) and [Azure pilot](../../infra/azure/PILOT.md).
+- Use the [companion lab](../../samples/ServiceMind.ServiceDesk/guide/11-business-calendar-integrations-remediation.md) and [Azure pilot](../../samples/ServiceMind.ServiceDesk/infra/azure/PILOT.md).
 
 ## Enterprise inventory and paging release gates
 
 - Qualify Azure collectors with dedicated application roles and Reader on their intended resource groups. Review the configuration boundaries and collector observation retention.
 - Confirm cross-service ownership, exact action authority, independent approval and graph scale. Re-evaluate pending decisions after dependency changes.
 - Configure distinct PagerDuty routing keys through Key Vault for designated test services. Verify external notification schedules, local responder identity, acknowledgement and resolution delivery, limits and ambiguous receipt investigation.
-- Restore with external paging and remediation disabled. Reconcile outstanding paging correlation keys and provider operations before enabling effects. [Companion lab](../../guide/12-inventory-discovery-paging.md).
+- Restore with external paging and remediation disabled. Reconcile outstanding paging correlation keys and provider operations before enabling effects. [Companion lab](../../samples/ServiceMind.ServiceDesk/guide/12-inventory-discovery-paging.md).
 
 ## Advanced automation release gates
 
 - Assign distinct AutomationManager and AutomationReviewer identities with the appropriate queue roles. Remediation operator and independent remediation reviewer roles remain the execution authorities.
 - Qualify each fixed recipe and target with its own provider allowlist. Test wrong tenant, signal, operator, incident and graph revision, revoked model deployment, withdrawn article and ambiguous provider outcome. Verify exact provider identity and health for each allowed action.
 - Run an independently labelled representative comparison against the rules baseline, including distribution shift and unsafe instructions. Review precision, coverage, abstentions, outcome and resource observations before enabling production learned-model promotion.
-- Review the service-scoped qualification evidence and resolve ambiguous receipts with the intended provider owner. Rehearse restore with outbound effects disabled and inspect retained model editions, evidence bindings and proposal links. [Companion lab](../../guide/13-governed-ai-automation-and-qualification.md).
+- Review the service-scoped qualification evidence and resolve ambiguous receipts with the intended provider owner. Rehearse restore with outbound effects disabled and inspect retained model editions, evidence bindings and proposal links. [Companion lab](../../samples/ServiceMind.ServiceDesk/guide/13-governed-ai-automation-and-qualification.md).
 
 ## Live pilot qualification evidence
 
 Record the eleven required deployment, identity, security, paging, remediation, scalability and recovery gates against the exact deployed image and deployment identity. Enterprise automation managers submit sanitized evidence references and hashes; independent enterprise automation reviewers compare the source artifacts and record decisions. A blocked or failed outcome remains an open release gate after acceptance of the evidence. Configuration evidence, device sign-in, actual recipient confirmation, provider effects, load and managed recovery each require the associated observations.
 
-Current live qualification blocker (18 December 2026 UTC). The cached Azure trial tenant was rejected by Entra with AADSTS90002. No dedicated pilot endpoint or live provider credentials were established. The local signed rehearsal can verify the review and persistence boundaries. Actual managed standby failover, point-in-time restore and provider effects require the newly authenticated dedicated pilot. [Pilot lab](../../guide/14-live-pilot-qualification.md).
+Current live qualification blocker (18 December 2026 UTC). The cached Azure trial tenant was rejected by Entra with AADSTS90002. No dedicated pilot endpoint or live provider credentials were established. The local signed rehearsal can verify the review and persistence boundaries. Actual managed standby failover, point-in-time restore and provider effects require the newly authenticated dedicated pilot. [Pilot lab](../../samples/ServiceMind.ServiceDesk/guide/14-live-pilot-qualification.md).

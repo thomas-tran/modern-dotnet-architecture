@@ -2,19 +2,7 @@ using System.Net;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Npgsql;
 using ServiceMind.Demo;
-using ServiceMind.Demo.Equipment;
-using ServiceMind.Demo.Knowledge;
-using ServiceMind.Demo.Operations;
-using ServiceMind.Demo.MajorIncidents;
-using ServiceMind.Demo.Analytics;
-using ServiceMind.Demo.Integrations;
-using ServiceMind.Demo.Inventory;
-using ServiceMind.Demo.Paging;
-using ServiceMind.Demo.Automation;
-using ServiceMind.Demo.ServiceDesk;
 using Sinew;
 using Sinew.Messaging;
 using Sinew.Store.PostgreSql;
@@ -29,7 +17,6 @@ var mode = config["ServiceMind:Profile"] ?? "demo";
 if (mode is not ("demo" or "integration" or "production"))
     throw new InvalidOperationException("Select demo, integration, or production.");
 var demo = mode == "demo";
-var deskOnly = !demo && config.GetValue<bool>("ServiceMind:DeskOnly");
 var profile = demo ? null : new ProductionProfile(config, mode == "integration");
 if (profile is not null && profile.Role is not ("web" or "worker" or "migrate"))
     throw new InvalidOperationException("Select a web, worker, or migrate role.");
@@ -50,20 +37,6 @@ if (profile?.Role == "migrate")
 {
     var sql = new Sql(database!);
     new DemoStore(sql).Initialise();
-    new EquipmentStore(sql).Initialise();
-    new IncidentStore(sql, TimeProvider.System).Initialise();
-    new PayrollStatusStore(sql, TimeProvider.System).Initialise();
-    new KnowledgeStore(sql, TimeProvider.System).Initialise();
-    AnalystCopilot.Initialise(sql);
-    OperationsData.Initialise(sql);
-    MajorData.Initialise(sql);
-    SlaData.Initialise(sql);
-    CalendarStore.Initialise(sql);
-    IntegrationData.Initialise(sql);
-    InventoryData.Initialise(sql);
-    PagingStore.Initialise(sql);
-    AutomationData.Initialise(sql);
-    PilotQualificationStore.Initialise(sql);
     await PostgreSqlSchema.EnsureAsync(database!, BrokerMessaging.Schema, TimeProvider.System, CancellationToken.None);
     return;
 }
@@ -78,19 +51,10 @@ var applicationSql = demo ? new Sql(Path.Combine(data!, "application.db")) : new
 if (demo)
 {
     var store = new DemoStore(applicationSql);
-    var equipment = new EquipmentStore(applicationSql);
-    var incidents = new IncidentStore(applicationSql, TimeProvider.System);
-    var payroll = new PayrollStatusStore(applicationSql, TimeProvider.System);
     var provider = new ProviderSimulator(Path.Combine(data!, "provider.db"));
     store.Initialise();
-    equipment.Initialise();
-    incidents.Initialise();
-    payroll.Initialise();
     provider.Initialise();
     builder.Services.AddSingleton(store);
-    builder.Services.AddSingleton(equipment);
-    builder.Services.AddSingleton(incidents);
-    builder.Services.AddSingleton(payroll);
     builder.Services.AddSingleton(provider);
     builder.Services.AddSingleton<IResourceProvider>(provider);
     builder.Services.AddHostedService<WorkflowWorker>();
@@ -99,9 +63,6 @@ else
 {
     builder.Services.AddSingleton(database!);
     builder.Services.AddSingleton(new DemoStore(applicationSql));
-    builder.Services.AddSingleton(new EquipmentStore(applicationSql));
-    builder.Services.AddSingleton(new IncidentStore(applicationSql, TimeProvider.System));
-    builder.Services.AddSingleton(new PayrollStatusStore(applicationSql, TimeProvider.System));
     builder.Services.AddHealthChecks().AddCheck<PostgreSqlReadiness>("postgresql");
     if (workerOnly)
     {
@@ -122,72 +83,8 @@ else
     }
 }
 
-var knowledge = new KnowledgeStore(applicationSql, TimeProvider.System);
-if (demo)
-{
-    knowledge.Initialise();
-    AnalystCopilot.Initialise(applicationSql);
-    OperationsData.Initialise(applicationSql);
-    MajorData.Initialise(applicationSql);
-    SlaData.Initialise(applicationSql);
-    CalendarStore.Initialise(applicationSql);
-    IntegrationData.Initialise(applicationSql);
-    InventoryData.Initialise(applicationSql);
-    PagingStore.Initialise(applicationSql);
-    AutomationData.Initialise(applicationSql);
-    PilotQualificationStore.Initialise(applicationSql);
-}
-builder.Services.AddSingleton(knowledge);
-builder.Services.AddSingleton(_ => new CopilotRanker(config, demo));
-builder.Services.AddSingleton(services =>
-    new AnalystCopilot(applicationSql, TimeProvider.System, services.GetRequiredService<CopilotRanker>()));
-builder.Services.AddSingleton(new CmdbStore(applicationSql, TimeProvider.System));
-builder.Services.AddSingleton(new ProblemStore(applicationSql, TimeProvider.System));
-builder.Services.AddSingleton(new ChangeStore(applicationSql, TimeProvider.System));
-builder.Services.AddSingleton(services => new OperationsAdvice(applicationSql, services.GetRequiredService<CopilotRanker>()));
-builder.Services.AddSingleton(new MajorIncidentStore(applicationSql,TimeProvider.System));
-builder.Services.AddSingleton(new RecoveryStore(applicationSql,TimeProvider.System));
-builder.Services.AddSingleton(services => new MajorDiagnosis(applicationSql,services.GetRequiredService<CopilotRanker>()));
-builder.Services.AddSingleton(new SlaStore(applicationSql,TimeProvider.System));
-builder.Services.AddSingleton(new AnalyticsStore(applicationSql,TimeProvider.System));
-builder.Services.AddSingleton(new PredictiveStore(applicationSql,TimeProvider.System));
-builder.Services.AddSingleton(new CalendarStore(applicationSql,TimeProvider.System));
-builder.Services.AddSingleton(new MonitoringStore(applicationSql,TimeProvider.System));
-IRemediationProvider remediationProvider=new DisabledRemediationProvider();
-if(demo)
-{
-    var simulator=new SimulatedRemediationProvider(new Sql(Path.Combine(data!,"provider.db")),TimeProvider.System);
-    simulator.Initialise();
-    remediationProvider=simulator;
-}
-else if(!workerOnly&&!string.IsNullOrWhiteSpace(config["Remediation:BaseUrl"]))
-    remediationProvider=new HttpRemediationProvider(config,profile!.Integration);
-builder.Services.AddSingleton<IRemediationProvider>(_=>remediationProvider);
-var recipeModel=new RecipeModel(demo||profile?.Integration==true||config.GetValue<bool>("Automation:PermitLearnedModel"));
-var remediationStore=new RemediationStore(applicationSql,TimeProvider.System,remediationProvider,recipeModel);
-builder.Services.AddSingleton(recipeModel);
-builder.Services.AddSingleton(remediationStore);
-builder.Services.AddSingleton(new AutomationStore(applicationSql,TimeProvider.System,recipeModel,remediationStore));
-builder.Services.AddSingleton(new DiscoveryStore(applicationSql,TimeProvider.System));
-IPagingProvider pagingProvider=new DisabledPagingProvider();
-if(demo)
-{
-    var simulator=new SimulatedPagingProvider(new Sql(Path.Combine(data!,"provider.db")));
-    simulator.Initialise();
-    pagingProvider=simulator;
-}
-else if(!workerOnly&&config["Paging:Mode"]=="pagerduty")
-    pagingProvider=new PagerDutyProvider(config,profile!.Integration);
-builder.Services.AddSingleton<IPagingProvider>(_=>pagingProvider);
-builder.Services.AddSingleton(new PagingStore(applicationSql,TimeProvider.System,pagingProvider));
-builder.Services.AddSingleton(new QualificationStore(applicationSql,TimeProvider.System,mode,remediationProvider,pagingProvider,recipeModel));
-builder.Services.AddSingleton(new PilotQualificationStore(applicationSql,TimeProvider.System,mode,config));
-
 if (!workerOnly)
 {
-    if(pagingProvider is not DisabledPagingProvider&&config.GetValue("Paging:WorkerEnabled",true))builder.Services.AddHostedService<PagingWorker>();
-    if(remediationProvider.Enabled&&config.GetValue("Remediation:WorkerEnabled",true))builder.Services.AddHostedService<RemediationWorker>();
-    if(config.GetValue("Recovery:WorkerEnabled",true)) builder.Services.AddHostedService<RecoveryWorker>();
     builder.Services.AddSingleton<CredentialLab>();
     // The generated module describes both the API and broker handlers.
     builder.Services.AddScoped<StoreTransactionAccessor>();
@@ -219,7 +116,7 @@ if (workerOnly)
 }
 app.UseStaticFiles();
 var workspaceEntry = Path.Combine(app.Environment.WebRootPath, "workspace", "index.html");
-app.MapGet("/", () => Results.Redirect(File.Exists(workspaceEntry) ? "/workspace/index.html" : deskOnly ? "/desk.html" : "/index.html"));
+app.MapGet("/", () => Results.Redirect(File.Exists(workspaceEntry) ? "/workspace/index.html" : "/index.html"));
 app.MapGet("/workspace", () => File.Exists(workspaceEntry) ? Results.Redirect("/workspace/index.html") : Results.NotFound());
 
 if (identity is not null)
@@ -233,10 +130,8 @@ if (identity is not null)
         var csrf = cookie ? http.RequestServices.GetRequiredService<IAntiforgery>().GetAndStoreTokens(http).RequestToken : null;
         return Results.Ok(new
         {
-            profile = "production", authenticated = true, id = actor.UserId, name = actor.DisplayName, deskOnly,
-            actor.IsEmployee, actor.IsReviewer, actor.IsOperator, actor.IsContractor, actor.IsTrainer, actor.IsKnowledgePublisher, actor.IsChangeReviewer,
-            actor.IsMajorCommander, actor.IsRecoveryReviewer, actor.IsAnalyticsViewer, actor.IsSlaManager, actor.IsRemediationOperator, actor.IsRemediationReviewer, actor.IsInventoryManager,actor.IsAutomationManager,actor.IsAutomationReviewer,
-            deskQueues = DeskAccess.SupportQueues(actor), onCallQueues = DeskAccess.OnCallQueues(actor),
+            profile = "production", authenticated = true, id = actor.UserId, name = actor.DisplayName,
+            actor.IsEmployee, actor.IsReviewer, actor.IsOperator, actor.IsContractor, actor.IsTrainer,
             isAgent = actor.Kind == CallerKind.Agent, csrf, evidenceAudience = config["Evidence:Audience"]
         });
     });
@@ -276,16 +171,6 @@ api.AddEndpointFilter(async (call, next) =>
     return await next(call);
 });
 
-if (!deskOnly) api.MapOnboarding(demo);
-api.MapEquipment();
-api.MapServiceDesk();
-api.MapKnowledge();
-api.MapOperations();
-api.MapMajorIncidents();
-api.MapAnalytics();
-api.MapIntegrations();
-api.MapInventory();
-api.MapPaging();
-api.MapAutomation();
+api.MapOnboarding(demo);
 
 app.Run();

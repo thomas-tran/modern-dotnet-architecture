@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The public surface of the Requests module: the version 1 messages its approval and cancellation stage, their
+    destinations and their JSON metadata. Other modules may reference this project; they never reference
+    ServiceMind.Requests itself. Only Sinew.Abstractions is needed, for the [Message] wire name.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Sinew.Abstractions" />
+  </ItemGroup>
+</Project>

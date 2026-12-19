@@ -42,9 +42,42 @@ jobs:
           dotnet build src/ServiceMind.Demo -c Release
           if ($LASTEXITCODE) { throw 'Demo build failed.' }
           & ./scripts/Test-ServiceMindDemo.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath artifacts/demo-ci
-          & ./scripts/Test-ServiceMindEquipment.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath artifacts/equipment-ci
-          & ./scripts/Test-ServiceMindDesk.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath artifacts/desk-ci
-          & ./scripts/Test-ServiceMindKnowledge.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath artifacts/knowledge-ci
           & ./scripts/Test-ServiceMindWorkspace.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath artifacts/workspace-ci
       - name: Verify Part II and exemplary chapter exercises
-        run: & ./scripts/Test-Companion.ps1 -Binary artifacts/jit/ServiceMind.Eligibility.exe,artifacts/aot/ServiceMind.Eligibility.exe
+        shell: pwsh
+        run: |
+          & ./scripts/Test-Companion.ps1 -Binary artifacts/jit/ServiceMind.Eligibility.exe,artifacts/aot/ServiceMind.Eligibility.exe
+
+  service-desk-sample:
+    # The IT service management suite lives in its own solution and is verified on its own.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: samples/ServiceMind.ServiceDesk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: samples/ServiceMind.ServiceDesk/global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: samples/ServiceMind.ServiceDesk/frontend/package-lock.json
+      - name: Build the service desk workspace
+        working-directory: samples/ServiceMind.ServiceDesk/frontend
+        run: |
+          npm ci
+          npm run build
+          npx playwright install chromium
+      - name: Build the sample with warnings as errors
+        run: dotnet build ServiceMind.ServiceDesk.slnx -c Release
+      - name: Verify the local service desk workflows
+        shell: pwsh
+        run: |
+          $binary = 'src/ServiceMind.ServiceDesk/bin/Release/net10.0/ServiceMind.ServiceDesk.exe'
+          & ./scripts/Test-ServiceMindEquipment.ps1 -Binary $binary -DataPath artifacts/equipment-ci
+          & ./scripts/Test-ServiceMindDesk.ps1 -Binary $binary -DataPath artifacts/desk-ci
+          & ./scripts/Test-ServiceMindKnowledge.ps1 -Binary $binary -DataPath artifacts/knowledge-ci
+          & ./scripts/Test-ServiceMindWorkspace.ps1 -Binary $binary -DataPath artifacts/workspace-ci

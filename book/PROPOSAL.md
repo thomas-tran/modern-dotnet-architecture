@@ -14,7 +14,7 @@ The book combines vertical slices, selective Clean Architecture principles and e
 
 ## Editorial direction
 
-Retain the eight parts and forty chapter titles below. The [chapter journey map](CHAPTER-JOURNEY-REVIEW.md) assigns a distinct decision, activity and result to every chapter. The [implementation roadmap](../ROADMAP.md) tracks the remaining integration work.
+Retain the eight parts and thirty-eight chapter titles below. In December 2026 the author merged four chapter pairs, added chapters on exposing capabilities as tools and on testing, and moved identity ahead of agent governance. The [chapter journey map](CHAPTER-JOURNEY-REVIEW.md) assigns a distinct decision, activity and result to every chapter. The [implementation roadmap](../ROADMAP.md) tracks the remaining integration work.
 
 A chapter starts with a result already established and a changed condition that requires new reasoning. It explains the concept, traces the mechanism, compares alternatives and develops an implementation or a worked decision. Verification returns to the initiating problem. End with the remaining uncertainty that the following chapter addresses.
 
@@ -84,80 +84,78 @@ Preserve the same figures, captions and example boundaries across offline web, P
 | Chapter | Proposed title |
 |---|---|
 | 1 | The architecture behind a simple request |
-| 2 | Understanding the forces that shape software architecture |
-| 3 | Introducing ServiceMind, our reference application |
-| 4 | Choosing an architecture for a greenfield .NET application |
+| 2 | Introducing ServiceMind, our reference application |
+| 3 | Choosing an architecture for a greenfield .NET application |
 
 ### Part II — Designing around business capabilities
 
 | Chapter | Proposed title |
 |---|---|
-| 5 | Rethinking traditional layered architecture |
-| 6 | Understanding Vertical Slice Architecture |
-| 7 | Combining vertical slices with Clean Architecture |
-| 8 | Designing a modular monolith |
-| 9 | Building the first complete feature with Sinew |
-| 10 | Modelling business rules, approvals and concurrency |
+| 4 | Rethinking traditional layered architecture |
+| 5 | Understanding Vertical Slice Architecture |
+| 6 | Combining vertical slices with Clean Architecture |
+| 7 | Designing a modular monolith |
+| 8 | Building the first complete feature with Sinew |
+| 9 | Modelling business rules, approvals and concurrency |
 
 ### Part III — Designing event-driven applications
 
 | Chapter | Proposed title |
 |---|---|
-| 11 | Thinking in commands, queries and events |
-| 12 | Designing event contracts and integration boundaries |
-| 13 | Moving from synchronous calls to asynchronous messaging |
-| 14 | Reliable messaging with the transactional outbox |
-| 15 | Idempotency, inboxes and duplicate delivery |
-| 16 | Eventual consistency and distributed workflows |
-| 17 | Sagas, compensation and long-running processes |
+| 10 | Commands, queries, events and their contracts |
+| 11 | Moving from synchronous calls to asynchronous messaging |
+| 12 | Reliable messaging with the transactional outbox |
+| 13 | Idempotency, inboxes and duplicate delivery |
+| 14 | Eventual consistency and distributed workflows |
+| 15 | Sagas, compensation and long-running processes |
 
 ### Part IV — Building intelligent applications
 
 | Chapter | Proposed title |
 |---|---|
-| 18 | Where artificial intelligence belongs in an application |
-| 19 | Running small language models locally |
-| 20 | Designing structured and deterministic AI integrations |
-| 21 | Retrieval-augmented generation and knowledge boundaries |
-| 22 | Building an event-driven AI onboarding agent |
-| 23 | Governing agent identity, capabilities and human approval |
+| 16 | Where artificial intelligence belongs in an application |
+| 17 | Obtaining and validating structured model output |
+| 18 | Retrieval-augmented generation and knowledge boundaries |
+| 19 | Exposing application capabilities as tools |
+| 20 | Building an event-driven AI onboarding agent |
 
 ### Part V — Identity, privacy and digital trust
 
 | Chapter | Proposed title |
 |---|---|
-| 24 | Designing identity and authorisation boundaries |
-| 25 | Understanding selective disclosure with SD-JWT |
-| 26 | Verifying contractor credentials |
-| 27 | Integrating verifiable evidence into business workflows |
+| 21 | Designing identity and authorisation boundaries |
+| 22 | Governing agent identity, capabilities and human approval |
+| 23 | Accepting verifiable evidence from outside your boundary |
+| 24 | Integrating verifiable evidence into business workflows |
 
 ### Part VI — From development to production
 
 | Chapter | Proposed title |
 |---|---|
-| 28 | Building a reproducible local development environment |
-| 29 | Mapping the reference architecture to Azure |
-| 30 | Infrastructure as code and deployment automation |
-| 31 | Observability, diagnostics and operational recovery |
-| 32 | Reliability, security and production readiness |
+| 25 | Building a reproducible local development environment |
+| 26 | Testing the architecture |
+| 27 | Mapping the reference architecture to Azure |
+| 28 | Infrastructure as code and deployment automation |
+| 29 | Observability, diagnostics and operational recovery |
+| 30 | Reliability, security and production readiness |
 
 ### Part VII — Performance engineering
 
 | Chapter | Proposed title |
 |---|---|
-| 33 | Understanding the cost of application architecture |
-| 34 | Source generation, Sinew and Native AOT |
-| 35 | Measuring application and workflow performance |
-| 36 | Scaling event consumers and AI workloads |
+| 31 | Understanding the cost of application architecture |
+| 32 | Source generation, Sinew and Native AOT |
+| 33 | Measuring application and workflow performance |
+| 34 | Scaling event consumers and AI workloads |
 
 ### Part VIII — Applying the architecture
 
 | Chapter | Proposed title |
 |---|---|
-| 37 | Evolving the modular monolith |
-| 38 | When to introduce microservices |
-| 39 | Applying the architecture to another business domain |
-| 40 | Architectural lessons and future evolution |
+| 35 | Evolving the modular monolith |
+| 36 | When to introduce microservices |
+| 37 | Applying the architecture to another business domain |
+| 38 | Architectural lessons and future evolution |
 
 ## Release acceptance
 

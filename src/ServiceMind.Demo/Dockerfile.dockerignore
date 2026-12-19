@@ -1,6 +1,8 @@
 **
 !global.json
 !NuGet.Config
+!Directory.Build.props
+!Directory.Packages.props
 !src/
 !src/ServiceMind.Demo/
 !src/ServiceMind.Demo/**

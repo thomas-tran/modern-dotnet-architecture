@@ -60,6 +60,20 @@ dotnet run --project src/ServiceMind.Demo -- --Demo:Data artifacts/demo-model --
 
 The adapter asks the runner for a structured duration and checks it against the ticket. If the output is invalid, timed out, or unsupported by the ticket, the rules path still supplies the candidate or clarification. Confirmed terms, approval and provisioning use the same application operations in either mode. [Ollama structured output](https://docs.ollama.com/capabilities/structured-outputs)
 
+## Use the React workspace
+
+The same host serves a React workspace for the onboarding journey. Build it once with Node.js 22.12 or later, then restart the demo:
+
+```powershell
+Push-Location frontend
+npm ci
+npm run build
+Pop-Location
+dotnet run --project src/ServiceMind.Demo -- --Demo:Data artifacts/workspace-demo
+```
+
+The [root address](http://127.0.0.1:5082/) now opens the workspace. Choose a persona from the selector, then open **Onboarding** to follow the same plans, approvals and evidence as in the browser lab. The persona selector exists only in the synthetic demo.
+
 ## Verify the demonstration
 
 On Windows, run the end-to-end acceptance exercise from the repository root:
@@ -77,4 +91,15 @@ With a fresh container stack already running, run the same scenario against its 
 & ./scripts/Test-ServiceMindDemo.ps1 -Address http://127.0.0.1:5082
 ```
 
-The demo keeps its local transport and simulated provider behind the workflow. Chapter 28 introduces the PostgreSQL and RabbitMQ integration design. Chapters 29–32 develop the Azure and operational path.
+To check the workspace in a browser, install Playwright's Chromium once with `npx playwright install chromium` in `frontend`, or pass `-Chrome` with the path of an installed Chrome:
+
+```powershell
+dotnet build src/ServiceMind.Demo -c Release
+& ./scripts/Test-ServiceMindWorkspace.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath "artifacts/workspace-test-$([guid]::NewGuid())"
+```
+
+[Local production verification](../docs/servicemind/LOCAL-PRODUCTION-VERIFICATION.md) runs the staff and contractor journeys against PostgreSQL, RabbitMQ and signed test identities.
+
+The IT service management labs that once shared this host, from headset requests to the Azure pilot, now live in the separate [service desk sample](../samples/ServiceMind.ServiceDesk/README.md).
+
+The demo keeps its local transport and simulated provider behind the workflow. Chapter 25 introduces the PostgreSQL and RabbitMQ integration design. Chapters 27–30 develop the Azure and operational path.

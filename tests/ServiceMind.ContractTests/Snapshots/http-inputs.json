@@ -1,0 +1,94 @@
+{
+  "IntakeInput": {
+    "properties": {
+      "id": "String",
+      "ticket": "String"
+    },
+    "example": {
+      "id": "P12",
+      "ticket": "Inventory database for seven days and team onboarding."
+    }
+  },
+  "TermsInput": {
+    "properties": {
+      "expectedRevision": "Int32",
+      "days": "Int32",
+      "reuseDatabase": "Boolean"
+    },
+    "example": {
+      "expectedRevision": 1,
+      "days": 3,
+      "reuseDatabase": false
+    }
+  },
+  "RevisionInput": {
+    "properties": {
+      "expectedRevision": "Int32"
+    },
+    "example": {
+      "expectedRevision": 2
+    }
+  },
+  "GrantInput": {
+    "properties": {
+      "enabled": "Boolean"
+    },
+    "example": {
+      "enabled": true
+    }
+  },
+  "ToolInput": {
+    "properties": {
+      "planId": "String"
+    },
+    "example": {
+      "planId": "P12"
+    }
+  },
+  "ChallengeInput": {
+    "properties": {
+      "nonce": "String"
+    },
+    "example": {
+      "nonce": "3f1c0e8a6b4d4f2a9c7e5b3a1d0f8e6c"
+    }
+  },
+  "EvidenceInput": {
+    "properties": {
+      "nonce": "String",
+      "presentation": "String"
+    },
+    "example": {
+      "nonce": "3f1c0e8a6b4d4f2a9c7e5b3a1d0f8e6c",
+      "presentation": "eyJhbGciOiJFUzI1NiJ9.e30.c2ln~"
+    }
+  },
+  "ControlInput": {
+    "properties": {
+      "pauseRelay": "Boolean",
+      "pauseTimeline": "Boolean",
+      "pauseProvider": "Boolean",
+      "loseNextReply": "Boolean",
+      "pauseAfterLostReply": "Boolean"
+    },
+    "example": {
+      "pauseRelay": true,
+      "pauseTimeline": false,
+      "pauseProvider": false,
+      "loseNextReply": true,
+      "pauseAfterLostReply": false
+    }
+  },
+  "Candidate": {
+    "properties": {
+      "days": "Int32?",
+      "source": "String",
+      "explanation": "String"
+    },
+    "example": {
+      "days": 7,
+      "source": "rules",
+      "explanation": "The ticket names seven days."
+    }
+  }
+}

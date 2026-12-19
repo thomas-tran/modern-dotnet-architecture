@@ -1,0 +1,20 @@
+<Project>
+  <!--
+    Settings shared by every project in this repository. File-based programs (dotnet run file.cs), such as the
+    book's standalone listings and tests/Issue-IntegrationEvidence.cs, keep the SDK defaults so a printed listing
+    behaves the same inside and outside the repository.
+  -->
+  <PropertyGroup Condition="'$(FileBasedProgram)' != 'true'">
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>14.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true' or '$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>10.0</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

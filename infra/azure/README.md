@@ -1,6 +1,6 @@
 # Azure messaging foundation
 
-Chapter 30 explains this template and its deployment boundary. It provisions a Standard Service Bus namespace, the fulfilment queue, approval and resource-outcome topics, their subscriptions, five user-assigned managed identities and entity-scoped data roles.
+Chapter 28 explains this template and its deployment boundary. It provisions a Standard Service Bus namespace, the fulfilment queue, approval and resource-outcome topics, their subscriptions, five user-assigned managed identities and entity-scoped data roles.
 
 The relay can send to the three destinations. Fulfilment receives the queue. Notifications and Timeline receive their own approval subscriptions. The web identity receives resource outcomes through the requests subscription. These assignments do not give the web identity provider-administration authority.
 
@@ -37,4 +37,4 @@ The example `deploy.example.yml` is an inactive manual preview workflow. It uses
 
 Send M9 through the relay identity, receive it through Fulfilment and verify that Notifications and Timeline independently receive E9. Return a resource outcome to the web recipient. Attempt an unintended receive or send under each identity and require denial.
 
-Keep the infrastructure revision, actual identity IDs and observed results with the release manifest. Follow Chapters 31–32 for diagnosis and recovery. Preserve resources until retained operations and cleanup are reconciled, then remove the disposable sandbox under its owner's teardown procedure.
+Keep the infrastructure revision, actual identity IDs and observed results with the release manifest. Follow Chapters 29–30 for diagnosis and recovery. Preserve resources until retained operations and cleanup are reconciled, then remove the disposable sandbox under its owner's teardown procedure.

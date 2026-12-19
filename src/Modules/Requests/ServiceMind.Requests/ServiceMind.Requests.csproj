@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The Requests module. Its types are internal: hosts use AddRequestsModule() and MapRequestsEndpoints(), and other
+    modules use ServiceMind.Requests.Contracts. Domain has no I/O references, Features holds one slice per operation,
+    and Persistence holds the IRequestsStore port with one adapter per engine.
+  -->
+  <PropertyGroup>
+    <!-- Sinew generates AddRequestsFeaturesModule(); RequestsModule.cs wraps it in AddRequestsModule(). -->
+    <SinewModuleName>RequestsFeatures</SinewModuleName>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ServiceMind.Requests.Contracts\ServiceMind.Requests.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Sinew" />
+    <PackageReference Include="Sinew.Store.PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ServiceMind.Requests.UnitTests" />
+    <InternalsVisibleTo Include="ServiceMind.Requests.IntegrationTests" />
+  </ItemGroup>
+</Project>

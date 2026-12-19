@@ -53,7 +53,7 @@ def main():
     parser.add_argument("edition", type=Path)
     args = parser.parse_args()
     base = args.edition / "architecting-modern-dotnet-applications"
-    chapters = {f"chapter-{i:02}" for i in range(1, 41)}
+    chapters = {f"chapter-{i:02}" for i in range(1, 39)}
     html = WebProof()
     html.feed(base.with_suffix(".html").read_text(encoding="utf-8"))
     assert chapters <= html.ids and not html.links - html.ids
@@ -83,12 +83,12 @@ def main():
     pdf = PdfReader(base.with_suffix(".pdf"))
     bookmarks = {int(match[1]) for node in pdf.outline if hasattr(node, "title")
                  if (match := re.match(r"Chapter\s*(\d+)\.", node.title))}
-    assert bookmarks == set(range(1, 41)), bookmarks
+    assert bookmarks == set(range(1, 39)), bookmarks
     structure = pdf.trailer["/Root"].get("/StructTreeRoot")
     assert structure, "PDF lacks structural tags"
     assert Counter(pdf_figure_descriptions(structure)) == html.descriptions, "PDF figure descriptions differ from HTML"
     assert all(page.extract_text().strip() for page in pdf.pages), "Empty page in print proof"
-    print(f"40 chapters in all formats, {figure_count} described figures, {len(pdf.pages)} tagged PDF pages")
+    print(f"38 chapters in all formats, {figure_count} described figures, {len(pdf.pages)} tagged PDF pages")
 
 
 if __name__ == "__main__":

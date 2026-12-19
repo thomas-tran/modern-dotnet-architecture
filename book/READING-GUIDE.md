@@ -2,7 +2,7 @@
 
 ## Read a figure
 
-A figure number identifies its chapter and position. Figure 14.2 is the second figure in Chapter 14. Read the caption first to see which question the figure answers.
+A figure number identifies its chapter and position. Figure 12.2 is the second figure in Chapter 12. Read the caption first to see which question the figure answers.
 
 | View | How to read it |
 | --- | --- |
@@ -31,7 +31,7 @@ flowchart TB
 
 *Figure key. The node styles used in flowcharts. Sequence and state diagrams keep the notation described in the table above.*
 
-When a sequence skips transport details to show who does the work, use [Chapter 14](chapters/14-reliable-messaging-with-the-transactional-outbox.md) to follow an approval from storage through delivery.
+When a sequence skips transport details to show who does the work, use [Chapter 12](chapters/12-reliable-messaging-with-the-transactional-outbox.md) to follow an approval from storage through delivery.
 
 ## Read a walkthrough
 
@@ -41,7 +41,7 @@ A design walkthrough instead follows stated records and decisions. It can specif
 
 In sequence frames, alt and else name alternatives. Follow the branch for the stated condition. In a flowchart, a diamond asks a question and its labelled arrows select the next action. A cylinder represents stored data. Groups show the boundary named on their border; they do not automatically mean another process.
 
-The first data model in Chapter 10 explains cardinality marks. The state diagram there explains allowed transitions. Neither representation is a list of calls to execute in order.
+The first data model in Chapter 9 explains cardinality marks. The state diagram there explains allowed transitions. Neither representation is a list of calls to execute in order.
 
 ## Meet the cast
 
@@ -60,19 +60,19 @@ The short labels name records in the examples. They are not steps to run or prod
 
 | What happens | Label | First used |
 | --- | --- | --- |
-| Maya asks for a development database for seven days. ServiceMind keeps her request as a case. | R42 | [6](chapters/06-understanding-vertical-slice-architecture.md) |
-| Maya corrects the duration to three days, and Priya approves that review revision 2. Her approval is a decision. | D4 | [8](chapters/08-designing-a-modular-monolith.md) |
-| Saving D4 also saves an instruction for Fulfilment to allocate the database. | M9 | [11](chapters/11-thinking-in-commands-queries-and-events.md) |
-| Saving D4 also saves the fact that Priya approved, for any module that needs it. | E9 | [11](chapters/11-thinking-in-commands-queries-and-events.md) |
-| Fulfilment starts the allocation and keeps the same identity for every retry. | O7 | [8](chapters/08-designing-a-modular-monolith.md) |
-| The provider creates the database and returns its own reference. | Ref7 | [8](chapters/08-designing-a-modular-monolith.md) |
-| A repeated or changed instruction arrives for the same allocation. | M10, M11 | [15](chapters/15-idempotency-inboxes-and-duplicate-delivery.md) |
-| Maya cancels after the provider created Ref7, so Fulfilment owes one release. | K7 | [17](chapters/17-sagas-compensation-and-long-running-processes.md) |
-| Maya is later approved for a separate replacement database. | O8 | [15](chapters/15-idempotency-inboxes-and-duplicate-delivery.md) |
-| Maya's full onboarding becomes a plan that can reuse R42's database. | P12 | [22](chapters/22-building-an-event-driven-ai-onboarding-agent.md) |
-| Daniel's database request is a separate case inside his own plan. | R84, P84 | [24](chapters/24-designing-identity-and-authorisation-boundaries.md) |
-| Daniel's verified training produces an evidence receipt. | EV84 | [27](chapters/27-integrating-verifiable-evidence-into-business-workflows.md) |
-| Daniel's allocation, its provider reference and his later replacement. | O84, Ref84, O85 | [27](chapters/27-integrating-verifiable-evidence-into-business-workflows.md) |
+| Maya asks for a development database for seven days. ServiceMind keeps her request as a case. | R42 | [5](chapters/05-understanding-vertical-slice-architecture.md) |
+| Maya corrects the duration to three days, and Priya approves that review revision 2. Her approval is a decision. | D4 | [7](chapters/07-designing-a-modular-monolith.md) |
+| Saving D4 also saves an instruction for Fulfilment to allocate the database. | M9 | [10](chapters/10-commands-queries-events-and-their-contracts.md) |
+| Saving D4 also saves the fact that Priya approved, for any module that needs it. | E9 | [10](chapters/10-commands-queries-events-and-their-contracts.md) |
+| Fulfilment starts the allocation and keeps the same identity for every retry. | O7 | [7](chapters/07-designing-a-modular-monolith.md) |
+| The provider creates the database and returns its own reference. | Ref7 | [7](chapters/07-designing-a-modular-monolith.md) |
+| A repeated or changed instruction arrives for the same allocation. | M10, M11 | [13](chapters/13-idempotency-inboxes-and-duplicate-delivery.md) |
+| Maya cancels after the provider created Ref7, so Fulfilment owes one release. | K7 | [15](chapters/15-sagas-compensation-and-long-running-processes.md) |
+| Maya is later approved for a separate replacement database. | O8 | [13](chapters/13-idempotency-inboxes-and-duplicate-delivery.md) |
+| Maya's full onboarding becomes a plan that can reuse R42's database. | P12 | [20](chapters/20-building-an-event-driven-ai-onboarding-agent.md) |
+| Daniel's database request is a separate case inside his own plan. | R84, P84 | [21](chapters/21-designing-identity-and-authorisation-boundaries.md) |
+| Daniel's verified training produces an evidence receipt. | EV84 | [24](chapters/24-integrating-verifiable-evidence-into-business-workflows.md) |
+| Daniel's allocation, its provider reference and his later replacement. | O84, Ref84, O85 | [24](chapters/24-integrating-verifiable-evidence-into-business-workflows.md) |
 
 Three version numbers recur alongside the labels. The **input version** identifies which ticket text an analysis read. The **review revision** identifies which complete terms Priya saw, so revision 2 holds the three-day terms. The **case-state version** orders accepted changes to the case. R42 keeps its label when Maya edits her ticket, and a retry of O7 keeps its label so Fulfilment can look for the original database.
 
@@ -80,6 +80,6 @@ Three version numbers recur alongside the labels. The **input version** identifi
 
 The main history establishes seven-day terms, changes them to three days and records Priya's decision on revision 2. A cancellation, lost reply or changed intake starts from a named branch point. Short identities are reused to make that changed condition easy to compare; separate runs do not share real resources.
 
-The ambiguous sprint-end ticket in Chapters 18–21 is an alternative intake. Chapter 22 explicitly returns to the main approved R42 before establishing P12. Its plan revision and R42's review revision belong to different objects.
+The ambiguous sprint-end ticket in Chapters 16–18 is an alternative intake. Chapter 20 explicitly returns to the main approved R42 before establishing P12. Its plan revision and R42's review revision belong to different objects.
 
 A synthetic fixture supplies authored input. An observed result comes from the stated run. A design walkthrough specifies behaviour for an integration the small lesson does not implement. Keep those scopes distinct when reproducing an exercise.

@@ -34,15 +34,15 @@ The broader onboarding request is visible from the opening story. Accepted plan 
 
 | Chapters | Teaching responsibility |
 | --- | --- |
-| 3, 6, 9, 34 | Run the browser contract once, organise distinct operations, assemble the Sinew path, then publish and qualify two runtimes. |
-| 7, 10 | Express the policy and storage promise, then implement and test concurrency. Print the conditional SQL in 10. |
-| 8, 11, 14 | Assign writers, classify directed work and facts, then implement producer commitment. |
-| 13–17 | Browser receipt, producer transaction, receiver effect, projection recovery and external cleanup. Each investigates a different uncertainty. |
-| 18–23 | Label and score, obtain a response, validate it, retrieve scoped context, account for a plan and govern a delegated tool. |
-| 24–27 | Establish identity facts, teach disclosure, verify and accept a presentation, then enforce time-bounded evidence. |
-| 28–32 | Start local dependencies, map hosts and identity, deploy compatible versions, diagnose an incident and recover retained work. |
-| 33–36 | Match timed work, qualify builds, measure equivalent responses and locate the actual capacity limit. |
-| 37–40 | Revisit an earlier decision, transfer outstanding ownership, challenge the model in procurement and decide a new access case. |
+| 2, 5, 8, 32 | Run the browser contract once, organise distinct operations, assemble the Sinew path, then publish and qualify two runtimes. |
+| 6, 9 | Express the policy and storage promise, then implement and test concurrency. Print the conditional SQL in 9. |
+| 7, 10, 12 | Assign writers, classify directed work and facts and their contracts, then implement producer commitment. |
+| 11–15 | Browser receipt, producer transaction, receiver effect, projection recovery and external cleanup. Each investigates a different uncertainty. |
+| 16–20 | Label and score, obtain and validate a response, retrieve scoped context, expose capabilities as tools, then account for a plan. |
+| 21–24 | Establish identity facts, govern a delegated tool, verify and accept a presentation, then enforce time-bounded evidence. |
+| 25–30 | Start local dependencies, test the architecture, map hosts and identity, deploy compatible versions, diagnose an incident and recover retained work. |
+| 31–34 | Match timed work, qualify builds, measure equivalent responses and locate the actual capacity limit. |
+| 35–38 | Revisit an earlier decision, transfer outstanding ownership, challenge the model in procurement and decide a new access case. |
 
 ## Executable lessons and the application
 
@@ -60,21 +60,21 @@ Do not claim the continuous application exists because isolated scripts pass. Th
 
 Use the [ServiceMind use case](SERVICEMIND-USE-CASE.md) and [pinned Sinew feature map](SINEW-FEATURE-COVERAGE.md) when selecting implementation increments. The story begins with the full business need and builds the database operation first. Human waits belong to persisted application state. Do not imply an implemented general workflow-engine integration in the pinned Sinew version. Keep transport, saga, stream and batch qualification explicit.
 
-Develop the standalone ServiceMind desk in the same repository. Keep R42 and P12 as the continuous story across the eight parts. The [headset request lab](../guide/03-headset-request.md) is an optional companion exercise after Chapter 17. It asks readers to identify which records prove approval, dispatch and receipt. Use Chapters 8–10 for ownership and stale approval, and Chapters 14–15 for the transaction and retry. Chapter 39 continues to use procurement to test transfer to another business domain.
+Develop the standalone ServiceMind desk as a separate solution under `samples/ServiceMind.ServiceDesk` in the same repository. Keep R42 and P12 as the continuous story across the eight parts. The [headset request lab](../samples/ServiceMind.ServiceDesk/guide/03-headset-request.md) is an optional companion exercise after Chapter 15. It asks readers to identify which records prove approval, dispatch and receipt. Use Chapters 7–9 for ownership and stale approval, and Chapters 12–13 for the transaction and retry. Chapter 37 continues to use procurement to test transfer to another business domain.
 
 | Companion increment | Implementation and evidence |
 | --- | --- |
 | Headset request | Run the onboarding and equipment modules through the same host. Change the headset model, reject approval from the older view, record one dispatch task under retry, and confirm delivery as the requester. Exercise decline and restart. |
-| VPN incident and payroll status | Run the [service desk lab](../guide/04-service-desk.md) after Chapter 31. Trace a preserved response clock, restricted work notes, escalation during model outage and approved public updates. Revisit Chapters 16 and 24 for state and authority. |
-| Cited knowledge and analyst assistance | After Chapter 23, run the [knowledge and copilot lab](../guide/05-knowledge-copilot.md) through the service desk. Trace the role and article revision checks. Add measured pilot and held-out model results when they are available. |
-| Pilot operations | Use the [queue permissions and recovery lab](../guide/06-queue-permissions-and-recovery.md) after Chapters 24 and 32. Connect verified local results to the equivalent Azure pilot checks. Add cloud results to Chapters 29–36 when captured against the matching application and infrastructure revision. |
-| Problem, change and configuration | Run the [operations lab](../guide/08-problem-change-cmdb.md) after Chapters 21, 24 and 32. Compare incident correlation with verified root cause, recreate a stale dependency assessment, approve a fresh change revision and examine restored graph and review evidence. |
-| Major incident and workflow orchestration | Run the [major incident and recovery lab](../guide/09-major-incident-recovery.md) after Chapters 17, 23 and 32. Compare a diagnosis with the independently reviewed targets, pause execution, restart the web replicas and confirm recovery through the requesters. |
-| Enterprise analytics and service levels | Run the [analytics and SLA lab](../guide/10-analytics-sla.md) after Chapters 18, 24, 35 and 36. Compare assigned deadlines, tenant and queue aggregate scopes, conditional recovery risk, held-out synthetic evaluation and measured analytics queries. |
-| Business calendars, integrations and remediation | Run the [calendar and remediation lab](../guide/11-business-calendar-integrations-remediation.md) after Chapters 12, 17, 24, 29, 31, 32 and 35. Inspect calendar binding, signed application roles, independent approval, persisted operation identity, separate health evidence and restore verification. |
-| Enterprise inventory, discovery and paging | Run the [inventory and paging lab](../guide/12-inventory-discovery-paging.md) after Chapters 12, 15, 24, 29, 31, 32, 35 and 36. Inspect cross-service impact under scoped permissions, discovery source ownership, reviewed reconciliation and durable paging acceptance. |
-| Governed AI automation and qualification | Run the [automation lab](../guide/13-governed-ai-automation-and-qualification.md) after Chapters 18, 23, 24, 31, 32, 35 and 36. Trace labelled model comparison, independent promotion, proposal provenance, source withdrawal, fixed provider actions and qualification evidence. |
-| Live enterprise pilot qualification | Use the [pilot qualification lab](../guide/14-live-pilot-qualification.md) after Chapters 24 and 29–36. Record deployment-bound evidence with independent review, correlate provider observations, and qualify actual cloud capacity and recovery once the dedicated active subscription is available. |
+| VPN incident and payroll status | Run the [service desk lab](../samples/ServiceMind.ServiceDesk/guide/04-service-desk.md) after Chapter 29. Trace a preserved response clock, restricted work notes, escalation during model outage and approved public updates. Revisit Chapters 14 and 21 for state and authority. |
+| Cited knowledge and analyst assistance | After Chapter 22, run the [knowledge and copilot lab](../samples/ServiceMind.ServiceDesk/guide/05-knowledge-copilot.md) through the service desk. Trace the role and article revision checks. Add measured pilot and held-out model results when they are available. |
+| Pilot operations | Use the [queue permissions and recovery lab](../samples/ServiceMind.ServiceDesk/guide/06-queue-permissions-and-recovery.md) after Chapters 21 and 30. Connect verified local results to the equivalent Azure pilot checks. Add cloud results to Chapters 27–34 when captured against the matching application and infrastructure revision. |
+| Problem, change and configuration | Run the [operations lab](../samples/ServiceMind.ServiceDesk/guide/08-problem-change-cmdb.md) after Chapters 18, 21 and 30. Compare incident correlation with verified root cause, recreate a stale dependency assessment, approve a fresh change revision and examine restored graph and review evidence. |
+| Major incident and workflow orchestration | Run the [major incident and recovery lab](../samples/ServiceMind.ServiceDesk/guide/09-major-incident-recovery.md) after Chapters 15, 22 and 30. Compare a diagnosis with the independently reviewed targets, pause execution, restart the web replicas and confirm recovery through the requesters. |
+| Enterprise analytics and service levels | Run the [analytics and SLA lab](../samples/ServiceMind.ServiceDesk/guide/10-analytics-sla.md) after Chapters 16, 21, 33 and 34. Compare assigned deadlines, tenant and queue aggregate scopes, conditional recovery risk, held-out synthetic evaluation and measured analytics queries. |
+| Business calendars, integrations and remediation | Run the [calendar and remediation lab](../samples/ServiceMind.ServiceDesk/guide/11-business-calendar-integrations-remediation.md) after Chapters 10, 15, 21, 27, 29, 30 and 33. Inspect calendar binding, signed application roles, independent approval, persisted operation identity, separate health evidence and restore verification. |
+| Enterprise inventory, discovery and paging | Run the [inventory and paging lab](../samples/ServiceMind.ServiceDesk/guide/12-inventory-discovery-paging.md) after Chapters 10, 13, 21, 27, 29, 30, 33 and 34. Inspect cross-service impact under scoped permissions, discovery source ownership, reviewed reconciliation and durable paging acceptance. |
+| Governed AI automation and qualification | Run the [automation lab](../samples/ServiceMind.ServiceDesk/guide/13-governed-ai-automation-and-qualification.md) after Chapters 16, 21, 22, 29, 30, 33 and 34. Trace labelled model comparison, independent promotion, proposal provenance, source withdrawal, fixed provider actions and qualification evidence. |
+| Live enterprise pilot qualification | Use the [pilot qualification lab](../samples/ServiceMind.ServiceDesk/guide/14-live-pilot-qualification.md) after Chapters 21 and 27–34. Record deployment-bound evidence with independent review, correlate provider observations, and qualify actual cloud capacity and recovery once the dedicated active subscription is available. |
 
 Run the original onboarding tests and the equipment exercise before tagging companion source. Use the same immutable Git revision for the archive, source links in all three reader formats and the verification record. Record the deployment profile and external dependencies for each exercise.
 

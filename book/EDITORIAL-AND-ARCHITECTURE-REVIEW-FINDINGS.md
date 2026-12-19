@@ -1,5 +1,7 @@
 # Findings register, December 2026 review
 
+> This review uses the forty-chapter numbering that preceded the December 2026 restructure to thirty-eight chapters. Its links point to the renamed chapter files.
+
 Every finding from the six review passes, grouped by batch. Sev is severity and Conf is confidence. Rows marked **Checked** were confirmed against the files after review. The synthesis and recommendations are in [the main review](EDITORIAL-AND-ARCHITECTURE-REVIEW.md). Line numbers refer to the working tree on 19 December 2026, including uncommitted edits.
 
 This is an editorial planning document. It is not part of the reader edition.

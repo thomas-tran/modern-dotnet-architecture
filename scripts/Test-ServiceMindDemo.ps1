@@ -67,7 +67,9 @@ function Set-Controls($Relay, $Timeline, $Provider, $LostReply, $PauseAfterLoss 
 $client = New-LabHttpClient
 try {
     if ($PSCmdlet.ParameterSetName -eq 'Process') {
-        $server = Start-LabHost -Binary $Binary -HostArguments @('--Demo:Data', $dbPath)
+        # Point the intake analysis at a local model runner that is not there, so the rules fallback is exercised.
+        $server = Start-LabHost -Binary $Binary -HostArguments @('--Demo:Data', $dbPath,
+            '--Demo:OllamaModel', 'offline-fixture', '--Demo:OllamaUrl', 'http://127.0.0.1:1')
         $base = $server.Address
     }
     else { $base = $Address.GetLeftPart([UriPartial]::Authority) }
@@ -78,6 +80,9 @@ try {
     Set-Controls $true $true $false $true
     $maya = Request maya POST /api/plans @{ id = 'P12'; ticket = 'Inventory database for seven days and team onboarding.' } 201
     Require ($maya.candidate.days -eq 7 -and $maya.state -eq 'draft') 'The extracted candidate failed.'
+    if ($PSCmdlet.ParameterSetName -eq 'Process') {
+        Require ($maya.candidate.source -eq 'rules fallback') 'The local model outage was not exercised.'
+    }
     $first = Request maya PUT /api/plans/P12/terms @{ expectedRevision = 0; days = 7; reuseDatabase = $false }
     Require ($first.revision -eq 1) 'The first review revision was not retained.'
     $null = Request priya GET /api/plans/P12 $null

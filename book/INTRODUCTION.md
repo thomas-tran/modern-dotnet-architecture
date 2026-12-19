@@ -38,6 +38,6 @@ The book is for developers and technical leads deciding how to structure a new .
 
 The runnable companion starts with the eligibility web host. The Requests API then lets you reproduce the seven-day to three-day correction and submit Priya’s stale approval yourself. Console lessons let you interrupt specific storage operations and inspect the result. The design walkthroughs follow the same commitments through messaging, provider calls and a complete onboarding plan.
 
-[Chapter 3](chapters/03-introducing-servicemind-our-reference-application.md) walks through the browser exercise and its prerequisites. Run the local examples to observe specific rules and failure behaviours. Use the design walkthroughs to trace the wider workflow on paper or to plan tests for your own implementation. The [companion exercises](EDITION-NOTES.md) identify what each example covers.
+[Chapter 2](chapters/02-introducing-servicemind-our-reference-application.md) walks through the browser exercise and its prerequisites. Run the local examples to observe specific rules and failure behaviours. Use the design walkthroughs to trace the wider workflow on paper or to plan tests for your own implementation. The [companion exercises](EDITION-NOTES.md) identify what each example covers.
 
 Use the [diagram and example conventions](READING-GUIDE.md) when a symbol or exercise boundary is unfamiliar. You can read the architectural journey without installing every tool: the browser lab, small console lessons and paper design walkthroughs have different prerequisites.

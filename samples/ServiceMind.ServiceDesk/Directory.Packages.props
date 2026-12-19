@@ -1,0 +1,18 @@
+<Project>
+  <!--
+    The service-desk sample pins its own versions so that it builds without the companion solution. The versions match
+    what the onboarding companion resolved when the sample was split from it.
+  -->
+  <PropertyGroup Condition="'$(FileBasedProgram)' != 'true'">
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Azure.Identity" Version="1.21.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <PackageVersion Include="Npgsql" Version="10.0.4" />
+    <PackageVersion Include="Sinew" Version="1.0.0" />
+  </ItemGroup>
+</Project>

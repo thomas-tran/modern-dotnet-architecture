@@ -53,8 +53,8 @@ dotnet publish src/ServiceMind.Eligibility -c Release -r win-x64 --self-containe
 & ./scripts/Test-Eligibility.ps1 -Binary artifacts/jit/ServiceMind.Eligibility.exe,artifacts/aot/ServiceMind.Eligibility.exe
 ```
 
-The runner starts each executable on a separate ephemeral loopback port, checks the home page and compares HTTP decision bodies. A passing run establishes compatibility on that target. [Chapter 35](../book/chapters/35-measuring-application-and-workflow-performance.md) shows how to measure time to the first useful response.
+The runner starts each executable on a separate ephemeral loopback port, checks the home page and compares HTTP decision bodies. A passing run establishes compatibility on that target. [Chapter 33](../book/chapters/33-measuring-application-and-workflow-performance.md) shows how to measure time to the first useful response.
 
 ## Verification record
 
-On 13 December 2026, .NET SDK 10.0.116 published both win-x64 variants. The two executables passed all ten HTTP scenarios and served the lab page. Every decision body matched. Chapter 35 records first-response startup observations. Sustained-load and complete-workflow measurements remain separate exercises.
+On 13 December 2026, .NET SDK 10.0.116 published both win-x64 variants. The two executables passed all ten HTTP scenarios and served the lab page. Every decision body matched. Chapter 33 records first-response startup observations. Sustained-load and complete-workflow measurements remain separate exercises.

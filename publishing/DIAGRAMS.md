@@ -7,13 +7,13 @@ A high-level map belongs before the implementation diagrams. It locates people, 
 | View | Reader question | Main teaching location | Authoring approach |
 | --- | --- | --- | --- |
 | System context | Who uses ServiceMind and what lies outside it? | Chapter 1 | Compact static figure with a prose walkthrough. |
-| Logical architecture | Which responsibility owns a decision or an external effect? | Chapter 4 and reference appendix | Archify overview and a static layout sized for the page. |
-| Module dependencies | Which source references are permitted? | Chapters 7–8 | Mermaid dependency diagram. |
+| Logical architecture | Which responsibility owns a decision or an external effect? | Chapter 3 and reference appendix | Archify overview and a static layout sized for the page. |
+| Module dependencies | Which source references are permitted? | Chapters 6–7 | Mermaid dependency diagram. |
 | Interaction | What happens before and after a particular interruption? | Relevant implementation chapter | Mermaid sequence diagram. |
-| State | Which transition is permitted for the current facts? | Chapters 10 and 17 | Mermaid state diagram and transition table. |
-| Local deployment | Which processes and dependencies must run on the laptop? | Chapter 28 | Deployment map with explicit process boundaries. |
-| Azure deployment | Which managed service, identity and network path implements each responsibility? | Chapter 29 | Archify deployment view with separate trust details where needed. |
-| Credential trust | Which assertion does each participant establish? | Chapters 25–27 | Focused trust and verification views. |
+| State | Which transition is permitted for the current facts? | Chapters 9 and 15 | Mermaid state diagram and transition table. |
+| Local deployment | Which processes and dependencies must run on the laptop? | Chapter 25 | Deployment map with explicit process boundaries. |
+| Azure deployment | Which managed service, identity and network path implements each responsibility? | Chapter 27 | Archify deployment view with separate trust details where needed. |
+| Credential trust | Which assertion does each participant establish? | Chapters 23–24 | Focused trust and verification views. |
 
 ## Why combine Archify and Mermaid
 

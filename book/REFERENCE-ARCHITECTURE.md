@@ -4,7 +4,7 @@
 
 When ServiceMind tells Priya that she approved Maya’s database, Requests has committed a decision about specific terms and recorded the work owed. Maya can read that decision while the broker is offline. She can use the resource only after the provider has returned an identifiable allocation and Requests has accepted that outcome against the current case.
 
-The reference design traces the full workflow from intake to a reconciled provider outcome. The local Requests API implements intake, review, approval and cancellation with SQLite. It saves the outgoing work for later delivery. Chapter 6 runs the API and Chapter 14 opens the transaction to show which records must commit together. [Submission walkthrough](chapters/06-understanding-vertical-slice-architecture.md) · [Outbox exercise](chapters/14-reliable-messaging-with-the-transactional-outbox.md)
+The reference design traces the full workflow from intake to a reconciled provider outcome. The local Requests API implements intake, review, approval and cancellation with SQLite. It saves the outgoing work for later delivery. Chapter 5 runs the API and Chapter 12 opens the transaction to show which records must commit together. [Submission walkthrough](chapters/05-understanding-vertical-slice-architecture.md) · [Outbox exercise](chapters/12-reliable-messaging-with-the-transactional-outbox.md)
 
 The wider product request prepares Maya for an Inventory assignment, including repository access, a workspace, collaboration tools, a temporary database and training. R42 is the first resource case developed in the implementation. The separately reviewed plan P12 coordinates the remaining outcomes and checks whether R42's current allocation can satisfy its database task. A plan reference never authorises a duplicate O7.
 
@@ -63,7 +63,7 @@ erDiagram
 
 *Figure R.2. This is the resource-case model. A case can await clarification before a reviewable revision exists. A cohort extension can initiate several resource operations; P12 remains a separate plan with its own task ledger. Relationships impose no cross-module writes.*
 
-The relationship marks are explained with Figure 10.1 in [Chapter 10](chapters/10-modelling-business-rules-approvals-and-concurrency.md). Zero or more operation rows allows the interval before a consumer records its job; the outgoing instruction remains owed throughout.
+The relationship marks are explained with Figure 9.1 in [Chapter 9](chapters/09-modelling-business-rules-approvals-and-concurrency.md). Zero or more operation rows allows the interval before a consumer records its job; the outgoing instruction remains owed throughout.
 
 Use tenant plus case identity for all case lookups. R42 identifies Maya’s case. Its input version changes whenever she edits the text. The review revision changes when Requests accepts complete, materially different terms. The two counters can diverge. A spelling correction may require fresh analysis without creating a new reviewable revision. If an edit makes the current terms uncertain, withdraw them from review until Requests accepts terms for the current input. An older browser must then fail its approval guard even if it presents the last known revision.
 
@@ -144,4 +144,4 @@ A consumer joining after publication needs a backfill from authorised history an
 4. **Pause only Timeline.** Allow Fulfilment and Notifications to proceed. Restore Timeline and repeat E9. Expect one allocation job, one notification job and one activity. Compare authoritative state with the delayed projection.
 5. **Expire Daniel’s evidence in flight.** Record the provider’s reply, withhold ready state and stage targeted release. Fresh evidence belongs to a linked replacement. A repeated old outcome must leave the replacement allocation untouched.
 
-To exercise the storage rules locally, start with the [concurrent approval lesson](chapters/10-modelling-business-rules-approvals-and-concurrency.md) and the [outbox lesson](chapters/14-reliable-messaging-with-the-transactional-outbox.md). Use the five scenarios above to test those rules against your workflow on its actual storage, transport and provider.
+To exercise the storage rules locally, start with the [concurrent approval lesson](chapters/09-modelling-business-rules-approvals-and-concurrency.md) and the [outbox lesson](chapters/12-reliable-messaging-with-the-transactional-outbox.md). Use the five scenarios above to test those rules against your workflow on its actual storage, transport and provider.

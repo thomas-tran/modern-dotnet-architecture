@@ -2,7 +2,16 @@
   <Folder Name="/src/">
     <Project Path="src/ServiceMind.Eligibility/ServiceMind.Eligibility.csproj" />
     <Project Path="src/ServiceMind.Lessons/ServiceMind.Lessons.csproj" />
-    <Project Path="src/ServiceMind.Requests/ServiceMind.Requests.csproj" />
+    <Project Path="src/Hosts/ServiceMind.Requests.Api/ServiceMind.Requests.Api.csproj" />
+    <Project Path="src/Modules/Requests/ServiceMind.Requests.Contracts/ServiceMind.Requests.Contracts.csproj" />
+    <Project Path="src/Modules/Requests/ServiceMind.Requests/ServiceMind.Requests.csproj" />
     <Project Path="src/ServiceMind.Demo/ServiceMind.Demo.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ServiceMind.ArchitectureTests/ServiceMind.ArchitectureTests.csproj" />
+    <Project Path="tests/ServiceMind.ContractTests/ServiceMind.ContractTests.csproj" />
+    <Project Path="tests/ServiceMind.Api.Tests/ServiceMind.Api.Tests.csproj" />
+    <Project Path="tests/ServiceMind.Requests.IntegrationTests/ServiceMind.Requests.IntegrationTests.csproj" />
+    <Project Path="tests/ServiceMind.Requests.UnitTests/ServiceMind.Requests.UnitTests.csproj" />
   </Folder>
 </Solution>

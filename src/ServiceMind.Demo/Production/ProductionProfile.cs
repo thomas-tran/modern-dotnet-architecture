@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -5,9 +6,7 @@ using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
-using System.Security.Cryptography.X509Certificates;
 using Sinew;
-using ServiceMind.Demo.ServiceDesk;
 
 namespace ServiceMind.Demo;
 
@@ -21,7 +20,8 @@ internal sealed class ProductionProfile(IConfiguration config, bool integration)
     public NpgsqlDataSource Database()
     {
         var connection = new NpgsqlConnectionStringBuilder(Required(config.GetConnectionString("ServiceMind"),
-            "ConnectionStrings:ServiceMind")) { ApplicationName = $"servicemind-{Role}" };
+            "ConnectionStrings:ServiceMind"))
+        { ApplicationName = $"servicemind-{Role}" };
         if (!Integration && connection.SslMode != SslMode.VerifyFull)
             throw new InvalidOperationException("Use SSL Mode=VerifyFull and a trusted PostgreSQL CA in production.");
         if (!connection.ShouldSerialize("Maximum Pool Size"))
@@ -153,10 +153,6 @@ internal sealed record ProductionIdentity(string Tenant, string Reviewer, string
         {
             if (userId == Assistant && roles.Contains("ServiceMind.Assistant"))
                 return (new(CallerKind.Agent, Tenant, null, "assistant", Roles: roles, ReviewerId: Reviewer), false);
-            if (roles.Any(role=>role is "ServiceMind.Monitoring.Vpn" or "ServiceMind.Monitoring.Payroll"))
-                return (new(CallerKind.Workload,Tenant,userId,"monitoring",Roles:roles,ReviewerId:Reviewer),false);
-            if (roles.Any(role=>role is "ServiceMind.Discovery.Vpn" or "ServiceMind.Discovery.Payroll"))
-                return (new(CallerKind.Workload,Tenant,userId,"discovery",Roles:roles,ReviewerId:Reviewer),false);
             if (roles.Contains("ServiceMind.TrainingVerifier"))
                 return (new(CallerKind.Workload, Tenant, userId, "training-verifier",
                     Roles: roles, ReviewerId: Reviewer), false);
@@ -173,9 +169,8 @@ internal sealed record ProductionIdentity(string Tenant, string Reviewer, string
                     Roles: ["ServiceMind.Assistant"], ReviewerId: Reviewer), false);
             if (client is null || !UserClients.Contains(client)) return (null, false);
         }
-        if (!roles.Any(role => DeskAccess.IsQueueRole(role) || role is "ServiceMind.Employee" or "ServiceMind.Contractor" or
-                "ServiceMind.Reviewer" or "ServiceMind.Operator" or "ServiceMind.KnowledgePublisher" or "ServiceMind.TrainingVerifier" or "ServiceMind.ChangeReviewer" or
-                "ServiceMind.MajorCommander" or "ServiceMind.RecoveryReviewer" or "ServiceMind.AnalyticsViewer" or "ServiceMind.SlaManager" or "ServiceMind.RemediationOperator" or "ServiceMind.RemediationReviewer" or "ServiceMind.InventoryManager" or "ServiceMind.AutomationManager" or "ServiceMind.AutomationReviewer"))
+        if (!roles.Any(role => role is "ServiceMind.Employee" or "ServiceMind.Contractor" or "ServiceMind.Reviewer" or
+                "ServiceMind.Operator" or "ServiceMind.TrainingVerifier"))
             return (null, cookie);
         return (new(CallerKind.User, Tenant, userId, Roles: roles, ReviewerId: Reviewer, DisplayName: name), cookie);
     }

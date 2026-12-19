@@ -1,0 +1,16 @@
+**
+!global.json
+!NuGet.Config
+!Directory.Build.props
+!Directory.Packages.props
+!src/
+!src/ServiceMind.ServiceDesk/
+!src/ServiceMind.ServiceDesk/**
+!frontend/
+!frontend/**
+frontend/node_modules/
+frontend/test-results/
+frontend/playwright-report/
+src/ServiceMind.ServiceDesk/wwwroot/workspace/
+src/ServiceMind.ServiceDesk/bin/
+src/ServiceMind.ServiceDesk/obj/
