@@ -1,36 +1,32 @@
 # Chapter 2. Introducing ServiceMind, our reference application
 
-Use the lab's exact catalogue line `Development database for 7 days`, a narrow extract from Maya's larger request. Submit it first as an employee and then as a manager. The first attempt is refused. The second tells you that seven days fits the company rule. Try again as the manager, this time asking for eight days. The application answers the question and tells you that the requested duration exceeds the limit.
+This chapter's **lab** is a controlled exercise. In it you submit one catalogue line, `Development database for 7 days`, a narrow extract from Maya's larger request, as three different callers. The assistant and the employee are refused. The manager learns that seven days fits the company rule, and that eight days exceeds the limit.
 
-These three results expose two decisions that are easy to confuse in a larger workflow. One decides who may ask. The other determines whether the terms meet a rule. By the end of the exercise, you can trace which part of the application makes each decision.
+These results expose two decisions that are easy to confuse in a larger workflow. One decides who may run this check. The other determines whether the terms meet a rule. By the end of the exercise, you can trace which part of the application makes each decision.
 
-A **lab** is a controlled exercise. The three caller identities here are synthetic, which means they are created for the exercise. Selecting **Manager** in the form selects one of those identities. The result is an advisory answer about eligibility. A recorded approval and a created database are separate outcomes.
+The three caller identities here are synthetic, which means they are created for the exercise. Selecting **Manager** in the form selects one of those identities. The result is an advisory answer about eligibility. The check belongs to the reviewer, so the employee is refused even though employees may request a database. Maya submits her own request in Chapter 5. A recorded approval and a created database are separate outcomes.
 
 ## Understand what runs on your computer
 
-**.NET** supplies the tools and libraries used to build the application. The **.NET software development kit**, or SDK, includes the `dotnet` command. It downloads the project's dependencies, builds the C# code and starts the application. The **runtime** executes the built code. [The .NET SDK](https://learn.microsoft.com/en-us/dotnet/core/sdk)
+The lab is an ASP.NET Core web application in `src/ServiceMind.Eligibility`. The `dotnet` command from the .NET 10 SDK builds and starts it. Its one package dependency is Sinew 1.0.0, a .NET library that connects an operation to the code that carries it out. Chapter 8 compares Sinew with alternatives such as MediatR and Wolverine. [The .NET SDK](https://learn.microsoft.com/en-us/dotnet/core/sdk)
 
-A **project** groups source files and build settings. In this repository, ServiceMind.Eligibility.csproj describes the eligibility web application. A **package** is a versioned dependency obtained through the configured package source. The project uses .NET 10 and Sinew 1.0.0. Sinew is a .NET library that connects an operation to the code that carries it out.
-
-**ASP.NET Core** is the web framework used by this application. Its host starts a server and routes incoming requests to application code. A **process** is the running instance of that application. A **browser** acts as a client that sends requests and displays results. [ASP.NET Core server](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/?view=aspnetcore-10.0)
-
-**HTTP** is the protocol used for the browser/server exchange. A request has an address, a method and, for this operation, a body containing data. A response has a status code and a body. An **endpoint** is the application route that accepts the request. This lab uses POST /lab/eligibility to ask its question. An **application programming interface**, or **API**, is the contract another program uses to call the application. This endpoint is one part of that API.
+The ASP.NET Core host starts a web server and routes incoming requests to application code. A **process** is the running instance of that application. The browser sends an HTTP request with a method, an address and a body, and the response returns a status code and a body. An **endpoint** is the application route that accepts the request. This lab sends `POST /lab/eligibility` to ask its question. [ASP.NET Core server](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/?view=aspnetcore-10.0)
 
 ## Understand the operation before calling it
 
-A **query** asks for information. CheckEligibility asks whether recognised catalogue terms fit the duration rule. Its **handler** runs the calculation. A **dispatcher** connects the typed query to the handler and applies the configured checks around execution. Sinew provides that dispatch mechanism.
+A **query** asks for information. `CheckEligibility` asks whether recognised catalogue terms fit the duration rule. Its **handler** runs the calculation. A **dispatcher** connects the typed query to the handler and applies the configured checks around execution. Sinew provides that dispatch mechanism.
 
-A **caller context** describes the actor invoking the operation. The lab has three synthetic, or simulated, callers: Employee, Manager and an assistant acting for a manager. The form lets you select them so you can observe access decisions reproducibly. A deployed application establishes identity through authentication.
+A **caller context** describes the actor invoking the operation. The lab has three synthetic callers: Employee, Manager and an assistant acting for a manager. The form lets you select them so you can observe access decisions reproducibly. A deployed application establishes identity through authentication.
 
-Chapter 1 described a policy as the rules used for one decision. An **access policy** is the policy that decides who may invoke an operation. Requests.Review is one: it permits the lab manager to invoke this query. The business rule then determines whether the requested duration is within seven days. Permission to ask and the answer to the question are separate decisions in this operation.
+Chapter 1 described a policy as the rules used for one decision. An **access policy** is the policy that decides who may invoke an operation. `Requests.Review` is one: it permits the lab manager to invoke this query. The business rule then determines whether the requested duration is within seven days. Permission to run the check and the answer it gives are separate decisions in this operation.
 
-A **deterministic fixture** is a deliberately fixed implementation used to produce repeatable observations. Here, the parser recognises a narrow catalogue sentence with a numeric duration. It uses no language model. The word manual-review in its response means the text fell outside that fixture’s recognised pattern.
+A **deterministic fixture** is a deliberately fixed implementation used to produce repeatable observations. Here, the parser recognises a narrow catalogue sentence with a numeric duration. It uses no language model. The word `manual-review` in its response means the text fell outside that fixture’s recognised pattern.
 
 ## Check the prerequisites
 
-Download a copy of the ServiceMind source, then open a terminal in that directory. You also need a browser and the .NET 10 SDK. [ServiceMind companion source](https://github.com/thomas-tran/modern-dotnet-architecture) A **terminal** accepts commands and shows program output. The **repository root** is the directory containing README.md, global.json and the src directory. Run the chapter’s commands there.
+Clone or download the [ServiceMind companion source](../../README.md), then open a terminal in its root directory. You also need a browser and the .NET 10 SDK. A **terminal** accepts commands and shows program output. The **repository root** is the directory containing `README.md`, `global.json` and the `src` directory. Run the chapter’s commands there.
 
-Use `dotnet --version` in that directory to see the SDK selected for the project. If dotnet is unavailable or the selected SDK cannot build the .NET 10 project, resolve the SDK setup before continuing. The first run restores its package dependency and needs access to the configured package source. The existing published-binary checks have been verified on Windows x64; another target requires its own result record.
+Use `dotnet --version` in that directory to see the SDK selected for the project. If dotnet is unavailable or the selected SDK cannot build the .NET 10 project, resolve the SDK setup before continuing. The first run restores its package dependency and needs access to the configured package source. The lab runs wherever the .NET 10 SDK runs. Chapter 32 publishes it as a native executable.
 
 ## Follow the request
 
@@ -39,16 +35,16 @@ Read Figure 2.1 as three possible replies to one call. The frame labelled **alt*
 ```mermaid
 sequenceDiagram
     accTitle: Figure 2.1
-    accDescr: The browser sends a synthetic actor and a ticket to eligibility. It receives 403 for denied access, 400 for invalid input, or 200 with one of three advisory verdicts. The browser displays the reason with the status.
+    accDescr: The browser sends a synthetic actor and a ticket to the eligibility endpoint. It receives 400 for invalid input, 403 for denied access, or 200 with one of three advisory verdicts. The browser displays the reason with the status.
     participant B as Browser
     participant E as Eligibility endpoint
     B->>E: Selected synthetic actor and ticket
-    alt Access refused
+    alt Input invalid
+        E-->>B: 400 with invalid-input reason
+    else Access refused
         E-->>B: 403 with classified denial reason
     else Query completed
         E-->>B: 200 with eligible or outside-policy or manual-review
-    else Input invalid
-        E-->>B: 400 with invalid-input reason
     end
     B->>B: Display status and reason together
 ```
@@ -57,11 +53,11 @@ sequenceDiagram
 
 ## Run the first experiment
 
-Follow the prerequisites above. The address 127.0.0.1 is loopback, meaning this computer. The port number 5080 selects the listening application. Keep the terminal running while using the form. Chapter 32 introduces the separate native-compilation exercise and its compiler prerequisites. [Lab setup and verification](../../guide/01-onboarding-eligibility.md)
-
-If port 5080 is already occupied, start the same host with `dotnet run --project src/ServiceMind.Eligibility -- --urls http://127.0.0.1:5090`. Use that address for the browser and subsequent HTTP commands. A connection failure before the host starts is not a caller-policy denial.
+The address 127.0.0.1 is loopback, meaning this computer. The port number 5080 selects the listening application. Keep the terminal running while using the form. [Run the eligibility lab](../../guide/01-onboarding-eligibility.md) collects these steps and their expected results in one table.
 
 1. **Start the lab.** From the repository root with the .NET 10 SDK, run `dotnet run --project src/ServiceMind.Eligibility`. Open <http://127.0.0.1:5080>. You should see the actor selector and a prefilled seven-day request.
+
+   If port 5080 is already occupied, start the same host with `dotnet run --project src/ServiceMind.Eligibility -- --urls http://127.0.0.1:5090`, and use that address for the browser and the HTTP commands that follow. A connection failure before the host starts is not a caller-policy denial.
 
 2. **Try the assistant.** Submit the prefilled ticket as the assistant acting for a manager. Expect HTTP 403 with `caller-kind-not-allowed`. The caller is still an agent because `ActingFor` does not convert the caller kind.
 
@@ -73,9 +69,9 @@ If port 5080 is already occupied, start the same host with `dotnet run --project
 
 ### Read the response like a developer
 
-The lab constructs three response categories. HTTP 400 represents the input-validation branches it handles. HTTP 403 represents denied access. HTTP 200 carries the advisory answer from a successful query. The body has status and reason fields. A 200 outside-policy response tells you the query ran and returned an unfavourable answer.
+The lab constructs three response categories. HTTP 400 represents the input-validation branches it handles. HTTP 403 represents denied access. HTTP 200 carries the advisory answer from a successful query. The body has `status` and `reason` fields. A 200 `outside-policy` response tells you the query ran and returned an unfavourable answer.
 
-Compare the assistant and employee denials with the manager's eight-day answer. Their status and reason identify different boundaries even though the original ticket was the same.
+Compare the assistant and employee denials with the manager's eight-day answer. Their status and reason identify different boundaries even though the original ticket was the same. Figure 2.2 shows the order in which to read a response.
 
 ```mermaid
 flowchart TB
@@ -96,52 +92,52 @@ When debugging, reproduce the same inputs before changing a rule. A response fro
 
 ### Reproduce the browser result from PowerShell
 
-This optional exercise uses PowerShell. You can complete the main experiment in the browser if PowerShell is unavailable. In the commands below, $ticket names a value containing the actor and ticket fields, @{ ... } constructs that value, ConvertTo-Json produces the request body and Invoke-WebRequest sends it. The response exposes the status and body as properties.
+This optional exercise uses PowerShell. You can complete the main experiment in the browser if PowerShell is unavailable. In the commands below, `@{ ... }` builds a value with `actor` and `ticket` fields, stored in `$request`. `ConvertTo-Json` turns it into the request body, and `Invoke-WebRequest` sends it. The response exposes the status and body as properties.
 
 **JSON** is a text format for representing named values. For this request the body contains actor and ticket. It is the same information the browser sends through the form.
 
 With the development server running, open a second terminal. Send the same JSON that the browser sends. This makes the contract visible independently of the form.
 
 ```powershell
-$ticket = @{ actor = 'manager'; ticket = 'Development database for 8 days' }
-$response = Invoke-WebRequest -Method Post -Uri 'http://127.0.0.1:5080/lab/eligibility' -ContentType 'application/json' -Body ($ticket | ConvertTo-Json)
+$request = @{ actor = 'manager'; ticket = 'Development database for 8 days' }
+$response = Invoke-WebRequest -Method Post -Uri 'http://127.0.0.1:5080/lab/eligibility' -ContentType 'application/json' -Body ($request | ConvertTo-Json)
 $response.StatusCode
 $response.Content
 ```
 
-Expect status 200 and a body whose status field is `outside-policy`. Change the digit to 7 and repeat both the assignment and the request. The result becomes `eligible`. Then spell out “seven”. The example parser expects digits and sends the text for manual review. This third input matters when evaluating a language model later. The human intent stayed the same while the fixture’s ability to recognise it changed. The seven-day limit did not change.
+Expect status 200 and a body whose status field is `outside-policy`. Change the digit to 7 and repeat both the assignment and the request. The result becomes `eligible`. Then spell out “seven”. The example parser expects digits and sends the text for manual review. This third input matters when evaluating a language model later. The intent stayed the same, but the wording moved outside the pattern the fixture recognises. The seven-day limit did not change.
 
-A local model could improve recognition of that wording. It would add model files, a runner, an inference contract and a failure path. For an experiment about access checks, every one of those components is an unnecessary variable. The deterministic fixture lets two developers reproduce the agent denial with identical inputs on different machines. The inference chapter will use labelled paraphrases to ask a different question.
+A local model could improve recognition of that wording. It would add model files, a runner, an inference contract and a failure path. For an experiment about access checks, every one of those components is an unnecessary variable. The deterministic fixture lets two developers reproduce the `eligible`, `outside-policy` and `manual-review` answers with identical inputs on different machines. Chapter 16 uses labelled synthetic inputs to ask a different question.
 
 ### Diagnose surprises in the first run
 
 | Symptom | First observation | Interpretation |
 | --- | --- | --- |
-| Connection refused | Check the listening address printed by the host and whether the process is running. | The request has yet to reach any policy. |
+| Connection refused | Check the listening address printed by the host and whether the process is running. | The request has not reached any policy. |
 | All manager cases get manual review | Inspect the exact ticket sent over HTTP, including extra sentences. | The input fell outside the deliberately narrow catalogue fixture. |
 | An employee gets 403 for seven days | Repeat as the manager with exactly the same text. | A permitted duration still requires access to the review query. |
-| Refresh clears the previous result | Repeat the same input and compare the returned body. | The current endpoint computes an advisory answer. Durable submission is a later slice. |
+| Refresh clears the previous result | Repeat the same input and compare the returned body. | This endpoint computes only an advisory answer. Chapter 5 adds durable submission. |
 
-To finish the tour, explain the eight-day response to the developer who filed the report. A useful answer identifies the operation, the actor who invoked it and the rule that supplied the result. That explanation also holds if a different interface displays the same operation's result.
+To finish the tour, write the explanation you would give a colleague who reports that the manager's eight-day request failed. A useful answer identifies the operation, the actor who invoked it and the rule that supplied the result. That explanation also holds if a different interface displays the same operation's result.
 
 ## Exercise and expected evidence
 
-Open the browser network panel and compare the bodies from the two HTTP 403 responses. Then compare those denials with the manager's HTTP 200 and `outside-policy` result for eight days. You should be able to point to the decision layer from the response alone.
+Open the browser network panel and compare the bodies from the two HTTP 403 responses. Then compare those denials with the manager's HTTP 200 and `outside-policy` result for eight days. From the response alone, you should be able to say which part decided: the dispatcher or the handler.
 
-The [lab verification record](../../guide/01-onboarding-eligibility.md) describes the ten HTTP checks for the published Windows x64 builds. They exercise the running executables and compare their decision bodies.
+Chapter 32 runs ten HTTP checks like these against published executables and compares their decision bodies.
 
-When you have finished, stop the server with Ctrl+C. The exercise creates no durable case. To repeat it, start the process and submit the same actor and ticket.
+The exercise creates no durable case. Restarting the host forgets every answer, and submitting the same actor and ticket again gives the same result. Keep the host running for the final exercise.
 
 ## Run, expect, break
 
-**Run.** Start the host from the repository root as in step 1 of the first experiment. From a second PowerShell 7 terminal in any directory, send the manager's eight-day request. `-SkipHttpErrorCheck` makes Invoke-WebRequest return a 403 response as data instead of raising an error.
+**Run.** Keep the host running, or start it again from the repository root as in step 1 of the first experiment. From a second PowerShell 7 terminal in any directory, send the manager's eight-day request. `-SkipHttpErrorCheck` makes `Invoke-WebRequest` return a 403 response as data instead of raising an error.
 
 ```powershell
 $body = @{ actor = 'manager'; ticket = 'Development database for 8 days' } | ConvertTo-Json
 Invoke-WebRequest -Method Post -Uri 'http://127.0.0.1:5080/lab/eligibility' -ContentType 'application/json' -Body $body -SkipHttpErrorCheck | Select-Object StatusCode, Content
 ```
 
-**Expect.** A completed query with an unfavourable business answer, as in the PowerShell exercise above:
+**Expect.** A completed query with an unfavourable business answer, the same one step 4 showed in the browser:
 
 ```text
 StatusCode Content
@@ -149,10 +145,12 @@ StatusCode Content
        200 {"status":"outside-policy","reason":"Development databases are limited to seven days."}
 ```
 
+In a terminal narrower than this row, PowerShell shortens the body with an ellipsis. Widen the window, or append `| Format-List` to see the whole body.
+
 **Break.** In the first line, change `actor = 'manager'` to `actor = 'employee'`, keep the eight days and run both lines again. The row becomes `403 {"status":"denied","reason":"policy-denied"}`. The employee never learns that eight days exceeds the limit, because the dispatcher refused the caller before the handler could apply the duration rule. Stop the host with Ctrl+C when you have finished.
 
 ## Carry the decision forward
 
-Suppose Maya asks for a case number after the manager sees “eligible”. Look again at the response body. It gives a status and a reason. There is no saved request for Priya to open tomorrow. That is a useful limit to discover in a five-minute lab. To give Maya a case number with a meaning that survives restart, Alex now has to choose who saves it and who may change it. Those are the first two design decisions in Chapter 3.
+Suppose Maya asks for a case number after the manager sees “eligible”. Look again at the response body. It gives a status and a reason. There is no saved request for Priya to open tomorrow. That is a useful limit to discover in a five-minute lab. To give Maya a case number with a meaning that survives restart, Alex must first decide how to organise the code and which parts of ServiceMind run together. Chapter 3, *Choosing an architecture for a greenfield .NET application*, separates those two decisions.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](01-the-architecture-behind-a-simple-request.md) · [Next chapter](03-choosing-an-architecture-for-a-greenfield-dotnet-application.md)

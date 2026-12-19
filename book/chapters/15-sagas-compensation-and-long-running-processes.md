@@ -1,20 +1,18 @@
 # Chapter 15. Sagas, compensation and long-running processes
 
-Maya cancels her database request while the provider is still creating it. Requests records the cancellation. Moments later the provider reports that the original allocation (O7) succeeded and returns its reference for the new database (Ref7). Requests now needs to keep the case cancelled and account for the database that exists.
+At version 6 of Chapter 14's history, Maya's case is Cancelled. It had been Ready: Requests accepted Ref7, the provider's reference for the database that the original allocation (O7) created. Priya's decision, D4, stays in the history.
 
-The reply is genuine. It arrived after the business intention changed. Dropping it would lose the information needed to remove the database. Accepting it as readiness would reverse Maya's cancellation. ServiceMind needs to remember both facts and arrange a new action.
+No rollback can remove the database, because the provider committed the allocation in its own system. ServiceMind has to ask for a new action. **Compensation** is a new operation that counters an earlier effect. Releasing Ref7 is the compensating action for an allocation Maya no longer wants. It has its own identity, K7, its own authority and its own outcome, and it can fail and need recovery like any other external call. The release is also **cleanup**: work the application still owes so that what exists outside it matches the current business decision. Cancelling the case changes the decision. The cleanup is finished only when the provider confirms the release.
 
-A **compensating action** is a business operation that counters an earlier effect. Releasing Ref7 can compensate for an allocation the user no longer wants. It has its own identity, authority and outcome. It can fail and need recovery. A database rollback cannot make the provider forget that it created a resource.
-
-This chapter follows the cancellation branch of the same case. Return to the point after the provider accepted O7 but before Requests accepted its reply. The normal Ready history in Chapter 14 is the alternative branch.
+In that order the release is easy to target, because Requests already holds Ref7 when Maya cancels. Now move the cancellation earlier. This branch leaves the main history after Fulfilment has asked the provider to allocate O7 and before the reply arrives. Maya cancels, and Requests records the cancellation. Moments later the provider reports that O7 succeeded and returns Ref7. The reply is genuine, but it arrived after the business intention changed. Dropping it would lose the information needed to remove the database. Accepting it as readiness would reverse Maya's cancellation. ServiceMind needs to remember both facts and arrange the same release, K7.
 
 ## Describe what remains owed
 
-A **state machine** defines an operation's states and the transitions permitted between them. A transition combines the current state, an input, a **guard** that must hold and the consequences to commit.
+A **state machine** defines an operation's states and the transitions permitted between them. A transition combines the current state, an input, a guard from Chapter 9 that must still hold, and the consequences to commit.
 
 The case and external operation have related but different states. Requests can say Cancelled while Fulfilment says Outcome uncertain or Release pending. Keep the business decision separate from cleanup progress so a terminal user decision does not hide an operational liability.
 
-| Field or record | Meaning in the cancellation branch |
+| Field or record | Meaning after cancellation |
 | --- | --- |
 | Maya's case R42, review revision 2 | The three-day terms Priya accepted. |
 | Priya's decision D4 | The historical human approval. |
@@ -28,6 +26,7 @@ Before choosing a saga library, write the transitions.
 
 | Retained condition | Incoming observation | Accepted consequences |
 | --- | --- | --- |
+| O7 ready with Ref7 | Cancellation of the case | Keep D4 and Ref7, and stage K7 to release Ref7. |
 | O7 pending and current case permits readiness | Success for O7 and Ref7 | Retain Ref7 and offer the outcome to Requests for current-state acceptance. |
 | O7 cancellation remembered, no reference yet | Success for O7 and Ref7 | Preserve cancellation, retain Ref7 and stage K7. |
 | O7 release pending for Ref7 | Repeat of the same success | Keep the existing K7. |
@@ -43,7 +42,9 @@ A **saga** coordinates a business process across several local transactions unde
 
 For the single allocation, an owned operation record and guarded transitions may be sufficient. It already has the state needed to decide whether to suppress creation, reconcile an attempt or release a known reference. A separate general process framework adds value when several required operations, deadlines and dependencies make the process difficult to understand locally.
 
-The reference design uses explicit coordination where completion and cancellation need an accountable owner. Each task owner still governs its own writes and provider reconciliation. Independent notifications remain observers. They do not determine whether allocation or cleanup is complete.
+The reference design uses explicit coordination where completion and cancellation need an accountable owner. Each task owner still governs its own writes and provider reconciliation. Independent notifications remain observers. They do not determine whether allocation or cleanup is complete. In the companion, Requests is that accountable owner: it decides readiness and asks for each release, while Fulfilment owns its tasks and the provider calls.
+
+Figure 15.1 draws the allocation's states for both orders of cancellation.
 
 ```mermaid
 stateDiagram-v2
@@ -60,7 +61,7 @@ stateDiagram-v2
 
 *Figure 15.1. The operation retains external progress and cancellation intent. Requests separately controls whether the case is available to Maya.*
 
-The diagram omits a definitive provider refusal and the no-call suppression branch to concentrate on late success. The transition table covers suppression. The implemented state model must also classify refusal and unresolved recovery explicitly, rather than treating every error as release pending.
+The diagram omits a definitive provider refusal and the no-call suppression branch to concentrate on cancellation and release. The transition table covers suppression. The implemented state model must also classify refusal and unresolved recovery explicitly, rather than treating every error as release pending.
 
 **Alternatives.** A workflow engine replaces the hand-written operation record with orchestration code. It records each completed step in an event history and replays the code after a restart, so that code must be deterministic. Microsoft's engines are Durable Functions and the Durable Task SDKs for .NET; the SDKs run on the Durable Task Scheduler, a generally available Azure backend. Dapr Workflow has been stable since Dapr 1.15 and runs on the Dapr runtime. Temporal is MIT-licensed, has a stable .NET SDK and runs self-hosted or as Temporal Cloud. All three provide durable timers and waits for external events. Choose one when a process has many branches, waits days for people or timers, or must run old and new definitions side by side. Sinew 1.0.0 integrates with none of them. [Durable Task orchestrations](https://learn.microsoft.com/azure/durable-task/common/durable-task-orchestrations) · [Temporal Workflow Definition](https://docs.temporal.io/workflow-definition)
 
@@ -78,7 +79,7 @@ The local persistence transaction should perform the following work.
 6. **Stage the release instruction.** Put the outgoing K7 command and changed operation state in this same transaction.
 7. **Commit and then acknowledge.** A repeated incoming delivery can find the accepted transition. The provider release runs later, outside the transaction.
 
-The onboarding demo implements most of this transition in `RecordProviderOutcome`. It retains the provider reference and reads the plan's current state in one transaction. A result that arrives after cancellation becomes `release-pending` under the deterministic key `release-<operation>`, which plays the part of K7, and its outcome event is staged in the same transaction. The worker holds a database-wide advisory lock, so one executor applies transitions at a time. Two parts are still missing: a conflicting reference under the same attempt overwrites instead of raising an investigation, and every provider error is treated as uncertain and retried, with no separate definitive refusal. [Workflow store](../../src/ServiceMind.Demo/Data/WorkflowStore.cs)
+The onboarding demo's Fulfilment module implements most of this transition. `TaskSettlement` decides it inside the transaction that records the provider outcome: it retains the provider reference and rereads the job, so a result that arrives after Maya cancelled becomes `release-pending`. The release then uses the deterministic key `release-<operation>`, which plays the part of K7. The same transaction stages `ResourceProvisionedV1` for Requests, which finds the case cancelled, records the reference and stages `ReleaseResourceV1` under that key, so Fulfilment receives the release it already holds. Workers lease one task at a time with `FOR UPDATE SKIP LOCKED`, so several can run, and a task the provider keeps failing becomes `needs-attention` after eight attempts by default. Two parts of the transition are not implemented. In Fulfilment, a conflicting reference for the same operation overwrites the earlier one instead of raising an investigation; Requests only logs the conflict and changes nothing. Every provider error is treated as uncertain and retried, with no separate definitive refusal. [Task settlement](../../src/Modules/Fulfilment/ServiceMind.Fulfilment/Domain/TaskSettlement.cs)
 
 A concrete implementation can retain a transition record like the following.
 
@@ -102,7 +103,7 @@ Sinew's pinned saga and consumer examples supply durable mechanisms to examine w
 
 ## Move the interruption through cleanup
 
-Oliver sees two records side by side. Maya’s database case (R42) says Cancelled. The allocation job (O7) now holds the provider’s database reference (Ref7). If he deletes the second record to make the screen look tidy, which database will the cleanup worker release? Keep Ref7 and give its release an identity of its own, K7. Follow K7 through the figure twice, first losing the request before it reaches the provider and then losing the reply after release. The user’s cancellation stands in both histories. What Oliver must investigate changes.
+Oliver sees two records side by side. Maya’s database case (R42) says Cancelled. The allocation job (O7) now holds the provider’s database reference (Ref7). If he deletes the second record to make the screen look tidy, which database will the cleanup worker release? Keep Ref7 and give its release an identity of its own, K7. Follow K7 through Figure 15.2 twice, first losing the request before it reaches the provider and then losing the reply after release. The user’s cancellation stands in both histories. What Oliver must investigate changes.
 
 ```mermaid
 sequenceDiagram
@@ -135,7 +136,7 @@ At the first stop, Ref7 and K7 are both present. Restarting cannot require Maya 
 
 The adapter's recovery depends on the provider contract. A supported idempotency key or operation lookup can establish the result. Otherwise preserve unresolved cleanup and expose it to the authorised operator. A retry helper can schedule attempts but cannot determine whether another external effect is safe.
 
-Test the opposite ordering too. If Requests accepts readiness before cancellation, cancellation must withdraw availability and arrange the same targeted release. A system that only tests cancellation-first can incorrectly leave an already exposed resource usable.
+Test both orderings. In the main history, Requests accepted readiness before Maya cancelled, so the cancellation itself must withdraw availability and arrange the same targeted release. A system that tests only the late-success branch can leave an already exposed resource usable.
 
 ## Retain deadlines across restart
 
@@ -159,19 +160,21 @@ A new process definition may change future behaviour. Existing approved work ret
 
 Use independent histories with the same transition table.
 
-1. **Cancellation before start.** Retain cancellation, then deliver the old start. Require no provider creation.
-2. **Late success.** Cancel after provider acceptance, deliver the database reference Ref7 and stop before release. Require pending K7 after restart.
-3. **Lost release reply.** Let release succeed, hide its reply and investigate using the original identity. Require a known result or visible uncertainty.
-4. **Replacement present.** Create the separately authorised replacement allocation O8 with its database reference Ref8. Replay the O7 success and K7 completion. Require Ref8 to remain untouched.
-5. **Repeated success.** Deliver Ref7 twice. Require one intended K7 and an explainable handling history.
+1. **Cancellation after readiness.** Accept Ref7, then cancel. Require K7 for Ref7 and no change to access the case did not create.
+2. **Cancellation before start.** Retain cancellation, then deliver the old start. Require no provider creation.
+3. **Late success.** Cancel after provider acceptance, deliver the database reference Ref7 and stop before release. Require pending K7 after restart.
+4. **Lost release reply.** Let release succeed, hide its reply and investigate using the original identity. Require a known result or visible uncertainty.
+5. **Replacement present.** Create the separately authorised replacement allocation O8 with its own database reference. Replay the O7 success and K7 completion. Require O8's database to remain untouched.
+6. **Repeated success.** Deliver Ref7 twice. Require one intended K7 and an explainable handling history.
 
-The demo's production verification script runs the onboarding workflow against a provider fixture. It checks a broker outage, duplicate delivery, provider reconciliation and cancellation. Compare its cases with these five and add the ones it lacks. Evaluate actual records and provider state, rather than treating an HTTP response as the complete result.
+The demo's production verification script runs the onboarding workflow against a provider fixture. It checks a broker outage, duplicate delivery, provider reconciliation and cancellation, and it delivers a late success after cancellation and requires one release. Compare its cases with these six and add the ones it lacks. Evaluate actual records and provider state, rather than treating an HTTP response as the complete result.
 
 ## Run, expect, break
 
-**Run.** From the repository root, after a Release build of the onboarding demo, run its end-to-end script with a new data directory.
+**Run.** From the repository root, build the onboarding demo in Release and run its end-to-end script with a new data directory.
 
 ```powershell
+dotnet build -c Release src/ServiceMind.Demo
 $data = "artifacts/demo-check-$([Guid]::NewGuid().ToString('N'))"
 ./scripts/Test-ServiceMindDemo.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath $data
 ```
@@ -183,10 +186,10 @@ Maya: lost provider reply recovered one resource. Timeline caught up, assistant 
 Maya: a cancellation during an uncertain provider result released only that allocation.
 ```
 
-The second is the late-success case. Maya cancels a second plan while its database result is uncertain, and the late result becomes a release under the key `release-<operation>`.
+The first ends with the main history. Maya cancels the plan P12 after it is complete. Her existing repository access stays, and each resource the plan created is released once under the key `release-<operation>`. The second is the late-success branch. Maya cancels a second plan while its database result is uncertain, and the late result becomes a release under the same kind of key.
 
-**Break.** In `RecordProviderOutcome` in `src/ServiceMind.Demo/Data/WorkflowStore.cs`, replace `result.Attributable ? "release-pending" : "preserved"` with `"preserved"`, rebuild and rerun with a new data directory. The late-cancellation check then throws `Cancellation failed to release the late allocation.` The plan reports itself settled while the provider's database still exists, which is why a late success must stage the release instruction, K7, in the same transaction that retains the provider reference, Ref7.
+**Break.** In `AfterOutcome` in `src/Modules/Fulfilment/ServiceMind.Fulfilment/Domain/TaskRules.cs`, change the cancelled branch's `TaskStates.ReleasePending` to `TaskStates.Preserved`, rebuild and rerun with a new data directory. The late-cancellation check then throws `Cancellation failed to release the late allocation.` The plan reports itself settled while the provider's database still exists, which is why a late success must stage the release instruction, K7, in the same transaction that retains the provider reference, Ref7.
 
-We can now follow an exact request through approval, interruption and cleanup. But Alex was able to do all that because someone had established what Maya wanted. Rewind to intake and change just the last three words of the ticket to “until sprint end”. Before ServiceMind can repeat any of this work, it needs to decide what it knows about the duration. That is the opening problem in Chapter 16.
+ServiceMind can now carry an exact request through approval, interruption and cleanup. Chapter 16, *Where artificial intelligence belongs in an application*, asks what changes when the request is not exact.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](14-eventual-consistency-and-distributed-workflows.md) · [Next chapter](16-where-artificial-intelligence-belongs-in-an-application.md)

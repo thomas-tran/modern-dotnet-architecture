@@ -4,24 +4,24 @@ Both eligibility executables return the same tested answers. Alex can now ask wh
 
 Both are legitimate performance questions. They require different clocks, workloads and completion rules.
 
-A **measurement boundary** defines when timing starts and ends. **Latency** measures elapsed time for one defined operation. **Throughput** counts completed work per unit of time. **Offered load** describes attempted arrivals. Use the percentile definition from Chapter 31 when reporting a distribution. Define those quantities before comparing results.
+A **measurement boundary** defines when timing starts and ends. Chapter 1 defined latency and throughput; each needs a measurement boundary before it means anything. **Offered load** describes attempted arrivals. Use the percentile definition from Chapter 31 when reporting a distribution. Define those quantities before comparing results.
 
 ## Measure the first useful response
 
-The existing startup script measures from immediately before process creation to the first decoded eligible HTTP response. It includes process launch, host startup, loopback HTTP, dispatch, the duration rule and response decoding. It also includes the harness observing the listening announcement.
+The existing startup script measures from immediately before process creation to the first decoded eligible HTTP response. It includes process launch, host startup, loopback HTTP, dispatch, the duration rule and response decoding. It also includes the harness noticing the listening announcement. The harness polls for that line with a 10 ms sleep, which Windows can stretch to about 15 ms, so up to one polling interval falls inside each sample. That delay matters more for the 60 ms native result than for the 300 ms JIT result.
 
-A listening message ends an earlier interval. A response accepted by Azure after a replica is scheduled ends a wider one. Neither is automatically the same as this local measurement.
+A listening message ends an earlier interval. A response accepted by Azure after a replica is scheduled ends a wider one. Neither is automatically the same as this local measurement. Figure 33.1 marks where this one starts and stops.
 
 ```mermaid
 flowchart TB
     accTitle: Figure 33.1
-    accDescr: Start the clock before launching the executable. After the host listens, send the fixed manager request and decode its eligible result. Stop the clock only after validation. Reverse the build order in the next paired run.
+    accDescr: Start the clock before launching the executable. After the host listens, send the fixed manager request and decode its eligible result. Stop the clock only after validation. Reverse the build order in the next pair.
     Clock[Start clock before process creation] --> Launch[Launch selected executable]
     Launch --> Listen[Observe host listening]
     Listen --> Http[Send fixed manager request]
     Http --> Decode[Decode and verify eligible response]
     Decode --> Stop[Stop clock for this sample]
-    Stop --> Pair[Alternate build order in the next paired sample]
+    Stop --> Pair[Reverse the build order in the next pair]
 ```
 
 *Figure 33.1. The observed interval ends at a useful answer, not merely an open process. Build and publication occur before the timed exercise.*
@@ -32,16 +32,22 @@ Use the Windows x64 binaries from Chapter 32 and PowerShell 7. From the reposito
 & ./benchmarks/Measure-Startup.ps1 -Jit artifacts/jit/ServiceMind.Eligibility.exe -Aot artifacts/aot/ServiceMind.Eligibility.exe -Pairs 12 -Output artifacts/startup-observations.json
 ```
 
-The script starts fresh processes on new loopback ports and alternates which build runs first. It checks matching decision bodies and stops on a failed sample. A failed run needs its diagnostic output retained and investigated, rather than being silently treated as a completed comparison.
+It ends with one line per build, for example `jit: 12 starts, median 302.47 ms, range 279.27–359.39 ms`; your values will differ.
+
+The script starts fresh processes on new loopback ports and reverses the build order in each new pair. It checks matching decision bodies and stops on a failed sample. It still writes its record, marked incomplete, with every sample taken before the failure and the failure itself. A failed run needs that record and its diagnostic output retained and investigated, rather than being silently treated as a completed comparison.
+
+A **median** is the middle ordered observation; with an even sample count, the usual sample median averages the central pair.
 
 | Build | Recorded samples | Median | Observed range |
 | --- | ---: | ---: | ---: |
 | Self-contained JIT | 12 | 302.47 ms | 279.27–359.39 ms |
 | Native AOT | 12 | 60.45 ms | 55.95–76.80 ms |
 
-These observations were recorded on one Windows 11 x64 machine with an Intel Core i7-10700K, PowerShell 7.7.0 and the stated .NET 10 artefacts using Sinew 1.0.0. All ordered samples, including the first pair, remain in the record. The exercise did not control operating-system file caches. Harness setup and client initialisation occurred before timing; per-sample process creation, readiness observation and request handling remained inside it. [Ordered samples, harness version and executable hashes](../../benchmarks/startup-sinew-1.0.0-observations.json)
+These observations were recorded on one Windows 11 x64 machine with an Intel Core i7-10700K and PowerShell 7.7.0. All ordered samples, including the first pair, remain in the record. The exercise did not control operating-system file caches. Harness setup and client initialisation occurred before timing; per-sample process creation, readiness observation and request handling remained inside it. [Ordered samples, environment and executable hashes](../../benchmarks/startup-sinew-1.0.0-observations.json)
 
-Suppose Alex writes in the release notes, “Maya gets her database about 240 milliseconds sooner.” You can reproduce his arithmetic from the two medians. Now point to the first database allocation in the timed request. There isn’t one. What Alex observed was a shorter wait for an eligibility answer from a freshly started process. To find out when Maya can pair, he needs a different finish line.
+The record predates the fields the harness now writes. It identifies the processor only by family, model and stepping, and it names no SDK, runtime, Sinew version or source revision. The self-contained JIT build with the recorded hash lists runtime 10.0.16 and Sinew 1.0.0 in its dependency manifest; the SDK and the source revision were not kept.
+
+Suppose Alex writes in the release notes, “Maya gets her database about 240 milliseconds sooner.” You can reproduce his arithmetic from the two medians. Now point to the first database allocation in the timed request. There isn’t one. What Alex observed was a shorter wait for an eligibility answer from a freshly started process. To find out when Maya can start Monday's pairing session, he needs a different finish line.
 
 When reviewing a result like this, work back from the claim to the evidence.
 
@@ -51,11 +57,13 @@ When reviewing a result like this, work back from the claim to the evidence.
 4. **Keep every observation.** Explain uncertainty instead of discarding a slow result without a documented reason.
 5. **Limit the claim.** This comparison concerns a fresh process and one request shape on that machine.
 
+Here the first JIT sample, 359.39 ms, is the slowest of all 24. It is also the harness's first request, so client warm-up may contribute. It stays in the record; dropping it would move the JIT median by about 5 ms.
+
 Twelve observations per build are useful evidence of that exercise. They are insufficient to establish a stable tail under every host condition. An adopting team should repeat the relevant workload on its intended platform.
 
 ## Design a warmed comparison separately
 
-A **median** is the middle ordered observation; with an even sample count, the usual sample median averages the central pair. Tail latency concerns the slower observations an average can hide. A sustained HTTP experiment should record a declared case mix, warmup, arrival model, successful answers, denials, failures and timeouts.
+Tail latency concerns the slower observations an average can hide. A sustained HTTP experiment should record a declared case mix, warmup, arrival model, successful answers, denials, failures and timeouts.
 
 A **closed-loop client** waits for a response before sending more work from that client. An **arrival-rate workload** attempts requests according to a schedule. Under overload, a closed loop can reduce arrivals precisely because responses are slow. The two models answer different questions.
 
@@ -71,13 +79,13 @@ For a worked timing example, suppose a plan is submitted at 08:00, approved at 0
 
 Use deterministic candidate fixtures, automated review actors and a provider simulator to isolate application processing. Add live inference and human timing in separate experiments before combining their effects.
 
-Consider ten plans requiring five tasks each. Forty-nine distinct tasks are ready and one required workspace task is blocked. Nine plans can be complete and one remains actionable. If a successful task replies twice, counting fifty-one messages does not change either result.
+Consider ten plans requiring five tasks each. Forty-nine distinct tasks are ready and one required workspace task is blocked. Nine plans can be complete and one needs intervention, the status Chapter 20 gives a plan with a blocked task. If a successful task replies twice, counting fifty-one messages does not change either result.
 
-The plan ledger in Chapter 20 supplies the accounting rule. Its owner-versioned outcomes distinguish progress from repeated communication.
+The plan ledger in Chapter 20 supplies the accounting rule. Each task owner versions its outcomes, so the ledger can tell progress from a repeated message.
 
 ## Predict recovery before timing it
 
-A small calculation helps establish what a recovery curve should look like. The .NET companion's `BacklogLesson.cs` calculates a constant-rate model in whole seconds. Integer division rounds up a partial final second; checked arithmetic rejects overflow.
+A small calculation helps establish what a recovery curve should look like. The .NET companion's `BacklogLesson.cs` calculates a constant-rate model in whole seconds. Adding `spare - 1` before integer division rounds a partial final second up; checked arithmetic rejects overflow.
 
 ```csharp
 namespace ServiceMind.Lessons;
@@ -87,9 +95,9 @@ internal static class BacklogLesson
     public static (long Pending, long Seconds) Calculate(int arrival, int service,
         int outageSeconds)
     {
-        if (arrival < 0 || service < 0 || outageSeconds < 0)
-            throw new ArgumentOutOfRangeException(nameof(arrival),
-                "Rates and outage must be non-negative.");
+        ArgumentOutOfRangeException.ThrowIfNegative(arrival);
+        ArgumentOutOfRangeException.ThrowIfNegative(service);
+        ArgumentOutOfRangeException.ThrowIfNegative(outageSeconds);
         var pending = checked((long)arrival * outageSeconds);
         if (pending == 0) return (0, 0);
         if (service <= arrival)
@@ -121,6 +129,10 @@ With no service for sixty seconds, forty accepted operations per second produce 
 
 This is arithmetic, not a measured broker or provider capacity. It assumes constant rates, immediate recovered capacity and no permanently blocked work. If actual service is at or below continuing arrival, the backlog cannot drain under the same model.
 
+## Specify the workflow experiment
+
+This is a design walkthrough; the companion has no cohort harness. To watch one plan pause and recover, use the relay and provider pause controls in the [demo guide](../../guide/02-servicemind-demo.md). Figure 33.2 shows the experiment's path.
+
 ```mermaid
 sequenceDiagram
     accTitle: Figure 33.2
@@ -132,16 +144,15 @@ sequenceDiagram
     H->>A: Submit fixed independent plans
     A->>L: Record accepted intentions
     Note over A,W: Pause downstream work for the chosen interval
-    A-->>W: Retain outgoing obligations
+    Note over A: Retain outgoing obligations in the outbox
     H->>W: Restore the selected capacity
+    A->>W: Deliver retained obligations
     W->>L: Report original task outcomes
     H->>L: Reconcile all accepted plans
     L-->>H: Completion times, blocks, uncertainty and cleanup
 ```
 
 *Figure 33.2. A recovery measurement pairs the drain curve with an identity ledger. An empty queue cannot account for work that was lost or isolated elsewhere.*
-
-## Implement the workflow experiment
 
 1. **Freeze the workload.** Record plan template, task mix, input fixtures and simulator behaviour.
 2. **Set the timing boundaries.** State whether the interval starts at submission, accepted terms or approval.
@@ -182,6 +193,6 @@ dotnet run -c Release --project src/ServiceMind.Lessons -- backlog 40 41 60
 
 Nothing throws, yet the two-minute expectation fails: `Illustrative backlog: 2400 operations; idealised drain: 2400 seconds.` One more completion per second than the exercise turns an impossible drain into a forty-minute one, not a two-minute one. Recovery depends on spare capacity, not on the service rate alone, so a slightly optimistic capacity estimate can hide a much longer recovery.
 
-The exercise's second result is the starting condition for Chapter 34. Adding replicas helps only if the constrained stage can actually perform more useful work.
+A service rate equal to the arrival rate, the backlog that cannot drain, is where Chapter 34, *Scaling event consumers and AI workloads*, begins. Adding replicas helps only if the constrained stage can actually perform more useful work.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](32-source-generation-sinew-and-native-aot.md) · [Next chapter](34-scaling-event-consumers-and-ai-workloads.md)

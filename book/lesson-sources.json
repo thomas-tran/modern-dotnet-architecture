@@ -94,13 +94,14 @@
   {
     "chapter": "book/chapters/13-idempotency-inboxes-and-duplicate-delivery.md",
     "block": 1,
-    "source": "src/ServiceMind.Demo/Fulfilment/WorkflowWorker.cs",
+    "source": "src/Modules/Fulfilment/ServiceMind.Fulfilment/Worker/FulfilmentWorker.cs",
     "ranges": [
       [
-        102,
-        116
+        99,
+        108
       ]
-    ]
+    ],
+    "dedent": true
   },
   {
     "chapter": "book/chapters/05-understanding-vertical-slice-architecture.md",
@@ -120,8 +121,8 @@
     "source": "src/Modules/Requests/ServiceMind.Requests/Features/SubmitRequest.cs",
     "ranges": [
       [
-        8,
-        9
+        12,
+        13
       ]
     ]
   },
@@ -163,8 +164,8 @@
     "source": "src/Modules/Requests/ServiceMind.Requests/Persistence/PostgreSql/PostgreSqlRequestsStore.cs",
     "ranges": [
       [
-        223,
-        229
+        343,
+        349
       ]
     ],
     "dedent": true
@@ -265,11 +266,11 @@
   {
     "chapter": "book/chapters/26-testing-the-architecture.md",
     "block": 6,
-    "source": "tests/ServiceMind.ContractTests/BrokerMessageContractTests.cs",
+    "source": "tests/ServiceMind.ContractTests/ModuleMessageContractTests.cs",
     "ranges": [
       [
-        26,
-        46
+        46,
+        66
       ]
     ],
     "dedent": true
@@ -280,8 +281,8 @@
     "source": "tests/ServiceMind.ArchitectureTests/DomainPolicyTests.cs",
     "ranges": [
       [
-        31,
-        39
+        28,
+        36
       ]
     ],
     "dedent": true
@@ -292,12 +293,12 @@
     "source": "tests/ServiceMind.ArchitectureTests/OnboardingTableOwnershipTests.cs",
     "ranges": [
       [
-        53,
+        56,
         58
       ],
       [
-        95,
-        105
+        79,
+        89
       ]
     ],
     "dedent": true
@@ -310,6 +311,18 @@
       [
         142,
         147
+      ]
+    ],
+    "dedent": true
+  },
+  {
+    "chapter": "book/chapters/32-source-generation-sinew-and-native-aot.md",
+    "block": 0,
+    "source": "src/ServiceMind.Eligibility/Program.cs",
+    "ranges": [
+      [
+        29,
+        31
       ]
     ],
     "dedent": true

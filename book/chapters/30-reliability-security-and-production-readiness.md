@@ -4,11 +4,11 @@ Oliver looks up Maya’s original allocation (O7) in the provider simulator and 
 
 Every process can start successfully while the restored application is about to repeat an effect. Restoring files and reopening traffic is therefore only part of recovery. The team must decide which service it can safely resume and what evidence it needs for the uncertain interval.
 
-**Production readiness** is a judgement about a workload's agreed behaviour and operating arrangements. **Reliability** concerns whether intended outcomes hold under relevant conditions. A **failure domain** contains components that can fail together. These concepts become useful when tied to the actual approval-to-resource journey.
+**Production readiness** is a judgement about a workload's agreed behaviour and operating arrangements. **Reliability** concerns whether intended outcomes hold under relevant conditions. A **failure domain** contains components that can fail together.
 
 ## Define the outcome before choosing the target
 
-A **service-level indicator**, or **SLI**, measures an outcome. A **service-level objective**, or **SLO**, sets a target for that measurement and its scope. A **recovery point objective**, or **RPO**, states the acceptable data-loss interval. A **recovery time objective**, or **RTO**, states the acceptable restoration interval for a defined service. [Reliability targets](https://learn.microsoft.com/en-us/azure/well-architected/reliability/metrics)
+A **service-level indicator**, or **SLI**, measures an outcome. A **service-level objective**, or **SLO**, sets a target for that measurement and its scope. A **recovery point objective**, or **RPO**, states the acceptable data-loss interval. A **recovery time objective**, or **RTO**, states the acceptable restoration interval for a defined service. [Reliability targets](https://learn.microsoft.com/azure/well-architected/reliability/metrics)
 
 Use an illustrative objective: 95% of approved simulator cases reach Ready within five minutes of approval commit under a stated arrival rate. This is an exercise target, not a measured ServiceMind promise.
 
@@ -19,6 +19,8 @@ An objective about reaching an actionable state could count a correctly explaine
 For P12, define plan readiness independently of a database task's readiness. Required repository and workspace outcomes must also satisfy the accepted plan. An optional welcome notification need not determine completion if the plan policy makes it an observer.
 
 ## Follow a dependency loss to the promises it affects
+
+Figure 30.1 shows which dependencies share a failure domain.
 
 ```mermaid
 flowchart TB
@@ -61,7 +63,7 @@ The last row connects recovery with Chapter 23. Under this recovery procedure, i
 
 Review authority records too. A restored local grant can predate a revocation. Re-establish current assignments or suspend the affected actions under the adopted policy. The fact that a backup contains an allow does not make it current.
 
-If operations accepted after the restore point are absent locally, the application needs independent evidence to discover them. Provider inventory, an accepted external journal or another retained record may help. If no source can establish that set, report unresolved loss. Do not claim complete recovery merely because known O7 was repaired.
+If operations accepted after the restore point are absent locally, the application needs independent evidence to discover them. Provider inventory, an accepted external journal or another retained record may help. If no source can establish that set, report unresolved loss. Do not claim complete recovery merely because known O7 was repaired. Figure 30.2 shows what a restore does not rewind.
 
 ```mermaid
 flowchart TB
@@ -74,14 +76,14 @@ flowchart TB
     Provider --> Reconcile
     Authority --> Reconcile
     Reconcile --> Resume[Resume permitted work and retain unresolved cases]
-    class Provider external
+    class Provider,Authority external
 ```
 
 *Figure 30.2. Restoring one database rewinds neither provider effects nor current authority. Both must be reconciled before ambiguous execution resumes.*
 
 ## Implement a staged resumption procedure
 
-Place the restored job beside the provider’s current record. The job says O7 is pending. The provider says O7 already produced Ref7. Each is a plausible account of its own system at a different instant. If workers resume immediately, the first action after a technically successful restore could be a second allocation. Resume reads under the stated recovery policy, keep ambiguous external writes paused, and have Oliver reconcile O7 with the provider before deciding which work can run.
+Place the restored job beside the provider’s current record. The job says O7 is pending. The provider says O7 already produced Ref7. Each is a plausible account of its own system at a different instant. If workers resume immediately, the first action after a technically successful restore could be a second allocation. Resume reads under the stated recovery policy, keep ambiguous external writes paused, and have Oliver reconcile O7 with the provider before deciding which work can run. Figure 30.3 orders the recovery.
 
 ```mermaid
 sequenceDiagram
@@ -104,7 +106,7 @@ sequenceDiagram
 
 *Figure 30.3. Recovery restores a service through reconciled state and current authority. Network availability alone cannot establish safe external execution.*
 
-Work through the implementation.
+This is a design walkthrough. The production verification script covers part of it, as the paragraph after the steps explains.
 
 1. **Select the restore point.** Preserve backup identity, schema version and application manifest.
 2. **Identify retained and potentially lost work.** Include outgoing rows, inboxes, jobs, challenges and cleanup.
@@ -115,7 +117,7 @@ Work through the implementation.
 7. **Resume compatible consumers.** Repeated messages may appear after restoring handling evidence. Business constraints and original provider identities still matter.
 8. **Account for every exercise operation.** Classify confirmed, blocked, compensated, uncertain and lost outcomes.
 
-The demo's production verification script exercises steps 5 to 8 locally. It looks up original provider operations after a restart, applies the current case intent and counts the provider fixture's effects. Restoring from a real backup and reconciling against an actual provider still has to be run in the target environment.
+The demo's production verification script from Chapter 25 exercises steps 5 to 8 locally. After an injected lost provider reply, it looks up the original operation, applies the current case intent and counts the provider fixture's effects. With `-VerifyLocalRecovery`, it also stops PostgreSQL and requires the web role's readiness probe to return 503. It then restores a logical dump into a second database and reads it through a web host that runs no worker. That dump is taken after the cases settle, so it does not reproduce a snapshot older than Ref7. Restoring from a real backup and reconciling against an actual provider are target-environment exercises that the script does not perform.
 
 **Alternatives.** The mainstream .NET tools handle retry and throttling at each call. Microsoft.Extensions.Http.Resilience, built on Polly, adds a standard handler to an `HttpClient` that chains a rate limiter, timeouts, retries and a circuit breaker. By default it retries every HTTP method, so a provider create that timed out is sent again unless you call `DisableForUnsafeHttpMethods()` or the provider accepts O7 as an idempotency key. System.Threading.RateLimiting supplies limiters such as `ConcurrencyLimiter` and `TokenBucketRateLimiter`, which can pace consumers as they resume by stage. Use them for transient faults and load at one call. Neither can tell whether Ref7 already exists, so step 5 still decides that. [HTTP resilience in .NET](https://learn.microsoft.com/dotnet/core/resilience/http-resilience) · [Rate limiting an HTTP handler](https://learn.microsoft.com/dotnet/core/extensions/http-ratelimiter)
 
@@ -141,11 +143,11 @@ Cost also belongs to readiness. Active replicas, database capacity, model comput
 
 A readiness review should answer who measures the agreed outcomes, who responds to a stranded operation, how long data and deduplication evidence are retained and what happens after a restore. Attach unresolved work to those concrete promises.
 
-A successful local test establishes its tested conditions. It does not qualify a real identity provider, cloud network, issuer status service or external provider automatically. The useful publication example still has to behave correctly under the failures it teaches.
+A successful local test establishes its tested conditions. It does not qualify a real identity provider, cloud network, issuer status service or external provider automatically.
 
 A release gate can hold the team to that evidence. The listing checks four observations this chapter asks for: a restore drill, the reconciliation of O7 to Ref7, reissued challenges and the intended denials under each runtime identity. It refuses a release when a check is missing, older than 30 days or failed in its latest run.
 
-Save the complete listing as ReleaseGate.cs outside another project. With .NET 10, run `dotnet run --file ReleaseGate.cs`.
+The Run step at the end of the chapter says where to save and run the listing.
 
 ```csharp
 const int MaxAgeDays = 30;
@@ -202,13 +204,15 @@ The gate reads the newest observation of each check. A failed reconciliation fol
 
 ### Exercise the restored case
 
-Restore the snapshot before Ref7 was recorded while retaining the simulator resource. Predict what a worker sees before running. Require it to find the original resource or retain uncertainty without another blind create.
+Work this exercise on paper, using the restored records and observations in the table earlier in this chapter. The companion has no tool that restores a snapshot from before Ref7 was recorded.
+
+Suppose the team restores the snapshot taken before Ref7 was recorded, while the simulator keeps its resource. Predict what a worker would see. Require it to find the original resource or retain uncertainty without another blind create.
 
 Then repeat with a cancellation in the surviving history and a restored old challenge. Explain which actions may resume first, which authority must be refreshed and what evidence could still be lost.
 
 ## Run, expect, break
 
-**Run.** Save the release-gate listing as ReleaseGate.cs in an empty folder outside the repository. Run it from that folder with the .NET 10 SDK.
+**Run.** Save the release-gate listing as `ReleaseGate.cs` in an empty folder outside the repository. Run it from that folder with the .NET 10 SDK.
 
 ```powershell
 dotnet run --file ReleaseGate.cs
@@ -217,13 +221,15 @@ dotnet run --file ReleaseGate.cs
 **Expect.** Five lines. Only current, passing evidence for all four checks releases.
 
 ```text
+all evidence current -> release
+restore drill never run -> refuse: missing restore drill
 restore drill 80 days old -> refuse: stale restore drill
 replay created a second database -> refuse: failed O7 reconciled to Ref7
 failure fixed and drill rerun -> release
 ```
 
-**Break.** Change `MaxAgeDays` from 30 to 90 and run again. The old drill now prints `restore drill 80 days old -> release`, and the program stops with `Unhandled exception. System.InvalidOperationException: restore drill 80 days old`. An 80-day-old drill ran against older code, grants and provider state, so widening the window is a policy decision for the readiness review, not a quiet edit. The restored-case exercise above produces the evidence this gate reads.
+**Break.** Change `MaxAgeDays` from 30 to 90 and run again. The old drill now prints `restore drill 80 days old -> release`, and the program stops with `Unhandled exception. System.InvalidOperationException: restore drill 80 days old`. An 80-day-old drill ran against older code, grants and provider state, so widening the window is a policy decision for the readiness review, not a quiet edit. Run in a target environment, the restored-case exercise above produces the evidence this gate reads.
 
-Once Oliver can account for Ref7 after a restore, Alex proposes a faster path through the application. Sarah has one condition for a fair comparison. The faster path must still refuse the callers the original path refused. Chapter 31 puts that condition into the benchmark itself.
+Once Oliver can account for Ref7 after a restore, Alex proposes a faster path through the application. Sarah has one condition for a fair comparison. The faster path must still refuse the callers the original path refused. Chapter 31, *Understanding the cost of application architecture*, shows how to build that condition into a benchmark.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](29-observability-diagnostics-and-operational-recovery.md) · [Next chapter](31-understanding-the-cost-of-application-architecture.md)

@@ -79,7 +79,7 @@ Preserve the same figures, captions and example boundaries across offline web, P
 
 ## Chapter outline
 
-### Part I — Foundations of modern application architecture
+### Part I: Foundations of modern application architecture
 
 | Chapter | Proposed title |
 |---|---|
@@ -87,7 +87,7 @@ Preserve the same figures, captions and example boundaries across offline web, P
 | 2 | Introducing ServiceMind, our reference application |
 | 3 | Choosing an architecture for a greenfield .NET application |
 
-### Part II — Designing around business capabilities
+### Part II: Designing around business capabilities
 
 | Chapter | Proposed title |
 |---|---|
@@ -98,7 +98,7 @@ Preserve the same figures, captions and example boundaries across offline web, P
 | 8 | Building the first complete feature with Sinew |
 | 9 | Modelling business rules, approvals and concurrency |
 
-### Part III — Designing event-driven applications
+### Part III: Designing event-driven applications
 
 | Chapter | Proposed title |
 |---|---|
@@ -109,7 +109,7 @@ Preserve the same figures, captions and example boundaries across offline web, P
 | 14 | Eventual consistency and distributed workflows |
 | 15 | Sagas, compensation and long-running processes |
 
-### Part IV — Building intelligent applications
+### Part IV: Building intelligent applications
 
 | Chapter | Proposed title |
 |---|---|
@@ -119,7 +119,7 @@ Preserve the same figures, captions and example boundaries across offline web, P
 | 19 | Exposing application capabilities as tools |
 | 20 | Building an event-driven AI onboarding agent |
 
-### Part V — Identity, privacy and digital trust
+### Part V: Identity, privacy and digital trust
 
 | Chapter | Proposed title |
 |---|---|
@@ -128,7 +128,7 @@ Preserve the same figures, captions and example boundaries across offline web, P
 | 23 | Accepting verifiable evidence from outside your boundary |
 | 24 | Integrating verifiable evidence into business workflows |
 
-### Part VI — From development to production
+### Part VI: From development to production
 
 | Chapter | Proposed title |
 |---|---|
@@ -139,7 +139,7 @@ Preserve the same figures, captions and example boundaries across offline web, P
 | 29 | Observability, diagnostics and operational recovery |
 | 30 | Reliability, security and production readiness |
 
-### Part VII — Performance engineering
+### Part VII: Performance engineering
 
 | Chapter | Proposed title |
 |---|---|
@@ -148,7 +148,7 @@ Preserve the same figures, captions and example boundaries across offline web, P
 | 33 | Measuring application and workflow performance |
 | 34 | Scaling event consumers and AI workloads |
 
-### Part VIII — Applying the architecture
+### Part VIII: Applying the architecture
 
 | Chapter | Proposed title |
 |---|---|

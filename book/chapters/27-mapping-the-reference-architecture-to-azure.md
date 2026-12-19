@@ -27,7 +27,7 @@ Keep the simulator in the cloud exercise. It supplies repeatable lost replies an
 
 ## Map message recipients explicitly
 
-A **Service Bus namespace** groups messaging entities. A **queue** distributes work to a logical recipient. A **topic** sends published messages to configured **subscriptions**, each with its own retained delivery path. A **filter** selects which messages belong in a subscription. [Service Bus entities](https://learn.microsoft.com/en-us/azure/service-bus-messaging/service-bus-queues-topics-subscriptions)
+A **Service Bus namespace** groups messaging entities. A queue, as in Chapter 10, distributes work to a logical recipient. A **topic** sends published messages to configured subscriptions, each with its own retained delivery path. Service Bus can also attach a filter that selects which messages enter a subscription. ServiceMind uses none: Sinew 1.0.0 gives each subscription every message of its topic. [Service Bus entities](https://learn.microsoft.com/azure/service-bus-messaging/service-bus-queues-topics-subscriptions)
 
 Use a concrete route table.
 
@@ -40,7 +40,7 @@ Use a concrete route table.
 
 The two approval subscriptions are independent. Two replicas of Notifications share notification work. They must not take Timeline's messages or replace its inbox scope.
 
-A queue declaration alone does not determine business order. Repeated delivery and cross-destination ordering still need the application guards from Part III. Service Bus duplicate detection discards a repeated send with the same message ID inside its window. It does nothing about a redelivery after a lost lock, so the consumer's inbox stays the authority. Fulfilment still tracks the original allocation (O7) so it can look up what the provider did if a reply goes missing.
+A queue declaration alone does not determine business order. Repeated delivery and cross-destination ordering still need the application guards from Part III. Service Bus duplicate detection does not replace the consumer's inbox, as the listing below shows. Fulfilment still tracks the original allocation (O7) so it can look up what the provider did if a reply goes missing. Figure 27.1 places these routes in one hosting view.
 
 ```mermaid
 flowchart TB
@@ -66,25 +66,25 @@ flowchart TB
 
 *Figure 27.1. The relay publishes committed work from its owned outgoing paths. Provider outcomes return through a separate subscription, while observers retain independent work.*
 
-This is a logical hosting view. Several roles may initially share a deployment, but a shared deployment does not combine their table ownership or inbox identities. A process split later needs explicit credentials and connections for each resulting host.
+This is a logical hosting view. Several roles may initially share a deployment, but a shared deployment does not combine their table ownership or inbox identities. A process split later needs explicit credentials and connections for each resulting host. The companion's worker is such a shared deployment: one process runs the relay and the Fulfilment, Notifications, Timeline and Requests consumers, each with its own inbox.
 
 ## Give every stage a wake-up path
 
 At 09:00 all broker entities are empty. At 09:01 Priya approves a case. The decision and messages commit in PostgreSQL. If the relay has stopped and only broker depth can wake a worker, nothing observes the pending rows.
 
-Watch three signals after that approval. The oldest unsent outbox row gets older, Service Bus still has zero messages, and the consumer has nothing to receive. Adding more consumers leaves the allocation command (M9) waiting in the database until the relay sends it. Keep a relay active, or verify a mechanism that wakes it from pending database work. Once it publishes M9 the queue can wake a consumer. This is why the diagram needs two answers to “what starts the next piece of work?”
+Watch three signals after that approval. The oldest unsent outbox row gets older, Service Bus still has zero messages, and the consumer has nothing to receive. Adding more consumers leaves the allocation command (M9) waiting in the database until the relay sends it. Keep a relay active, or verify a mechanism that wakes it from pending database work. Once it publishes M9 the queue can wake a consumer. This is why Figure 27.1 shows two wake-up paths: the relay reading PostgreSQL, and the queue waking a consumer.
 
-Container Apps supports declared scaling rules and replica limits. For an always-present role, the configured minimum must retain an active replica. The specific service signal still needs to correspond to that role's actual work. [Container Apps scaling](https://learn.microsoft.com/en-us/azure/container-apps/scale-app)
+Container Apps supports declared scaling rules and replica limits. For an always-present role, the configured minimum must retain an active replica. The specific service signal still needs to correspond to that role's actual work. [Container Apps scaling](https://learn.microsoft.com/azure/container-apps/scale-app)
 
-Separate three observations in the test: oldest pending outbox age, broker delivery state and consumer job age. A zero broker depth may mean no work, an inactive publisher or work already held elsewhere.
+Keep those three signals separate in the test. A zero broker depth may mean no work, an inactive publisher or work already held elsewhere.
 
 Do not use faster scale-out as a remedy for a permanently invalid contract. A rejected payload remains a contract problem regardless of replica count.
 
 ### Refuse a mapping that drops a guarantee
 
-Each row of the first table names a responsibility before a product, because a cheaper product can look equivalent until a delivery repeats or the relay stops. The listing writes three guarantees from this chapter as flags and checks six proposed mappings against them. A mapping is accepted only when it provides every guarantee its responsibility needs.
+Each row of the first table names a responsibility before a product, because a cheaper product can look equivalent until a delivery repeats or the relay stops. The listing writes this chapter's four guarantees as flags. It states which ones each of three responsibilities needs, and checks six proposed mappings against them. A mapping is accepted only when it provides every guarantee its responsibility needs.
 
-Save the complete listing as AzureMapping.cs outside another project. With .NET 10, run `dotnet run --file AzureMapping.cs`.
+The Run step at the end of the chapter says where to save and run the listing.
 
 ```csharp
 var required = new Dictionary<string, Guarantee>
@@ -150,13 +150,13 @@ A **control-plane operation** creates or configures resources. A **data-plane op
 
 A shared relay needs the deliberately granted store and send scope for the outgoing paths it serves. More isolated publishers can be introduced when that privilege boundary warrants another deployment. Neither choice should be implicit.
 
-The pinned Sinew Service Bus adapter uses Microsoft Entra credentials. Its upstream test scope is separate from a ServiceMind run in a real namespace. [Pinned transport guide](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/transports/azure-service-bus.md)
+Sinew 1.0.0's Service Bus adapter signs in with Microsoft Entra credentials. Its guide records tests against a fake client and the Service Bus emulator, not a real namespace. A ServiceMind run in a sandbox namespace is therefore the first evidence against the real service. [Sinew 1.0.0 Service Bus guide](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/transports/azure-service-bus.md)
 
 Database authentication, owned table privileges, migration rights and network access also require configuration. Assigning a managed identity to a container does not establish them automatically.
 
 ## Walk one case through the selected mapping
 
-Use a unique environment and run identity for the sandbox so its synthetic O7 cannot be confused with the local observation. The business history remains the same.
+Use a unique environment and run identity for the sandbox so its synthetic O7 cannot be confused with the local observation. The business history remains the same. Figure 27.2 follows one approval through the selected mapping.
 
 ```mermaid
 sequenceDiagram
@@ -180,7 +180,7 @@ sequenceDiagram
 
 *Figure 27.2. The cloud transport sits after the same local commitment. A completed delivery still precedes the independently reconciled provider outcome.*
 
-Implement the mapping in order.
+This is a design walkthrough. The companion has no Azure host deployment, so follow each step's records and expected outcomes.
 
 1. **Inventory the local acceptance cases.** Preserve revision conflict, producer rollback, duplicate handling and late-result cleanup.
 2. **Choose host boundaries.** Record which process runs each role and which identity it uses.
@@ -191,11 +191,11 @@ Implement the mapping in order.
 7. **Remove one permission.** Let Timeline fail while the relay and Notifications continue. Restore only the missing grant and inspect catch-up.
 8. **Stop the relay with the broker empty.** Accept another decision and inspect pending publication before restoring the publisher.
 
-These are application integration walkthroughs. The next chapter compiles the messaging foundation locally and shows the deployment procedure. Neither static compilation nor an emulator run establishes these cloud outcomes.
+Chapter 28 compiles the messaging foundation locally and shows the deployment procedure. Neither static compilation nor an emulator run establishes these cloud outcomes.
 
 ## Run, expect, break
 
-**Run.** Save the listing from "Refuse a mapping that drops a guarantee" as AzureMapping.cs in an empty folder outside the repository. Run it from that folder with the .NET 10 SDK.
+**Run.** Save the listing from "Refuse a mapping that drops a guarantee" as `AzureMapping.cs` in an empty folder outside the repository. Run it from that folder with the .NET 10 SDK.
 
 ```powershell
 dotnet run --file AzureMapping.cs
@@ -204,13 +204,16 @@ dotnet run --file AzureMapping.cs
 **Expect.** One line per proposed mapping. The three intended mappings print `accept`, and each substitute names the guarantee it lacks.
 
 ```text
+Outbox relay -> worker with one active replica: accept
 Outbox relay -> scale to zero on queue depth: refuse: NoticesPendingRows
+Fulfilment inbox -> PostgreSQL inbox per consumer and message: accept
 Fulfilment inbox -> Service Bus duplicate detection: refuse: DropsRedelivery
+Timeline delivery -> own approvals subscription: accept
 Timeline delivery -> share the notifications subscription: refuse: OwnRetainedPath
 ```
 
-**Break.** Delete `| Guarantee.DropsRedelivery` from the `Fulfilment inbox` entry in `required` and run again. The duplicate-detection line now prints `accept`, and the program stops with `Unhandled exception. System.InvalidOperationException: Fulfilment inbox -> Service Bus duplicate detection`. The refusal came from the written requirement, not from the product, so a team that never writes down the redelivery guarantee will accept the cheaper mapping. Steps 7 and 8 of the walkthrough above test the same idea in a real sandbox.
+**Break.** Delete `| Guarantee.DropsRedelivery` from the `Fulfilment inbox` entry in `required` and run again. The duplicate-detection line now prints `accept`, and the program stops with `Unhandled exception. System.InvalidOperationException: Fulfilment inbox -> Service Bus duplicate detection`. The refusal came from the written requirement, not from the product, so a team that never writes down the redelivery guarantee will accept the cheaper mapping. Steps 7 and 8 of the walkthrough test the subscription and relay guarantees in a real sandbox. Redelivery after a lost lock needs its own sandbox test: stop Fulfilment after it commits its inbox record for M9 and before it completes the delivery.
 
-The useful cloud result is not simply a green host. It is the same recoverable business journey under different identities, network paths and transport semantics. Chapter 28 makes those selected inputs inspectable in source.
+The useful cloud result is not simply a green host. It is the same recoverable business journey under different identities, network paths and transport semantics. Chapter 28, *Infrastructure as code and deployment automation*, makes those selected inputs inspectable in source.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](26-testing-the-architecture.md) · [Next chapter](28-infrastructure-as-code-and-deployment-automation.md)

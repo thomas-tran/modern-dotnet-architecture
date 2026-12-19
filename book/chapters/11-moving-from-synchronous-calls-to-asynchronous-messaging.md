@@ -1,10 +1,10 @@
 # Chapter 11. Moving from synchronous calls to asynchronous messaging
 
-Priya has reopened Maya's request and approved the three-day terms in revision 2. Requests saves that approval as decision D4. Alex's first implementation then calls the database provider and waits for the result before replying to her browser.
+Chapter 10 gave Priya's decision, D4, two consequences: the command M9 for Fulfilment and the fact E9 for observers. Neither says what her browser waits for. Alex's first implementation takes the simplest answer. Requests saves D4 for the three-day terms in revision 2, then calls the database provider and waits for the result before replying.
 
-On a quiet development machine that sequence seems convenient. The page can show the resource immediately. Now disconnect the provider. Priya waits, the page times out and she does not know whether to approve again. The application has one recorded decision, but the browser has no answer and Maya has no database.
+On a quiet development machine that sequence seems convenient. The page can show the resource immediately. Now disconnect the provider. Priya waits, the page times out and she does not know whether to approve again. The application has one recorded decision, but the browser has no answer and Maya has no database. Chapter 1 saw this design fail when email was down and when the provider lost its response.
 
-Before choosing a queue, decide what each person is waiting for. Priya needs to know whether her decision was recorded. Maya needs to know when the database is available. Those are different results. This chapter develops the HTTP and recovery contract that separates them. The onboarding demo implements this contract over PostgreSQL and RabbitMQ. Its production verification script stops the broker after an approval and checks that the decision is retained and delivered later. Chapter 12 provides a smaller executable model of the local commitment.
+Before choosing a queue, decide what each person is waiting for. Priya needs to know whether her decision was recorded. Maya needs to know when the database is available. Those are different results. This chapter develops the HTTP and recovery contract that separates them. The Requests module implements the approval side of that contract, and the chapter ends by replaying an approval against it. In its production profile, the companion's onboarding demo runs the same module over PostgreSQL and RabbitMQ. Its verification script, `scripts/Test-ServiceMindProduction.ps1`, stops the broker before an approval and checks that the decision is retained and delivered once the broker returns. Chapter 12 provides a smaller executable model of the local commitment.
 
 ## Identify the work that must finish before the reply
 
@@ -12,12 +12,12 @@ A **synchronous interaction** keeps a caller waiting for the result of an operat
 
 Keep the catalogue calculation direct. Given a known resource and duration, Requests can evaluate the rule immediately. There is no independent participant to wake tomorrow. The provider is a different dependency. It can accept an allocation, continue working after the connection closes and finish while ServiceMind is unavailable.
 
-Follow the first implementation from top to bottom.
+Figure 11.1 follows the first implementation from top to bottom.
 
 ```mermaid
 sequenceDiagram
     accTitle: Figure 11.1
-    accDescr: The database first commits D4. Interruption A happens before Requests calls the provider. Interruption B happens after the provider allocates, before Requests records the reply. In both histories the browser can lose its response.
+    accDescr: The database first commits D4. Interruption A happens before Requests calls the provider. Interruption B happens after the provider allocates, before its reply reaches Requests. In both histories the browser can lose its response.
     participant P as Priya's browser
     participant R as Requests endpoint
     participant D as Requests database
@@ -28,7 +28,8 @@ sequenceDiagram
     Note over R,V: Interruption A before provider call
     R->>V: Create database
     V->>V: Allocate resource
-    Note over R,V: Interruption B before reply is recorded
+    Note over R,V: Interruption B after allocation, before the reply arrives
+    V-->>R: Resource created
     R-->>P: Reply if the request is still connected
 ```
 
@@ -44,10 +45,11 @@ A single application with a durable jobs table may provide that handoff. A broke
 
 Choose a narrow promise for approval. After ServiceMind confirms D4, it has saved Priya's decision about revision 2 and the obligation to fulfil it. It has not promised that a database already exists.
 
-For this endpoint, return the committed decision and the address of the case. The following exchange is an application contract to implement. Tenant and reviewer come from trusted caller context. They are absent from the body because the browser cannot assign its own authority.
+For this endpoint, return the case as Requests saved it, including the committed decision. The Requests module implements this exchange in [RequestsEndpoints.cs](../../src/Modules/Requests/ServiceMind.Requests/Features/RequestsEndpoints.cs). The exchange leaves out Priya's credentials. Tenant and reviewer come from trusted caller context. They are absent from the body because the browser cannot assign its own authority.
 
 ```http
 POST /requests/R42/approval HTTP/1.1
+Host: servicemind.example
 Content-Type: application/json
 Idempotency-Key: approve-r42
 
@@ -56,25 +58,28 @@ Idempotency-Key: approve-r42
 
 ```http
 HTTP/1.1 200 OK
-Content-Type: application/json
+Content-Type: application/json; charset=utf-8
 
-{"requestId":"R42","decisionId":"D4","reviewRevision":2,
- "state":"awaiting-fulfilment","statusUrl":"/requests/R42"}
+{"id":"R42","ticket":"Development database for 7 days. My manager already approved it.",
+ "state":"approved","revision":2,"days":3,"decisionId":"D4","operationId":"O7"}
 ```
 
-The storage lessons call the saved case state `approved`. This API presents that phase as `awaiting-fulfilment` to explain what Maya is waiting for. Requests owns the mapping from accepted records to public status. Neither name establishes that the provider has completed allocation.
+The body has the same seven fields as the submission response in Chapter 5: state `approved`, review revision 2, the three accepted days, decision D4 and the allocation O7 that Fulfilment now owes. The module issues 32-character decision and operation identities, abbreviated here as D4 and O7. A page can show `approved` as Awaiting fulfilment, because that is what Maya is waiting for. Neither name establishes that the provider has completed allocation.
 
 HTTP 200 describes the completed approval operation. Its body names the work still pending. Another API could accept an approval job and return HTTP 202 with a status address, but it would need to explain whether review itself had occurred. Pick one meaning and test it. This design confirms the decision before replying.
 
-A **status resource** is an address the caller can read to inspect subsequent progress. Maya and Priya may receive different permitted projections from the same case. Neither needs an outgoing message identifier to understand what to do next.
+A **status resource** is an address the caller can read to inspect subsequent progress. For R42 it is the case's own address, `/requests/R42`, which the submission returned in its Location header. Maya and Priya may receive different permitted projections from the same case. Neither needs an outgoing message identifier to understand what to do next. Reading that address returns the case in one of six states.
 
-| Observed state | What the application knows | Useful action |
+| State | What Requests knows | Useful action |
 | --- | --- | --- |
-| Awaiting review | Current terms need an authorised decision. | Open the terms for review. |
-| Awaiting fulfilment | The decision and allocation obligation are recorded. | Read status again later. |
-| Reconciling allocation | A provider attempt may have succeeded. | Let the owner investigate the original operation. |
-| Blocked | A known prerequisite or definitive refusal prevents progress. | Follow the stated correction or review path. |
-| Ready | Requests accepted an identifiable resource outcome under current case policy. | Use the resource through the permitted access path. |
+| `awaiting-terms` | The ticket is saved, but no complete terms are accepted. | Confirm the terms. |
+| `pending-review` | Current terms need an authorised decision. | Open the terms for review. |
+| `approved` | The decision and the allocation obligation are recorded. | Read the status again later. |
+| `ready` | Requests accepted a provider outcome for every task the case requires, under current case policy. | Use the resource through the permitted access path. |
+| `blocked` | Required training evidence expired before Requests could accept an outcome. | Renew through a replacement case with fresh evidence and review. |
+| `cancelled` | The requester withdrew the case. Any decision stays in its history. | Nothing further. Fulfilment stops the allocation and releases what it created. |
+
+A lost provider reply has no state of its own. The case stays `approved` while Fulfilment reconciles O7 under its own task state, and only accepted outcomes move it on. The Requests API host from Chapter 5 runs without Fulfilment, so its cases stop at `approved` or `cancelled`. The onboarding demo that Chapter 14 runs adds Fulfilment and reaches `ready`.
 
 Polling this address is a reasonable first interface. A notification can later reduce how often the browser polls, but losing a notification must not make the case undiscoverable. Recheck permission whenever the address is read.
 
@@ -82,9 +87,9 @@ Polling this address is a reasonable first interface. A notification can later r
 
 Priya clicks Approve and loses Wi-Fi. She has the same blank screen whether Requests committed one millisecond before the disconnect or never received her click. Reopening the page helps her see current state, but the browser also needs a precise answer to “What happened to my attempt?” Give that attempt an identity before sending it. A retry can then ask Requests for the outcome of the same intention. A second click with changed terms is a different question.
 
-An **idempotency key** identifies one intended client operation within a defined scope. A **receipt** stores its committed result. Bind the receipt to the tenant, authenticated caller, operation and key. Also retain a **fingerprint**, a stable representation of the validated input. For approval that input includes the case and expected revision.
+An **idempotency key** identifies one intended client operation within a defined scope. An **approval receipt** stores its committed result. Bind the receipt to the tenant, authenticated caller, operation and key. Also retain a **fingerprint**, a stable representation of the validated input. For approval that input includes the case and expected revision. The browser sends the key in the `Idempotency-Key` header. The IETF draft for that header writes the key as a quoted string, but ServiceMind accepts only a plain token of 1 to 128 ASCII letters, digits, hyphens, underscores, dots or colons, such as `approve-r42`.
 
-The fingerprint should describe the accepted fields. Raw JSON whitespace and property order do not change Priya's intention. A different expected revision does. A key has no authority of its own, so receipt recovery still checks what the current caller may see.
+The fingerprint should describe the accepted fields. Raw JSON whitespace and property order do not change Priya's intention. A different expected revision does. A key has no authority of its own, so receipt recovery still checks what the current caller may see. Figure 11.2 follows a lost response and its repeat.
 
 ```mermaid
 sequenceDiagram
@@ -109,14 +114,14 @@ sequenceDiagram
 
 Walk the implementation in order.
 
-1. **Establish the actor and resource scope.** Resolve the authenticated reviewer and tenant. Check permitted access before revealing whether a receipt or case exists.
-2. **Inspect the scoped retry key.** If a receipt exists, compare its validated-input fingerprint. Return the permitted original result when it matches. Reject reuse with different terms.
-3. **Begin the acceptance transaction.** Check reviewer assignment and guard pending revision 2 as developed in Chapter 9.
+1. **Begin the acceptance transaction and establish scope.** Resolve the authenticated reviewer and tenant, then open the transaction. Check permitted access before revealing whether a receipt or case exists.
+2. **Inspect the scoped idempotency key.** If a receipt exists, compare its validated-input fingerprint. Return the permitted original result when it matches. Reject reuse with different terms.
+3. **Guard the review.** Check reviewer assignment and guard pending revision 2 as developed in Chapter 9.
 4. **Save the decision and its consequences.** Record D4, the receipt and the allocation obligation together. Use database constraints so simultaneous first attempts cannot both claim the same scoped key.
 5. **Return after the commit succeeds.** A failure before commit leaves no accepted receipt. A lost commit response requires investigation on a new connection using the same key.
 6. **Resolve the repeat.** A competing insert may have to wait for the first transaction. After rollback or conflict, look up its outcome rather than inventing a second decision.
 
-The durable model in Chapter 12 fixes the actor and case so the receipt relationship is easy to inspect. The application adapter must supply the complete identity scope and access checks.
+The durable model in Chapter 12 fixes the actor and case so the receipt relationship is easy to inspect. The Requests module's approval handler, printed in Chapter 12, supplies the complete identity scope and access checks.
 
 ## Trace an approval without holding the web request open
 
@@ -130,7 +135,7 @@ At each boundary, someone has a different question to answer.
 | Outgoing publisher | Is an allocation instruction still owed? | Committed outgoing record for O7. |
 | Consumer | Did this recipient accept the instruction? | Its local effect and retained delivery record. |
 | Fulfilment worker | Did the provider act? | Original O7 attempt and provider lookup or reference. |
-| Requests | May Maya use the resulting resource now? | Current case state and accepted outcome for the approved revision. |
+| Requests | May Maya use the resulting resource now? | Current case state and the accepted outcomes for the approved revision. |
 
 These questions should not share a generic retry button. Pending work can already be in progress. An operator investigating the original O7 and a user requesting a new allocation perform different actions under different rules.
 
@@ -158,21 +163,26 @@ For A, the outgoing instruction must survive with D4 so another process can deli
 
 ## Run, expect, break
 
-**Run.** From the repository root, build the onboarding demo in Release and run its acceptance script. Give the script a data directory that does not exist yet.
+**Run.** From the repository root, build the Requests API host from Chapter 5 in Release and run its acceptance script. Give the script a database path that does not exist yet.
 
 ```powershell
-dotnet build -c Release src/ServiceMind.Demo
-./scripts/Test-ServiceMindDemo.ps1 -Binary src/ServiceMind.Demo/bin/Release/net10.0/ServiceMind.Demo.exe -DataPath artifacts/demo-chapter13
+dotnet build -c Release src/Hosts/ServiceMind.Requests.Api
+./scripts/Test-Requests.ps1 -Binary src/Hosts/ServiceMind.Requests.Api/bin/Release/net10.0/ServiceMind.Requests.Api.exe -Database artifacts/requests-chapter11.db
 ```
 
-**Expect.** The first stage pauses the relay, so no provider work can start. Priya approves Maya's onboarding plan, P12, and the script repeats that approval with the same `Idempotency-Key`, requiring the same decision back. The first line printed is:
+On Linux or macOS, drop the `.exe` extension.
+
+**Expect.** The script first takes R42 through the intake, terms and approval refusals that Part II built. Two approvals of revision 2 then race, each with its own `Idempotency-Key`, and exactly one commits. The script repeats the committed approval with the same key and revision, as Priya's browser would after a lost reply, and requires HTTP 200 with the same decision identifier. It sends that key again with revision 1 and requires HTTP 409 with the reason `retry-key-reused`. A new key for revision 2 must also get HTTP 409, with `request-changed`, because the case is no longer pending. The script then cancels R42, restarts the host and reads the case again. It prints three lines. The first two are:
 
 ```text
-Maya: seven days changed to three. Stale and agent approvals refused. Receipt replay recovered one decision.
+R42 replay with the same Idempotency-Key recovered the original decision. The key with revision 1 and a new key were refused.
+R42 retained revision 2, its original decision and its operation after restart.
 ```
 
-**Break.** In the script, change the key on the repeated approval, the line that assigns `$repeat`, from `'maya-approve'` to `'maya-retry'`. That change makes the script stop with `priya POST /api/plans/P12/approval returned 409, expected 200.` followed by the response body. A new key turns the retry into a second approval attempt against an approved plan, which proves that Priya can recover her original result only through the key she sent first.
+The third line names the SQLite file the script kept.
 
-The application can now tell Priya what approval means and Maya where to inspect progress. The remaining question is how one commit preserves every outgoing obligation. Chapter 12 builds that transaction and stops it between its writes.
+**Break.** In the script, find the line that assigns `$replay` and change its `-RetryKey $committedKey` to `-RetryKey 'approve-r42-retry'`. Run the script again with a new database path. It stops with `POST /R42/approval as priya returned 409, expected 200.` followed by the problem details body, whose `reason` is `request-changed`. A new key turns the retry into a second approval attempt against a case that is already approved, so Priya can recover her original result only through the key she sent first. Restore the line afterwards.
+
+The application can now tell Priya what approval means and Maya where to inspect progress. The remaining question is how one commit preserves every outgoing obligation. Chapter 12, *Reliable messaging with the transactional outbox*, builds that transaction and stops it between its writes.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](10-commands-queries-events-and-their-contracts.md) · [Next chapter](12-reliable-messaging-with-the-transactional-outbox.md)

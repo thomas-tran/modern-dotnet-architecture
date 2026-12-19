@@ -2,9 +2,9 @@
 
 Follow Maya's request from its initial terms through approval, delayed work, AI assistance, verified evidence, deployment and recovery. Later cases test which decisions survive changes in ownership and business rules.
 
-[Introduction](INTRODUCTION.md) · [Diagram and example conventions](READING-GUIDE.md) · [Glossary](GLOSSARY.md) · [Companion exercises](EDITION-NOTES.md)
+[Introduction](INTRODUCTION.md) · [Diagram and example conventions](READING-GUIDE.md) · [Glossary](GLOSSARY.md) · [Reference architecture](REFERENCE-ARCHITECTURE.md) · [Companion exercises and design decisions](EDITION-NOTES.md) · [Companion labs and pilot evidence](COMPANION-LABS.md)
 
-## Part I — Foundations of modern application architecture
+## Part I: Foundations of modern application architecture
 
 | Chapter | Title |
 | --- | --- |
@@ -12,7 +12,7 @@ Follow Maya's request from its initial terms through approval, delayed work, AI 
 | 2 | [Introducing ServiceMind, our reference application](chapters/02-introducing-servicemind-our-reference-application.md) |
 | 3 | [Choosing an architecture for a greenfield .NET application](chapters/03-choosing-an-architecture-for-a-greenfield-dotnet-application.md) |
 
-## Part II — Designing around business capabilities
+## Part II: Designing around business capabilities
 
 | Chapter | Title |
 | --- | --- |
@@ -23,7 +23,7 @@ Follow Maya's request from its initial terms through approval, delayed work, AI 
 | 8 | [Building the first complete feature with Sinew](chapters/08-building-the-first-complete-feature-with-sinew.md) |
 | 9 | [Modelling business rules, approvals and concurrency](chapters/09-modelling-business-rules-approvals-and-concurrency.md) |
 
-## Part III — Designing event-driven applications
+## Part III: Designing event-driven applications
 
 | Chapter | Title |
 | --- | --- |
@@ -34,7 +34,7 @@ Follow Maya's request from its initial terms through approval, delayed work, AI 
 | 14 | [Eventual consistency and distributed workflows](chapters/14-eventual-consistency-and-distributed-workflows.md) |
 | 15 | [Sagas, compensation and long-running processes](chapters/15-sagas-compensation-and-long-running-processes.md) |
 
-## Part IV — Building intelligent applications
+## Part IV: Building intelligent applications
 
 | Chapter | Title |
 | --- | --- |
@@ -44,7 +44,7 @@ Follow Maya's request from its initial terms through approval, delayed work, AI 
 | 19 | [Exposing application capabilities as tools](chapters/19-exposing-application-capabilities-as-tools.md) |
 | 20 | [Building an event-driven AI onboarding agent](chapters/20-building-an-event-driven-ai-onboarding-agent.md) |
 
-## Part V — Identity, privacy and digital trust
+## Part V: Identity, privacy and digital trust
 
 | Chapter | Title |
 | --- | --- |
@@ -53,7 +53,7 @@ Follow Maya's request from its initial terms through approval, delayed work, AI 
 | 23 | [Accepting verifiable evidence from outside your boundary](chapters/23-accepting-verifiable-evidence-from-outside-your-boundary.md) |
 | 24 | [Integrating verifiable evidence into business workflows](chapters/24-integrating-verifiable-evidence-into-business-workflows.md) |
 
-## Part VI — From development to production
+## Part VI: From development to production
 
 | Chapter | Title |
 | --- | --- |
@@ -64,7 +64,7 @@ Follow Maya's request from its initial terms through approval, delayed work, AI 
 | 29 | [Observability, diagnostics and operational recovery](chapters/29-observability-diagnostics-and-operational-recovery.md) |
 | 30 | [Reliability, security and production readiness](chapters/30-reliability-security-and-production-readiness.md) |
 
-## Part VII — Performance engineering
+## Part VII: Performance engineering
 
 | Chapter | Title |
 | --- | --- |
@@ -73,7 +73,7 @@ Follow Maya's request from its initial terms through approval, delayed work, AI 
 | 33 | [Measuring application and workflow performance](chapters/33-measuring-application-and-workflow-performance.md) |
 | 34 | [Scaling event consumers and AI workloads](chapters/34-scaling-event-consumers-and-ai-workloads.md) |
 
-## Part VIII — Applying the architecture
+## Part VIII: Applying the architecture
 
 | Chapter | Title |
 | --- | --- |

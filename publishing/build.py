@@ -38,8 +38,10 @@ def highlight_listing(code, language, _attributes):
     return pygments_highlight(code, lexer, HtmlFormatter(nowrap=True))
 
 
-MD = MarkdownIt("commonmark", {"html": False, "xhtmlOut": True,
-                               "highlight": highlight_listing}).enable("table")
+# Typographic quotes in prose only: code spans and listings keep the characters a reader types.
+# The dash and symbol replacements stay off, so "--" never becomes a dash.
+MD = MarkdownIt("commonmark", {"html": False, "xhtmlOut": True, "typographer": True,
+                               "highlight": highlight_listing}).enable(["table", "smartquotes"])
 # Labelled paragraphs that the stylesheet sets apart from the running text.
 CALLOUTS = {"Companion lab": "lab-link", "Alternatives": "alternatives",
             "Recommendation": "recommendation", "Worked decision": "recommendation"}
@@ -249,7 +251,7 @@ def render_section(section, keys, figures, medium, source_ref, part_title=None):
         else:
             address = f"figures/{name}.svg"
         block = (f'<figure role="group"><img src="{address}" alt="{escape(description, quote=True)}" />'
-                 f'<figcaption>{escape(caption)}</figcaption></figure>')
+                 f'<figcaption>{MD.renderInline(caption)}</figcaption></figure>')
         html = html.replace(f"<p>EDITIONFIGUREPLACEHOLDER{index}</p>", block, 1)
     assert "EDITIONFIGUREPLACEHOLDER" not in html
     part_label = f'<p class="part-label">{escape(part_title)}</p>' if part_title else ""

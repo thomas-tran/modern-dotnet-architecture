@@ -13,7 +13,7 @@ def read(path):
 def outline(text):
     result = []
     for line in text.splitlines():
-        part = re.fullmatch(r"#{2,3} (Part [IVX]+ .+)", line)
+        part = re.fullmatch(r"#{2,3} (Part [IVX]+: .+)", line)
         row = re.match(r"\| (\d+) \| ([^|]+?) \|", line)
         if part:
             result.append((part[1], []))

@@ -6,7 +6,7 @@ The architecture chosen in Chapter 3 gives ServiceMind one deployment and explic
 
 ## Understand what a layer protects
 
-A **layer** groups code by technical responsibility. Presentation translates HTTP input and output. Application code coordinates an operation. Domain code expresses business rules. Persistence reads or changes storage.
+Chapter 3 described layered architecture, which groups code by technical responsibility. Each group is a layer. Presentation translates HTTP input and output. Application code coordinates an operation. Domain code expresses business rules. Persistence reads or changes storage.
 
 An **application service** is a component coordinating one or more use cases. A **repository** exposes storage operations. A **data transfer object**, or DTO, carries selected values across a boundary. Those names do not determine whether their contracts are narrow or broad. A repository can promise a conditional approval or expose an unrestricted Save method.
 
@@ -31,10 +31,12 @@ This is not the most traditional version. In a strict N-layer design, `RequestSe
 
 The layout helps developers find web translation and database implementation. Projects can restrict references as well as group files. Logical layers still run in one application; putting them on different servers would introduce additional communication boundaries. [Application layers and tiers](https://learn.microsoft.com/en-us/dotnet/architecture/modern-web-apps-azure/common-web-application-architectures)
 
+Figure 4.1 shows the source dependencies in this layout.
+
 ```mermaid
 flowchart TB
     accTitle: Figure 4.1
-    accDescr: Web code references the application operation. The operation references domain policy and its own storage contract. The database adapter and driver implement that contract, so the application has no source reference to the database adapter.
+    accDescr: Web code references the application operation. The operation references domain policy and its own storage contract. The database adapter implements that contract and uses the driver, so the application has no source reference to the database adapter.
     W[Web translation] --> A[Application operation]
     A --> D[Domain policy]
     A --> P[Application-owned storage contract]
@@ -47,12 +49,12 @@ This is a credible layered design. It does not force the policy to depend on a d
 
 ## Trace the approval operation once
 
-In the proposed durable workflow, a controller accepts a case identifier and the revision Priya reviewed. It obtains her identity from the trusted entry context. The application service loads permitted facts, asks the approval rule for a verdict and attempts the guarded write.
+In a layered version of the durable approval workflow, a controller accepts a case identifier and the revision Priya reviewed. It obtains her identity from the trusted entry context. The application service loads permitted facts, asks the approval rule for a verdict and attempts the guarded write. Figure 4.2 traces those runtime calls.
 
 ```mermaid
 sequenceDiagram
     accTitle: Figure 4.2
-    accDescr: The controller passes Priya's expected revision and trusted identity to the application operation. The operation loads review facts and checks policy. The adapter then attempts a conditional write. The result is a committed decision, a conflict, or a classified refusal returned to Priya.
+    accDescr: The controller passes Priya's expected revision and trusted identity to the application operation. The operation loads review facts and checks policy. If the rule permits an attempt, the adapter attempts a conditional write that returns a committed decision or a conflict. If the rule refuses, no write is attempted. Priya receives a confirmation or a classified failure.
     participant P as Priya
     participant C as Controller
     participant A as Application operation
@@ -63,9 +65,13 @@ sequenceDiagram
     A->>S: Load permitted review facts
     S-->>A: Requester, assignment and terms
     A->>R: Evaluate supplied facts
-    R-->>A: Permit attempt or refuse
-    A->>S: Attempt current pending revision
-    S-->>A: Committed decision or conflict
+    alt Rule permits an attempt
+        R-->>A: Permit attempt
+        A->>S: Attempt current pending revision
+        S-->>A: Committed decision or conflict
+    else Rule refuses
+        R-->>A: Classified refusal
+    end
     A-->>C: Application result
     C-->>P: Confirmation or classified failure
 ```
@@ -113,7 +119,7 @@ The problem is the shared contract. A layered application can fix it by separati
 2. **Define the queue result.** Add DurationDays with its unit and retain ReviewRevision. Decide how cases awaiting complete terms appear.
 3. **Scope the read.** Apply the authenticated tenant and reviewer relationship before returning rows.
 4. **Update the page.** Display the duration without adding it to approval's writable fields.
-5. **Exercise a conflicting history.** Give the case an old seven-day suggestion and current three-day terms. The queue must show three.
+5. **Exercise a conflicting history.** Give the case an older seven-day revision and current three-day terms. The queue must show three.
 6. **Inspect the change boundary.** Submission and provider code should not change solely because a queue gained a column.
 
 The result is a more precise read contract. It also gives us evidence for choosing a future organisation: the input, query and page changed together for one reason.
@@ -133,7 +139,7 @@ Eligibility and acceptance of new terms need the revised rule. A display DTO can
 
 The third row requires business agreement. Changing a constant cannot settle the treatment of already approved work. Keep the accepted duration and decision context so history still explains the original approval.
 
-For the current lab, the shared rule is [RequestPolicy](../../src/ServiceMind.Eligibility/Core/RequestPolicy.cs). A future policy-versioned store may change how that rule is obtained. The ownership question remains the same.
+In the companion, the Requests module holds the limit that accepts terms in [CatalogueTerms](../../src/Modules/Requests/ServiceMind.Requests/Domain/CatalogueTerms.cs). The eligibility lab keeps its own fixture copy in [RequestPolicy](../../src/ServiceMind.Eligibility/Core/RequestPolicy.cs), and the module's two stores repeat the limit as a check constraint. A change to five days would touch all three, the kind of duplication the next paragraph warns about. A policy-versioned store could give them one source. The ownership question remains the same.
 
 This contrasts two reasons for change. The queue needs a different representation. The catalogue needs a consistent decision. Sharing output models does not solve the second problem, and copying the limit into each endpoint creates disagreement.
 
@@ -155,7 +161,7 @@ Write the accepted input, required authority and durable outcome for each action
 
 ## Run, expect, break
 
-**Run.** The C# in this chapter shows contract shapes only, so run the storage lesson behind the promise that Figure 4.2 gives the storage adapter. Run it from the repository root. The command uses the Release build of the lessons project. [Lessons project README](../../src/ServiceMind.Lessons/README.md)
+**Run.** The C# in this chapter shows contract shapes only. This lesson tests the promise Figure 4.2 places on the storage adapter: a stale, interrupted or competing approval must not leave an extra decision. Run it from the repository root. The first run restores and builds the lessons project in Release, so it takes a little longer. Chapter 9 explains the project, its helpers and this lesson's code. [Lessons project README](../../src/ServiceMind.Lessons/README.md)
 
 ```powershell
 dotnet run -c Release --project src/ServiceMind.Lessons -- race
@@ -169,8 +175,8 @@ Rollback: pending case and no decision.
 Competing approvals: one decision.
 ```
 
-**Break.** Run the variant `race-without-revision-guard` in place of `race`. It calls the same `Approve` method, but its UPDATE replaces the `revision=$revision` condition with one that always holds. The run stops with `LessonFailure: A stale review was accepted.` The method signature did not change, so a mocked store or a call-count assertion would still pass. Only a test against the storage implementation exposes the lost promise, as the verification paragraph above argues. Chapter 9 explains the SQL.
+**Break.** Run the variant `race-without-revision-guard` in place of `race`. It calls the same `Approve` method, but its UPDATE replaces the `revision=$revision` condition with one that always holds, so Priya's approval of the old revision 1 changes the case that now holds revision 2. The run stops with `LessonFailure: A stale review was accepted.` The method signature did not change, so a mocked store or a call-count assertion would still pass. Only a test against the storage implementation exposes the lost promise, as the verification paragraph above argues. Chapter 9 reads the SQL line by line.
 
-The queue example gives Chapter 5 its starting point. We have separated contracts within a layered design. Next we will organise the code around those operations and decide what belongs inside a vertical slice.
+We have separated contracts within a layered design, but each operation still sits in a shared service. Chapter 5, *Understanding Vertical Slice Architecture*, starts from a new pressure: Maya's submission must still exist tomorrow. It organises the code around each operation and decides what belongs inside a vertical slice.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](03-choosing-an-architecture-for-a-greenfield-dotnet-application.md) · [Next chapter](05-understanding-vertical-slice-architecture.md)

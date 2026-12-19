@@ -4,13 +4,13 @@ Take the same seven-day ticket from the browser lab and change just the caller. 
 
 Only Priya’s. Following the assistant’s request until it stops is a way to see what Sinew contributes to this slice. Following Priya’s one step further shows which decision still belongs to ServiceMind.
 
-Sinew provides the dispatch mechanism for this path. An **application message** is the typed input, its **handler** executes the operation, and **registration** makes that relationship available to the running application. The following source uses .NET 10 and Sinew 1.0.0.
+Sinew provides the dispatch mechanism for this path. An **application message** is the typed input, the handler from Chapter 2 executes the operation, and **registration** makes that relationship available to the running application. The following source uses .NET 10 and Sinew 1.0.0.
 
 ## Define the execution vocabulary
 
-A **query** asks for information. CheckEligibility takes ticket text and returns an advisory Decision. A **command** asks for a change, such as saving a submitted request. In this chapter we build the query path. The next chapter examines a command whose result must survive a restart.
+CheckEligibility is a query, as Chapter 2 introduced it: it takes ticket text and returns an advisory Decision. A command asks an owner to do work, as Chapter 3 defined it. Chapter 5 sent one, SubmitRequest, through Sinew's dispatcher to save Maya's ticket, without opening up the dispatch path. This chapter opens it and assembles the query path step by step. Chapter 9 then makes approval a command whose saved result must withstand competing writers.
 
-A **pipeline** is the ordered processing around handler execution. Access checks can stop a call before the handler runs. The handler remains responsible for its application behaviour. A **caller context** contains trusted information about the actor invoking the operation, such as caller kind, user identity and tenant.
+A **pipeline** is the ordered processing around handler execution. Access checks can stop a call before the handler runs. The handler remains responsible for its application behaviour. The caller context from Chapter 2 carries trusted information about the actor invoking the operation, such as caller kind, user identity and tenant.
 
 An **entry adapter** translates an incoming interaction into that application context and message. The HTTP endpoint is one adapter. An agent tool could be another. Each needs an appropriate way to establish identity before dispatching the operation.
 
@@ -20,26 +20,26 @@ A **source generator** produces C# during compilation from declarations in the p
 
 Sinew is maintained by this book's author, so judge it by what it does here rather than by its place in the book.
 
-ServiceMind needs four things from one library: typed in-process dispatch, an access rule on every message that is checked on every path into the handler, a transactional outbox and inbox, and Native AOT compatibility. Sinew 1.0.0 provides all four under the Apache-2.0 licence. Its routing is generated at build time, so a missing handler is a compile error rather than a failure in production. It sends messages over RabbitMQ, Azure Service Bus and Azure Storage Queues. [Sinew 1.0.0 overview](https://github.com/thomas-tran/sinew/blob/v1.0.0/README.md)
+ServiceMind needs four things from one library: typed in-process dispatch, an access rule on every message that is checked on every path into the handler, a transactional outbox and inbox (Chapters 12 and 13 build them), and Native AOT compatibility. Sinew 1.0.0 provides all four under the Apache-2.0 licence. Its routing is generated at build time, so a missing handler is a compile error rather than a failure in production. It sends messages over RabbitMQ, Azure Service Bus and Azure Storage Queues. [Sinew 1.0.0 overview](https://github.com/thomas-tran/sinew/blob/v1.0.0/README.md)
 
 | Library | What it gives you | Licence (December 2026) | Prefer it when |
 | --- | --- | --- | --- |
 | [MediatR](https://www.jimmybogard.com/automapper-and-mediatr-commercial-editions-launch-today/) | In-process dispatch, with handlers found by scanning assemblies at startup | Commercial from version 13; free below USD 5 million gross annual revenue | Your code already uses it and the licence suits you |
 | [Mediator](https://github.com/martinothamar/Mediator) | MediatR-style in-process dispatch generated at build time, with Native AOT support | MIT | You need in-process dispatch only |
 | [Wolverine](https://github.com/JasperFx/wolverine) | In-process and remote messaging with a transactional inbox and outbox | MIT | You want a broader, longer-established messaging framework |
-| [MassTransit](https://www.nuget.org/packages/MassTransit) | Messaging over many transports, with sagas and an outbox | Version 9 is commercial; earlier versions remain open source | You need its transports and saga tooling and accept the licence |
+| [MassTransit](https://www.nuget.org/packages/MassTransit) | Messaging over many transports, with sagas for long-running processes and an outbox | Version 9 is commercial; earlier versions remain open source | You need its transports and saga tooling and accept the licence |
 | [NServiceBus](https://particular.net/licensing) | Messaging with an outbox, sagas and operational tooling | Commercial, with a free tier for small workloads and a small-business programme | You want vendor support and its operational tooling |
 | [Brighter](https://github.com/BrighterCommand/Brighter), [CAP](https://github.com/dotnetcore/CAP) | Command dispatch or event publishing with an outbox, over many transports including Kafka | MIT | You need a transport Sinew does not offer |
 
 Two questions decide most choices. The first is where caller access lives. This chapter puts it on the message, so an HTTP request, a queue delivery and an agent tool all meet the same rule. With another library, keep the rule in ASP.NET Core authorisation and check that every message consumer applies it too, because a delivery from a queue arrives without an HTTP request.
 
-The second is maturity. Sinew is new, and its documentation states its limits. The relay polls the outbox. The RabbitMQ adapter was verified against a single broker container, not a cluster or a managed broker. The Azure Service Bus adapter has run against the emulator, not a real namespace. A team that needs a long production record, Kafka or vendor support should weigh that above the convenience of one library. [Pinned relay limits](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/concepts/relay.md) · [Pinned Azure Service Bus status](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/transports/azure-service-bus.md)
+The second is maturity. Sinew is new, and its documentation states its limits. The relay, the component that sends saved outgoing messages, polls the outbox. The RabbitMQ adapter was verified against a single broker container, not a cluster or a managed broker. The Azure Service Bus adapter has run against the emulator, not a real namespace. A team that needs a long production record, Kafka or vendor support should weigh that above the convenience of one library. [Pinned relay limits](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/concepts/relay.md) · [Pinned Azure Service Bus status](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/transports/azure-service-bus.md)
 
 If you are moving from MediatR, the `Sinew.Compat.MediatR` package lets you switch one project at a time while existing calls keep their shape. [Compatibility package source](https://github.com/thomas-tran/sinew/tree/v1.0.0/src/Sinew.Compat.MediatR)
 
 ## Translate the HTTP boundary
 
-The API introduced in Chapter 2 uses ASP.NET Core's **Minimal API** style, which registers HTTP endpoints directly in the host. **Binding** turns the request body into an input object; **serialisation** turns the result into response bytes.
+The eligibility API from Chapter 2 uses the Minimal API style that Chapter 5 met in the Requests module: the host registers each HTTP endpoint directly. **Binding** turns the request body into an input object; **serialisation** turns the result into response bytes.
 
 The endpoint owns that translation. It must preserve the status and reason meanings observed in Chapter 2 while supplying the trusted context used by dispatch.
 
@@ -58,7 +58,7 @@ public sealed class EligibilityHandler : IQueryHandler<CheckEligibility, Decisio
 }
 ```
 
-The square-bracketed Access declaration is a C# **attribute**: metadata attached to the operation type. Sinew reads that declaration when generating and executing the route. IQuery<Decision> names the result type that dispatch must return.
+The square-bracketed Access declaration is the C# attribute that Chapter 5 met on SubmitRequest: metadata attached to the operation type. Sinew reads that declaration when generating and executing the route. IQuery<Decision> names the result type that dispatch must return.
 
 The typed query gives the compiler a relationship between input and result. The handler has one job: apply the catalogue rule to the ticket. It returns a completed ValueTask, a .NET result container that also supports asynchronous completion. This calculation performs no **input/output**, or **I/O**, such as waiting for a database or network response. The cancellation token is part of the handler contract so an implementation with cancellable work can honour the caller’s request.
 
@@ -79,7 +79,7 @@ builder.Services.AddSinew().AddEligibilityModule();
 
 The first registration configures HTTP JSON handling for the application’s known payload types. The second supplies the implementation behind the named access policy. The final call brings in Sinew and the generated registrations for the eligibility module.
 
-Registration and execution happen at different times. During compilation the generator can identify declared messages and handlers and emit registration code. At startup the host calls that generated registration. During an individual request the dispatcher uses the registered route and the current caller to invoke the operation.
+Registration and execution happen at different times, as Figure 8.1 shows. During compilation the generator can identify declared messages and handlers and emit registration code. At startup the host calls that generated registration. During an individual request the dispatcher uses the registered route and the current caller to invoke the operation.
 
 ```mermaid
 flowchart TB
@@ -129,6 +129,8 @@ Two different notions of success appear here. The dispatcher can successfully ru
 This mapping is part of the public contract. A client should inspect status and reason together. If the endpoint returned HTTP 403 for every unfavourable duration, the client would have difficulty distinguishing a resource limit from missing permission to ask.
 
 ## Follow one authorised invocation
+
+Figure 8.2 follows one request from the browser through the endpoint and dispatch, with both access outcomes.
 
 ```mermaid
 sequenceDiagram
@@ -186,13 +188,15 @@ internal partial class LabJson : JsonSerializerContext;
 
 The metadata gives the serialiser known types at build time. Registering it with the HTTP JSON options covers normal binding and results that use those options. The explicit 403 response also receives LabJson.Default.Decision when it writes the body.
 
-That extra branch is worth inspecting. A handler-only test never serializes a denied response. A test that sends only a manager’s valid request can miss a serialisation error in the 403 path. The published-executable checks therefore include denials and invalid input as well as the favourable result.
+That extra branch is worth inspecting. A handler-only test never serialises a denied response. A test that sends only a manager’s valid request can miss a serialisation error in the 403 path. The published-executable checks therefore include denials and invalid input as well as the favourable result.
 
 Generated JSON metadata and generated dispatch support different responsibilities. The first describes payloads crossing the HTTP boundary. The second connects application messages to handlers. Native AOT increases the importance of identifying both paths, and Chapter 32 examines their compatibility and runtime trade-offs. [System.Text.Json source generation](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/source-generation)
 
 ## Assemble the feature in deliberate steps
 
-The companion source lets you reconstruct this feature in a scratch directory or review an existing implementation in the same order. Keep each responsibility small enough to explain before adding the next. The project file pins Sinew 1.0.0 and targets net10.0. Its implicit usings supply standard framework namespaces, and the web SDK supplies ASP.NET Core. [Project file](../../src/ServiceMind.Eligibility/ServiceMind.Eligibility.csproj)
+The companion source lets you reconstruct this feature in a scratch directory or review an existing implementation in the same order. Keep each responsibility small enough to explain before adding the next.
+
+The project file uses the web SDK, which supplies ASP.NET Core. It references Sinew and enables Native AOT, but names no package version or target framework. Inside the repository, Directory.Packages.props pins Sinew 1.0.0, and Directory.Build.props targets net10.0 with implicit usings and nullable reference types. In a scratch directory outside the repository, add `<TargetFramework>net10.0</TargetFramework>`, `<ImplicitUsings>enable</ImplicitUsings>` and `<Nullable>enable</Nullable>` to the project's PropertyGroup, and `Version="1.0.0"` to the Sinew PackageReference. [Project file](../../src/ServiceMind.Eligibility/ServiceMind.Eligibility.csproj) · [Repository build settings](../../Directory.Build.props)
 
 1. **Define the output.** Start with the Decision record in RequestPolicy.cs. Name the two fields Status and Reason. These values belong to an advisory response, so leave out mutable case state and reviewer identity.
 2. **Implement the calculation.** Add the generated regex and Evaluate method. Work through recognised seven-day input, recognised eight-day input and unfamiliar wording. The method returns a Decision for each and has no web or Sinew dependency.
@@ -243,7 +247,7 @@ The caller accessor supplies the context used for this dispatch. Set it only aft
 
 Cancellation is also a boundary contract. The endpoint passes its token to dispatch, and the handler receives it. This calculation completes synchronously, so it has no long-running resource to interrupt. A future handler performing I/O should pass cancellation through to the appropriate operations and still account for uncertain completion. Cancelling an HTTP wait cannot guarantee that a remote provider did nothing.
 
-That distinction becomes critical when approval is durable. Once the decision has committed, a closed browser does not erase it. Retrying the HTTP call needs the receipt and expected revision semantics described in Chapter 9. A cancellation token helps manage execution. The business cancellation command changes a case’s state. Treat those as different operations with different evidence.
+That distinction becomes critical when approval is durable. Once the decision has committed, a closed browser does not erase it. Retrying the HTTP call needs the expected revision from Chapter 9 and the receipt that Chapter 11 designs. A cancellation token helps manage execution. The business cancellation command changes a case’s state. Treat those as different operations with different evidence.
 
 ## Review a framework change
 
@@ -257,14 +261,14 @@ Return to the breakpoint from the opening. For the manager, trace from the HTTP 
 
 ## Run, expect, break
 
-**Run.** Keep the Requests host from Chapter 5 running on `artifacts/reader-r42.db`, with Maya's case R42 pending at revision 1. Its ReadRequest query declares `[Access(Callers = CallerKinds.User)]`, the same caller-kind restriction that CheckEligibility carries. In the second terminal, read the case as Priya.
+**Run.** Keep the Requests host from Chapter 5 running on `artifacts/reader-r42.db`, with Maya's case R42 pending at revision 1. If you stopped it, start it again from the repository root with `dotnet run --project src/Hosts/ServiceMind.Requests.Api -- --database artifacts/reader-r42.db`; the saved case survives. Its ReadRequest query declares `[Access(Callers = CallerKinds.User)]`, the same caller-kind restriction that CheckEligibility carries. In the second terminal, read the case as Priya.
 
 ```powershell
 $base = 'http://127.0.0.1:5081/requests'
 Invoke-RestMethod "$base/R42" -Headers @{ 'X-Lab-Actor' = 'priya' }
 ```
 
-**Expect.** Dispatch admits a user caller, so the handler returns the case.
+**Expect.** Dispatch admits a user caller, so the handler returns the case. Among its seven fields:
 
 ```text
 state       : pending-review
@@ -274,6 +278,6 @@ days        : 7
 
 **Break.** Change `priya` to `assistant` and run the read again. The host answers HTTP 403. Its problem details body ends with `"reason":"caller-kind-not-allowed"}`, the dispatch problem code rather than a handler result. Priya read the same case a moment earlier, so the refusal says nothing about R42: the declared caller kind stopped the query before the handler opened the store. Use the exercise above to find that check in the generated route.
 
-The executable feature now has an inspectable path from declaration to public result. Chapter 9 changes the outcome from a calculated answer to a saved human decision, where competing writers must be handled at commitment.
+The executable feature now has an inspectable path from declaration to public result. Chapter 9, *Modelling business rules, approvals and concurrency*, changes the outcome from a calculated answer to a saved human decision, where competing writers must be handled at commitment.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](07-designing-a-modular-monolith.md) · [Next chapter](09-modelling-business-rules-approvals-and-concurrency.md)

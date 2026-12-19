@@ -4,7 +4,7 @@ The provider tells ServiceMind that Maya’s database is ready. The developer wo
 
 Requests may already have accepted Maya's cancellation. A real provider result does not decide whether the case can offer that resource for use. The proposed shortcut would give a presentation component authority over the business state.
 
-A **module** owns a coherent capability, its rules and the writes that change its facts. A **modular monolith** keeps those owners inside a manageable shared deployment. Its boundaries must survive convenient access to the same process and database.
+Chapter 3 introduced a module as the ownership boundary of a capability, and a modular monolith as one deployment with explicit internal modules. Here ownership becomes specific: a module owns its capability's rules and the writes that change its facts. A modular monolith keeps those owners inside a manageable shared deployment. Its boundaries must survive convenient access to the same process and database.
 
 ## Assign facts to owners
 
@@ -12,7 +12,7 @@ Use the initial deployment choice from Chapter 3. One team can build and release
 
 | Module | Records it owns | Published information |
 | --- | --- | --- |
-| Requests | Cases, accepted terms, reviewer grants, evidence receipts, decisions and visible readiness | Permitted views, allocation instructions and accepted case facts |
+| Requests | Cases, accepted terms, reviewer grants, evidence receipts, decisions and visible readiness | Permitted views, instructions to Fulfilment and accepted case facts |
 | Analysis | Suggestions, input version and extractor provenance | Candidate terms |
 | Fulfilment | Jobs, attempts, provider references and release progress | Original-operation outcomes |
 | Notifications | Delivery jobs and attempts | Notification progress |
@@ -20,7 +20,9 @@ Use the initial deployment choice from Chapter 3. One team can build and release
 
 Each module also owns part of recovery. Fulfilment tracks the allocation operation, identified as O7 in the examples. If the provider replies, Ref7 is the provider’s reference to the database it created. If the reply is lost, Fulfilment uses O7 to look up the original allocation. Requests checks whether Maya’s database request still allows access. Timeline shows the recorded activity.
 
-A **schema** can group tables under an owner. Separate assemblies and internal types can restrict code references. Neither a schema name nor a project name automatically prevents a developer from bypassing the public operation.
+Schema has a second sense here. Besides the structure of saved records from Chapter 5, PostgreSQL has named schemas, such as `requests`, that act as namespaces grouping tables under their owner. Separate assemblies and internal types can restrict code references. Neither a schema name nor a project name automatically prevents a developer from bypassing the public operation.
+
+Figure 7.1 shows how the five owners collaborate inside one deployment.
 
 ```mermaid
 flowchart TB
@@ -34,10 +36,10 @@ flowchart TB
         T[Timeline]
     end
     A -->|Candidate only| R
-    R -->|Directed instruction| F
-    F -->|Provider outcome| R
-    R -->|Accepted facts| N
-    R -->|Accepted facts| T
+    R -->|Directed<br>instruction| F
+    F -->|Provider<br>outcome| R
+    R -->|Accepted<br>facts| N
+    R -->|Accepted<br>facts| T
 ```
 
 *Figure 7.1. Runtime collaboration passes selected information between owners. Sharing a deployment does not combine their write authority.*
@@ -46,19 +48,19 @@ The application intentionally holds related facts in several places. A timeline 
 
 ## Make the source boundary reviewable
 
-The host composes modules. Each module exposes selected operations and contracts, while its private rules and persistence remain internal.
+The host composes modules. Each module exposes selected operations and contracts, while its private rules and persistence remain internal. Figure 7.2 shows the source references this allows.
 
 ```mermaid
 flowchart TB
     accTitle: Figure 7.2
     accDescr: The host references the public entry points of Requests, Fulfilment and Timeline. Each entry point references its own private implementation and published integration contracts. No arrow crosses into another module's private implementation.
-    H[Composition host] --> R[Requests public entry]
-    H --> F[Fulfilment public entry]
-    H --> T[Timeline public entry]
-    R --> RC[Requests private implementation]
-    F --> FC[Fulfilment private implementation]
-    T --> TC[Timeline private implementation]
-    R --> C[Published integration contracts]
+    H[Composition host] --> R[Requests<br>public entry]
+    H --> F[Fulfilment<br>public entry]
+    H --> T[Timeline<br>public entry]
+    R --> RC[Requests private<br>implementation]
+    F --> FC[Fulfilment private<br>implementation]
+    T --> TC[Timeline private<br>implementation]
+    R --> C[Published integration<br>contracts]
     F --> C
     T --> C
 ```
@@ -71,9 +73,7 @@ A common contracts assembly can be practical initially. Keep it narrow. Wire mes
 
 Do not create an assembly for every table. Requests needs enough cohesion to preserve its case transition and decision together. Equally, a single onboarding module with unrestricted access to every record would conceal ownership of unrelated effects.
 
-Save the complete listing as ModuleBoundary.cs outside another project. With .NET 10, run `dotnet run --file ModuleBoundary.cs`.
-
-The listing states the rule of Figure 7.2 as a check over named references: a module may use its own parts and any contract another module publishes. The fifth case is the shortcut from the opening of the chapter, Timeline reaching into the Requests store.
+The listing states the rule of Figure 7.2 as a check over named references: a module may use its own parts and any contract another module publishes. The fifth case is the shortcut from the opening of the chapter, Timeline reaching into the Requests store. The "Run, expect, break" section at the end of the chapter runs this standalone program.
 
 ```csharp
 // Each module may use its own parts and the contracts other modules publish.
@@ -115,33 +115,36 @@ static class Boundary
 
 The names stand in for assemblies or namespaces. What matters is that the rule is written down and checked, so a forbidden reference fails before anyone reviews the write it would enable.
 
-**Alternatives.** Most .NET teams enforce these rules with architecture tests in an ordinary test framework such as xUnit.net. ArchUnitNET and NetArchTest inspect the types in compiled assemblies, so a rule such as "Timeline must not depend on the Requests store" checks real references rather than the listing's table of names. ArchUnitNET still publishes releases; NetArchTest's last NuGet release was in 2021. Testcontainers for .NET starts throwaway PostgreSQL or RabbitMQ containers from a test, given a Docker-compatible runtime, so write-authority and messaging checks can run against real dependencies. The chapter exercises use self-checking programs and PowerShell scripts, so each stays readable on its own. The companion's test projects use xUnit v3 with ArchUnitNET and Testcontainers, and Chapter 26 shows which promise each one checks. Adopt the libraries when a boundary must hold on every build. [ArchUnitNET](https://github.com/TNG/ArchUnitNET) · [Testcontainers for .NET](https://dotnet.testcontainers.org/)
+**Alternatives.** Most .NET teams enforce these rules with architecture tests in an ordinary test framework such as xUnit.net. ArchUnitNET and NetArchTest inspect the types in compiled assemblies, so a rule such as "Timeline must not depend on the Requests store" checks real references rather than the listing's table of names. ArchUnitNET still publishes releases; NetArchTest's last NuGet release was in 2021. [ArchUnitNET](https://github.com/TNG/ArchUnitNET)
+
+Write authority and messaging need real dependencies too. Testcontainers for .NET starts throwaway PostgreSQL or RabbitMQ containers from a test, given a Docker-compatible runtime. The chapter exercises use self-checking programs and PowerShell scripts, so each stays readable on its own. The companion's test projects use xUnit v3 with ArchUnitNET and Testcontainers, and Chapter 26 shows which promise each one checks. Adopt the libraries when a boundary must hold on every build. [Testcontainers for .NET](https://dotnet.testcontainers.org/)
 
 ## Work the provider result through the right owner
 
-Use a separate run in which O7 has started and Maya cancels before its result returns. This is the ownership question introduced at the beginning.
+Use a separate run in which O7 has started and Maya cancels before its result returns. This is the ownership question introduced at the beginning. Figure 7.3 follows the provider result through its owners.
 
 ```mermaid
 sequenceDiagram
     accTitle: Figure 7.3
-    accDescr: Fulfilment retains the provider's Ref7 outcome and reports it under O7. Requests compares it with the current case. Active work can become Ready, while cancelled work stays cancelled with cleanup retained. Timeline appends an activity from the accepted case fact.
-    participant F as Fulfilment
+    accDescr: The provider reports Ref7 for O7. Fulfilment records it and stages ResourceProvisioned in the same transaction, and Requests receives that fact. Requests checks the case's state, revision and evidence. An active case records the accepted outcome and becomes Ready once every required outcome is accepted. A cancelled case stays cancelled, and Requests stages ReleaseResource for Ref7. Timeline appends an activity from the published case fact.
     participant P as Provider
+    participant F as Fulfilment
     participant R as Requests
     participant T as Timeline
     P-->>F: Original O7 produced Ref7
-    F->>F: Retain resource and outgoing outcome
+    F->>F: Record Ref7 and stage the outcome
     F-->>R: ResourceProvisioned for O7
-    R->>R: Check current case and accepted revision
-    Note over R,T: Active: accept Ready<br/>Cancelled: preserve cancellation and retain cleanup
-    R->>R: Commit the permitted outcome and owed work
+    R->>R: Check case state, revision and evidence
+    Note over R,T: If active: accept it. Ready once every required outcome is accepted.
+    Note over R,T: If cancelled: keep the cancellation and stage ReleaseResource for Ref7.
+    R->>R: Commit the outcome and owed work
     R-->>T: Published accepted case facts
     T->>T: Append derived activity
 ```
 
 *Figure 7.3. Requests reconciles an authentic provider outcome with current intent. Timeline observes that decision; it does not make it.*
 
-The release branch is developed in Chapter 15. Here, notice which owner has the missing fact. Fulfilment knows the resource exists. Requests knows the case's current intent. Timeline's activity row cannot replace either source.
+The release branch is developed in Chapter 15. Here, notice which owner has the missing fact. Fulfilment knows the resource exists. Requests knows the case's current intent. Timeline's activity row cannot replace either source. The companion's Requests module applies these checks in [OutcomeRules.cs](../../src/Modules/Requests/ServiceMind.Requests/Domain/OutcomeRules.cs). In the companion, Timeline records only the approval fact. The readiness fact that Figure 7.3 publishes to Timeline is part of the design.
 
 ### Walk the ownership correction
 
@@ -157,7 +160,7 @@ The walkthrough separates source structure, runtime communication and write auth
 
 ## Choose calls and messages by their promises
 
-Trace a catalogue lookup from Requests to the catalogue owner. If the answer is unavailable, can Requests honestly tell Maya that her terms fit today’s rule? A direct call makes that dependency visible to the caller. Now ask the same question about a delayed Timeline entry. Priya’s decision can stand while the entry waits. Both operations cross a module boundary. Only the second can be postponed without changing the meaning of the answer.
+Suppose the catalogue moves to its own module and Requests must look up today's limit. If the answer is unavailable, can Requests honestly tell Maya that her terms fit today’s rule? A direct call makes that dependency visible to the caller. Now ask the same question about a delayed Timeline entry. Priya’s decision can stand while the entry waits. Both operations cross a module boundary. Only the second can be postponed without changing the meaning of the answer.
 
 Expensive analysis can finish later. Requests first saves the input and its version, with an analysis obligation if interpretation is part of the accepted service. Analysis returns a versioned candidate. Requests alone accepts complete terms.
 
@@ -208,6 +211,6 @@ Timeline -> Requests.Store: Forbidden
 
 **Break.** Add `"Requests.Store"` to the `published` array, as a developer might to make the shortcut compile, and run it again. The fifth line becomes `Timeline -> Requests.Store: Allowed`, and the program stops with `System.InvalidOperationException: Timeline -> Requests.Store`. One line in the published list removed the boundary, so changes to that list deserve the same review as the store itself. The support screen in the exercise above should need only the published contracts.
 
-The module map tells Alex where the eligibility decision belongs. Now send a request that should be refused. A folder boundary cannot stop that call. Chapter 8 traces the request from the web endpoint to the point where Sinew decides whether to invoke the handler.
+The module map says who may write each fact, but a folder or project boundary cannot refuse a call while the application runs. Chapter 8, *Building the first complete feature with Sinew*, sends a request that should be refused and traces it from the web endpoint to the point where Sinew decides whether to invoke the handler.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](06-combining-vertical-slices-with-clean-architecture.md) · [Next chapter](08-building-the-first-complete-feature-with-sinew.md)

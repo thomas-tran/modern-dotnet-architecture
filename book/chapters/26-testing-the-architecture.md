@@ -4,7 +4,7 @@ Chapter 25 made the local environment repeatable. A named Compose project keeps 
 
 The changed condition is ordinary development. A developer opens a pull request that shortens the approval update in the PostgreSQL adapter. The solution compiles, the demonstration still approves Maya's request R42, and the containers start cleanly. Priya needs a different answer: can her decision, D4, still attach to terms she never saw?
 
-A **test** runs the application, or one part of it, against stated facts and fails when the result differs from the expectation. Every test costs time to write, run and keep. This chapter asks which test gives evidence for which architectural promise, and what that evidence costs. It teaches from the companion's five xUnit v3 projects under `tests/` and the scripts under `scripts/`.
+A **test** runs the application, or one part of it, against stated facts and fails when the result differs from the expectation. Every test costs time to write, run and keep. This chapter asks which test gives evidence for which architectural promise, and what that evidence costs. It teaches from the companion's xUnit v3 projects under `tests/` and the scripts under `scripts/`.
 
 ## Match each promise to a test that can fail
 
@@ -12,13 +12,14 @@ Earlier chapters made promises about R42. Write each one down before choosing a 
 
 | Promise | Made in | Test that fails when it breaks | What the run needs | One local run |
 | --- | --- | --- | --- | --- |
-| Priya may approve only the revision she saw | 6 | `ApprovalPolicyTests` | Nothing but the module | 135 tests, 3.6 s |
+| Priya may approve only the revision she saw | 6 | `ApprovalPolicyTests` | Nothing but the module | 172 tests, 2.6 s |
 | A retry returns D4 until its receipt expires | 11 | `RetryReceiptTests` | A SQLite file and a fake clock | Same project |
-| One decision per revision when writers race | 9 | `PostgreSqlConditionalCommitTests` | Docker | 15 tests, 10.6 s |
+| One decision per revision when writers race | 9 | `PostgreSqlConditionalCommitTests` | Docker | 20 tests, 12.6 s |
 | D4, the allocation instruction M9 and the approval fact E9 commit or roll back together | 12 | The same class | Docker | Same project |
-| An agent is refused before any handler runs | 8 | `CallerTests` | An in-memory host | 67 tests, 3.6 s |
-| Message names and versions do not change by accident | 10 | `BrokerMessageContractTests` | Reviewed JSON files | 7 tests, 2.3 s |
-| Modules meet only through contracts | 7 | The architecture tests | Compiled assemblies | 12 tests, 4.2 s |
+| An agent is refused before any handler runs | 8 | `CallerTests` | An in-memory host | 67 tests, 2.6 s |
+| Message names and versions do not change by accident | 10 | `ModuleMessageContractTests` | Reviewed JSON files | 9 tests, 1.3 s |
+| Modules meet only through contracts | 7 | The architecture tests | Compiled assemblies | 17 tests, 2.9 s |
+| A provider result that arrives after cancellation is released, not offered | 15 | `FulfilmentTests` | A SQLite file, and Docker for PostgreSQL | 32 tests, 13.1 s |
 | An approval survives a broker outage, a repeated delivery and a database restart | 12, 13, 25 | `Test-ServiceMindProduction.ps1` | Docker and several processes | On demand |
 | A model's suggestion helps more than it misleads | 16, 17 | A held-out evaluation | A model runner | Not automated |
 
@@ -69,9 +70,9 @@ public sealed class ApprovalPolicyTests
 
 Each test is one row of Chapter 6's decision table. Nine test methods cover Allow, Refresh, Forbidden and Hidden, including the ordering that stops a reviewer in another tenant learning anything about the revision.
 
-Remove `|| request.Revision != seen` from the policy and only `A_stale_revision_must_be_refreshed` fails, with `Expected: Refresh` and `Actual:   Allow`. The other 134 tests in the project still pass, and so do all HTTP and integration tests. The module test `Approval_of_a_stale_revision_conflicts` passes because the conditional commit refuses revision 1 on its own. Only the policy test watches the policy's revision check.
+Remove `|| request.Revision != seen` from the policy and only `A_stale_revision_must_be_refreshed` fails, with `Expected: Refresh` and `Actual:   Allow`. The other 171 tests in the project still pass, and so do all HTTP and integration tests. The module test `Approval_of_a_stale_revision_conflicts` passes because the conditional commit refuses revision 1 on its own. Only the policy test watches the policy's revision check.
 
-The same project also sends each operation through Sinew's dispatcher against a temporary SQLite file, so access declarations, handlers and SQL run as they do in the host. Those tests need time, because a decision records when it was made and a retry receipt expires. The harness registers a `FakeTimeProvider`, from `Microsoft.Extensions.TimeProvider.Testing`, as the module's `TimeProvider`. The handler asks that provider for the time, so a test can move the clock instead of waiting.
+The same project also sends each operation through Sinew's dispatcher against a temporary SQLite file, so access declarations, handlers and SQL run as they do in the host. Those tests need time, because a decision records when it was made and a retry receipt expires. A **fake clock** is a `TimeProvider` that the test controls. The harness registers a `FakeTimeProvider`, from `Microsoft.Extensions.TimeProvider.Testing`, as the module's `TimeProvider`. The handler asks that provider for the time, so a test can move the clock instead of waiting.
 
 ```csharp
 [Fact]
@@ -97,7 +98,7 @@ Retention is one hour in this class. After 59 minutes, Priya's retry still retur
 
 ## Prove the conditional commit on PostgreSQL
 
-Chapter 9 put the revision condition inside the `UPDATE` and required the adapter to pass stale, competing and rollback cases against PostgreSQL. A fake store cannot give that evidence, because the promise is about how a real engine orders two writers. **Testcontainers for .NET** starts a throwaway container from test code. The companion shares one PostgreSQL container across a test collection.
+Chapter 9 put the revision condition inside the `UPDATE` and required the adapter to pass stale, competing and rollback cases against PostgreSQL. A fake store cannot give that evidence, because the promise is about how a real engine orders two writers. A **test container** is a throwaway dependency container that test code starts and removes. Testcontainers for .NET, which Chapter 25 pointed to, provides them. The companion shares one PostgreSQL container across a test collection.
 
 ```csharp
 public sealed class PostgresContainer : IAsyncLifetime
@@ -130,7 +131,7 @@ public sealed class PostgreSqlConditionalCommitTests(PostgresContainer postgres)
 
 The SQLite subclass runs without Docker, so every reader can run the same facts. It is not a substitute. The SQLite adapter begins every write with `BEGIN IMMEDIATE`, so SQLite serialises writers and the conditional update never meets a competitor. With `AND review_revision = $expected` removed from the SQLite update, every SQLite-backed test still passed. A race that the engine prevents cannot fail a test on that engine.
 
-The PostgreSQL adapter uses the default Read Committed level. Two transactions can read the same revision, and a waiting `UPDATE` re-checks its condition against the row the other transaction committed, as Chapter 9 explained. The race tests provoke that schedule.
+The PostgreSQL adapter uses the default Read Committed level. Two transactions can read the same revision, and a waiting `UPDATE` re-checks its condition against the row the other transaction committed, as Chapter 9 explained. The race tests provoke that schedule, and Figure 26.2 follows one round of it.
 
 ```csharp
 [Fact]
@@ -199,7 +200,7 @@ sequenceDiagram
 
 The same class races eight approvals and requires one decision, two staged messages and seven conflicts. It races eight retries under one key and requires one decision and one receipt. It also races a cancellation against an approval and requires either no messages or all three. [ConditionalCommitTests.cs](../../tests/ServiceMind.Requests.IntegrationTests/ConditionalCommitTests.cs)
 
-When an application already has an Aspire AppHost, `Aspire.Hosting.Testing` is the other route. Its `DistributedApplicationTestingBuilder` starts the whole application, resources and projects as separate processes, and the test calls it from outside. Its documentation says it cannot replace services in dependency injection and points to `WebApplicationFactory` for that. The companion has no AppHost yet, so the Requests tests own their container. [Aspire testing overview](https://aspire.dev/testing/overview/) · [Testcontainers PostgreSQL module](https://dotnet.testcontainers.org/modules/postgres/)
+When an application already has an Aspire AppHost, `Aspire.Hosting.Testing` is the other route. Its `DistributedApplicationTestingBuilder` starts the whole application, resources and projects as separate processes, and the test calls it from outside. Its documentation says it cannot replace services in dependency injection and points to `WebApplicationFactory` for that. The companion has no AppHost, so the Requests tests own their container. [Aspire testing overview](https://aspire.dev/testing/overview/) · [Testcontainers PostgreSQL module](https://dotnet.testcontainers.org/modules/postgres/)
 
 ## Test the HTTP boundary in memory
 
@@ -231,10 +232,10 @@ Chapter 10 kept an older reader working while a producer changed. A **contract t
 
 ```csharp
 [Fact]
-public void Broker_messages_keep_their_name_version_queue_and_payload()
+public void Module_messages_keep_their_name_version_kind_destination_and_payload()
 {
     var contracts = new JsonArray();
-    foreach (var (type, example, info, queueField) in Messages)
+    foreach (var (type, example, info, destination) in Messages)
     {
         var message = type.GetCustomAttribute<MessageAttribute>()
             ?? throw new InvalidOperationException($"{type.Name} has no [Message] attribute.");
@@ -243,25 +244,25 @@ public void Broker_messages_keep_their_name_version_queue_and_payload()
             ["type"] = type.FullName,
             ["name"] = message.Name,
             ["version"] = message.Version,
-            ["kind"] = typeof(IIntegrationEvent).IsAssignableFrom(type) ? "integration-event" : "other",
-            ["queue"] = Queue(queueField),
+            ["kind"] = typeof(IIntegrationEvent).IsAssignableFrom(type) ? "integration-event" : "event",
+            ["destination"] = destination,
             ["payload"] = JsonNode.Parse(JsonSerializer.Serialize(example, info))
         });
     }
 
-    Snapshot.Matches("broker-messages", contracts);
+    Snapshot.Matches("module-messages", contracts);
 }
 ```
 
-The snapshot records each broker message's wire name, version, kind, queue and an example payload. In a scratch copy, raising the timeline message's version from 1 to 2 failed the test:
+The snapshot records each module message's wire name, version, kind, destination and an example payload. In a scratch copy, raising the approval fact E9's version from 1 to 2 failed the test:
 
 ```text
-The broker-messages wire contract changed. If the change is intended, raise the contract version where old readers break, then rewrite the snapshot with SERVICEMIND_UPDATE_SNAPSHOTS=1.
+The module-messages wire contract changed. If the change is intended, raise the contract version where old readers break, then rewrite the snapshot with SERVICEMIND_UPDATE_SNAPSHOTS=1.
 ```
 
 Even a deliberate change fails, so a person must rewrite the file and review the diff. A second test, `Recorded_payloads_still_deserialise`, reads the stored payloads back through today's serialiser. That is Chapter 10's older-reader question turned round: can today's code still read what yesterday's producer wrote?
 
-The snapshots cover the onboarding demonstration's broker messages, event kinds and HTTP inputs. The Requests contracts for M9 and E9 have no snapshot yet. `ApprovalTests` checks their names, versions and payload fields by name, which catches a renamed field but not an added one.
+The snapshots cover the version 1 messages of Requests and Fulfilment, including M9 and E9, the consumer each one reaches in the onboarding host, and the host's HTTP inputs. A third test fails when either contracts assembly declares a message the snapshot does not list.
 
 ## Turn dependency rules into fitness functions
 
@@ -279,17 +280,14 @@ public void Policy_and_domain_types_do_not_depend_on_infrastructure()
 }
 ```
 
-Other rules read assembly references and attributes. A module may reference another application assembly only through its `.Contracts` assembly or a shared kernel, hosts never reference hosts, and every Sinew command and query carries an `[Access]` declaration.
+Other rules read assembly references and attributes. A module may reference another application assembly only through its `.Contracts` assembly or a shared kernel, a contracts assembly references no other application assembly, hosts never reference hosts, and every Sinew command and query carries an `[Access]` declaration. Each module sees the other only through its contracts: Fulfilment references `ServiceMind.Requests.Contracts`, Requests references `ServiceMind.Fulfilment.Contracts` for the resource outcomes it consumes, and Fulfilment is the only module that references the Azure SDK, because only its worker holds provider credentials.
 
-Not every rule holds today. The onboarding demonstration still shares one database, and its stores touch tables that another component owns. Deleting the rule would hide those accesses, and fixing them all first would block every other change. A **baseline allowlist** records the known violations, 17 entries in this case, so the rule becomes a ratchet.
+Not every rule held when it was written. The onboarding demonstration used to share one database, and its stores touched tables that another component owned. Deleting the rule would have hidden those accesses, and fixing them all first would have blocked every other change. A **baseline allowlist** records the known violations, 17 entries when it was taken, so the rule becomes a ratchet. Moving Requests and Fulfilment into modules with their own schemas removed every entry, and a second rule now fails if the host's SQL names a module table at all.
 
 ```csharp
-// Accesses to another component's tables found when the baseline was taken (phase 1, December 2026).
-// Timeline and Notifications own no code yet, and the bespoke outbox is the "double outbox" of the review.
-private static readonly string[] Baseline =
-[
-    "Data/DemoStore.cs (Requests) reads outbox (Messaging)",
-    "Data/DemoStore.cs (Requests) reads tasks (Fulfilment)",
+// Accesses to another component's tables that are still allowed. The first baseline listed seventeen. Moving
+// Requests and Fulfilment into modules with their own schemas removed every one.
+private static readonly string[] Baseline = [];
 ```
 
 ```csharp
@@ -306,11 +304,11 @@ public void Components_touch_other_components_tables_only_where_the_baseline_all
 }
 ```
 
-A new cross-component query fails the first assertion. A fixed violation fails the second until someone deletes its entry, so the list can only shrink. A stale entry added in a scratch copy produced:
+A new cross-component query fails the first assertion. A fixed violation fails the second until someone deletes its entry, so the list could only shrink until it was empty. A stale entry added in a scratch copy produced:
 
 ```text
 These baseline entries no longer occur. Delete them from the baseline:
-Data/EvidenceStore.cs (Credentials) reads timeline (Timeline)
+Data/RelayStore.cs (Messaging) reads timeline (Timeline)
 ```
 
 This rule matches SQL keywords in source text, so a comment that mentions a table counts as a read. It is cheap and occasionally wrong. [Architectural fitness function](https://www.thoughtworks.com/radar/techniques/architectural-fitness-function) · [ArchUnitNET](https://github.com/TNG/ArchUnitNET)
@@ -330,7 +328,7 @@ internal override Task FailStagingAsync(string messageType, CancellationToken ct
 
 `A_failure_staging_the_second_message_rolls_back_the_first` installs that trigger for E9, which is staged after the case changed, D4 was inserted and M9 was staged. The test reads from a separate connection and requires the case still pending, no decision and an empty outbox. That is the check Chapter 12 asked for. A second trigger fails the receipt insert instead.
 
-Process faults need running processes. `Test-ServiceMindDemo.ps1` uses the lab host's operator controls to pause the relay and lose a provider reply, then restarts the host. `Test-ServiceMindProduction.ps1` starts its own Compose project and the production host's roles. It stops RabbitMQ, approves an onboarding plan and requires the approval to wait in the outbox. After the broker returns, it dispatches a consumed notification again and requires one notification, not two. With `-VerifyLocalRecovery`, it also stops PostgreSQL and requires readiness to report 503, then 200 after the restart.
+Process faults need running processes. `Test-ServiceMindDemo.ps1` uses the lab host's operator controls to pause the relay and lose a provider reply, then restarts the host. `Test-ServiceMindProduction.ps1` starts its own Compose project and the production host's roles. It stops RabbitMQ, approves an onboarding plan and requires the approval to wait in the outbox. After the broker returns, it dispatches a consumed notification again and requires one notification, not two. It holds a provider reply, cancels the plan, then lets the late success through and requires Requests to record it and the database to be released once. With `-VerifyLocalRecovery`, it also stops PostgreSQL and requires readiness to report 503, then 200 after the restart.
 
 The scripts treat fault switches differently on purpose. The lab host maps `PUT /api/operator/controls` only in its demonstration profile, and the production script requires that route to return 404. In production, such a switch would let anyone holding an operator token pause the relay. A test needs no such endpoint, because the fault comes from outside the product: a trigger in a disposable database, or `docker compose stop rabbitmq` on a throwaway project. [Test-ServiceMindProduction.ps1](../../scripts/Test-ServiceMindProduction.ps1)
 
@@ -338,7 +336,7 @@ The scripts treat fault switches differently on purpose. The lab host maps `PUT 
 
 Chapters 16 and 17 judge a model on a frozen, labelled held-out set with a rubric agreed before the run, and pass its output through validators. The validators are deterministic, so they belong in CI: `Test-Companion.ps1` runs Chapter 17's saved candidate through them and requires the line `Saved sprint-end candidate: clarify`.
 
-The model run itself does not belong in the build gate. Its output depends on the model artifact, settings and machine, and the CI runner has no model. A pull request should not fail because a model's answer drifted while the code stayed the same. Run the held-out comparison on a schedule or before changing the model, record the configuration beside each result, and treat a new critical error as a release decision for a person.
+The model run itself does not belong in the build gate. Its output depends on the model artefact, settings and machine, and the CI runner has no model. A pull request should not fail because a model's answer drifted while the code stayed the same. Run the held-out comparison on a schedule or before changing the model, record the configuration beside each result, and treat a new critical error as a release decision for a person.
 
 ## Read what CI runs and what it leaves open
 
@@ -346,23 +344,22 @@ On every push and pull request, `dotnet.yml` builds the solution in Release with
 
 A green run is evidence for the promises in the table, under the schedules the tests provoke. It leaves these open:
 
-- **Delivery and outages.** Requests has no consumer yet, so no .NET test covers an inbox. The production script covers the onboarding inbox, broker outage and database restart, and neither workflow runs it.
+- **Delivery and outages.** Fulfilment's tests run its instruction handler inside a delivery transaction, so a rolled-back delivery leaves no job, but no .NET test runs a broker. The production script covers the onboarding inbox, broker outage, a late provider success and database restart, and neither workflow runs it.
 - **Other schedules.** Five race rounds provoke some interleavings, not all.
-- **The Requests contracts.** M9 and E9 have no snapshot.
-- **Model usefulness.** No automated evaluation runs yet.
+- **Model usefulness.** No automated evaluation runs.
 
 **Alternatives.** NetArchTest offers a fluent rule API like ArchUnitNET's, but `NetArchTest.Rules` has had no NuGet release since 1.3.2 in May 2021, so prefer ArchUnitNET for a new suite. Verify, through `Verify.XunitV3`, stores a `.verified` file per test and shows a diff when output changes. It fits when many tests compare large outputs; check its maintenance-fee terms for revenue-generating organisations first. Respawn resets a shared database by deleting rows in foreign-key order. It fits suites that reuse one database, whereas ServiceMind creates a database per test. Pact, through `PactNet`, records what a consumer expects and verifies the provider against it, including message interactions. It fits when another team owns the consumer, because a snapshot only freezes what the producer emits. [ArchUnitNET](https://github.com/TNG/ArchUnitNET) · [Verify](https://github.com/VerifyTests/Verify) · [Respawn](https://github.com/jbogard/Respawn) · [PactNet](https://github.com/pact-foundation/pact-net)
 
 ## Run, expect, break
 
-**Run.** From the repository root, run the module tests, which need no Docker, then the integration tests with Docker running. Only the eight PostgreSQL tests need Docker. Without it, add `--filter-class ServiceMind.Requests.IntegrationTests.SqliteConditionalCommitTests` to the second command to run the seven SQLite tests.
+**Run.** From the repository root, run the module tests, which need no Docker, then the integration tests with Docker running. Only the twelve PostgreSQL tests need Docker. Without it, add `--filter-class ServiceMind.Requests.IntegrationTests.SqliteConditionalCommitTests` to the second command to run the seven SQLite conditional-commit tests.
 
 ```powershell
 dotnet test --project tests/ServiceMind.Requests.UnitTests
 dotnet test --project tests/ServiceMind.Requests.IntegrationTests
 ```
 
-**Expect.** Both runs end with `Test run summary: Passed!`, the first with `total: 135` and the second with `total: 15`.
+**Expect.** Both runs end with `Test run summary: Passed!`, the first with `total: 172` and the second with `total: 20`.
 
 **Break.** In `PostgreSqlRequestsStore.cs`, delete the line `AND review_revision = @expected` from `TryApproveAsync` and run the second command again. It reports `failed: 1` for `PostgreSqlConditionalCommitTests.An_approval_racing_new_terms_commits_against_one_revision_only`:
 
@@ -374,6 +371,6 @@ dotnet test --project tests/ServiceMind.Requests.IntegrationTests
 
 Maya's new terms committed revision 3, and Priya's approval of revision 2 still changed the row, so D4 now sits on terms she never saw. The SQLite twin and the module tests still pass, so only a run with Docker can catch the change. Restore the line.
 
-The suite now names the evidence behind each promise R42 depends on, and the gaps it leaves. Chapter 27, Mapping the reference architecture to Azure, moves the same responsibilities onto hosted services, where the broker, identities and network paths change and each promise needs its evidence again.
+The suite now names the evidence behind each promise R42 depends on, and the gaps it leaves. Chapter 27, *Mapping the reference architecture to Azure*, moves the same responsibilities onto hosted services, where the broker, identities and network paths change and each promise needs its evidence again.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](25-building-a-reproducible-local-development-environment.md) · [Next chapter](27-mapping-the-reference-architecture-to-azure.md)

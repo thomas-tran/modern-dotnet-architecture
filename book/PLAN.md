@@ -80,7 +80,7 @@ Run the original onboarding tests and the equipment exercise before tagging comp
 
 ## Architecture views
 
-Follow the [diagram policy](../publishing/DIAGRAMS.md). Introduce context in 1 and responsibility in 4 before detailed code and message traces. Keep local process boundaries in 28 and Azure hosts and identities in 29. Archify supplies the explorable overview and selected deployment maps. Mermaid remains the sequence and state source. Qualify static SVGs at print and EPUB sizes before replacing existing figures.
+Follow the [diagram policy](../publishing/DIAGRAMS.md). Introduce context in 1 and responsibility in 3 before detailed code and message traces. Keep local process boundaries in 25 and Azure hosts and identities in 27. Archify supplies the explorable overview and selected deployment maps. Mermaid remains the sequence and state source. Qualify static SVGs at print and EPUB sizes before replacing existing figures.
 
 ## Review and publication
 

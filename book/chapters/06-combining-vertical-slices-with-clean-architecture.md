@@ -4,21 +4,21 @@ Priya has two cases open. Maya is the requester in one. Priya herself is the req
 
 Now Maya shortens her request while Priya still has the earlier page open. Authenticating Priya again will not make the displayed terms current. The approval slice needs resource facts and a storage guarantee as well as an entry check.
 
-**Clean Architecture** guides source dependencies toward business policy. A vertical slice helps us find one operation. Dependency rules help us keep that operation's policy understandable independently of HTTP, a database driver or a provider.
+Clean Architecture, introduced in Chapter 3, guides source dependencies towards business policy. A vertical slice helps us find one operation. Dependency rules help us keep that operation's policy understandable independently of HTTP, a database driver or a provider.
 
 ## Distinguish policy from its mechanisms
 
-Here, policy means a decision the application must enforce, in the sense of Chapter 1. The self-approval rule is policy: it compares requester and reviewer identities. A **mechanism** carries out part of the implementation, such as reading a row or returning HTTP 409 Conflict.
+Here, policy means the rules used for one decision, in the sense of Chapter 1. The self-approval rule is policy: it compares requester and reviewer identities. A **mechanism** carries out part of the implementation, such as reading a row or returning HTTP 409 Conflict.
 
 An **invariant** is a condition accepted business state must preserve. For this feature, an approval must belong to an authorised human and the current complete terms they reviewed.
 
 A **domain model** gives those concepts a precise representation. It can include state and behaviour, or a small rule expressed as a plain function over trusted facts. The application operation obtains those facts and arranges the effect.
 
-An **adapter** connects the operation to an outer mechanism. A **port** is the application contract used at that boundary. In .NET, an interface commonly expresses the port.
+An adapter, introduced in Chapter 3, connects the operation to an outer mechanism. A **port** is the application contract used at that boundary. In .NET, an interface commonly expresses the port.
 
 These are useful divisions when they protect a real promise. A pure duration calculation does not need a repository solely to resemble a more complicated approval operation.
 
-The PostgreSQL adapter below uses **Npgsql**, the .NET database driver that sends commands to PostgreSQL. It is an outer implementation detail, not an approval rule.
+The PostgreSQL adapter in Figure 6.1 uses **Npgsql**, the .NET database driver that sends commands to PostgreSQL. It is an outer implementation detail, not an approval rule.
 
 ## Own the contract that the operation needs
 
@@ -45,7 +45,7 @@ At runtime, the use case still calls into the adapter. The inward source arrow d
 
 Choose a meaningful contract. A generic Load and Save pair can hide whether a changed revision causes conflict. The approval port should expose a committed decision or a classified refusal, with no partial decision if the attempt fails.
 
-A permitted read can make a simpler choice. A tenant-filtered queue projection need not acquire the same port as approval. Adding a display column should not change the contract protecting the write.
+A permitted read can make a simpler choice. A tenant-filtered queue projection, a read view built from the saved cases, need not acquire the same port as approval. Adding a display column should not change the contract protecting the write.
 
 ## Put each check where its evidence exists
 
@@ -57,7 +57,7 @@ A permitted read can make a simpler choice. A tenant-filtered queue projection n
 | Are these still the reviewed terms? | Expected revision and current stored state | Conditional persistence operation |
 | What work follows the decision? | Accepted decision and retained obligations | Owning transaction |
 
-A synthetic lab evaluator checks only a reviewer ID or role. Before approving Maya’s database request, ServiceMind must check that Priya is assigned to review that case. A global Boolean called isManager cannot express that relationship.
+The lab's policy evaluators check only a user ID or a role claim. Before approving Maya’s database request, ServiceMind must check that Priya is assigned to review that case. A global Boolean called isManager cannot express that relationship.
 
 The same distinction applies to an agent acting for Priya. It remains a software actor. An entry adapter that silently converts it into Priya's human identity can defeat a user-only declaration before the resource rule runs.
 
@@ -65,7 +65,7 @@ The local policy below begins after identity and resource facts have been establ
 
 ## Run the approval policy without infrastructure
 
-Save the complete listing as ApprovalLesson.cs outside another project. With .NET 10, run `dotnet run --file ApprovalLesson.cs`.
+The complete listing below is a standalone program. The "Run, expect, break" section at the end of the chapter runs it.
 
 Predict two verdicts before running the listing. Priya is assigned to Maya’s case but has yesterday’s revision open. Another manager knows today’s revision number but has no assignment. Priya can be told to reopen the terms (Refresh). Telling the second manager to refresh would reveal that the case exists (Hidden). A caller who can already see the case but may not decide it gets Forbidden. That covers Priya on her own request, or an agent acting for her. Hiding a case its own requester can read would only confuse her. The last verdict, Allow, lets an authorised reviewer attempt the guarded write. The HTTP adapter translates these application results for its caller: Hidden becomes 404, Forbidden 403 and Refresh 409.
 
@@ -126,7 +126,7 @@ static class Approval
 3. **Change the tenant.** The rule returns Hidden. The deployed lookup should already have excluded an out-of-scope resource.
 4. **Combine denial with a stale revision.** Keep the different tenant and also supply an old revision. It must remain hidden rather than disclose current case details.
 5. **Change only freshness.** An authorised reviewer with an old revision receives Refresh and can reopen the terms.
-6. **Repeat the control.** It allows again because the lesson stores nothing. It tests a decision over facts, not a single committed approval.
+6. **Check the remaining refusals.** An unassigned manager gets Hidden, like a different tenant. An agent acting for Priya gets Forbidden: it can see the case but is not a human reviewer. A decision already made gets Refresh, because nothing at that revision is pending. The lesson stores nothing, so it tests a decision over facts, not a single committed approval.
 
 The ordering of checks matters. Explaining a revision conflict to a caller who cannot read the case reveals information. An authorised conflict response and a non-disclosing denial are different public outcomes.
 
@@ -136,7 +136,7 @@ A passing table leaves a deliberate question. What if one of those facts changes
 
 ## State the guarantee at commitment
 
-Return to Maya’s database case (R42) before Priya approves it. The handler reads revision 1 and the policy permits Priya's attempt. Maya's edit then commits revision 2 before the approval write.
+Return to Maya’s database case (R42) before Priya approves it. The handler reads revision 1 and the policy permits Priya's attempt. Maya's edit then commits revision 2 before the approval write. Figure 6.2 follows that order.
 
 ```mermaid
 sequenceDiagram
@@ -163,7 +163,7 @@ sequenceDiagram
 
 The port must preserve a narrow promise: accept only the expected pending revision under the required current local assignment, and save the decision with that transition. Chapter 9 owns the SQL, transaction and independent-connection experiment that establish those properties.
 
-An **optimistic** write detects a changed expected state when attempting the transition. A **lock** can coordinate competing access to a related record. Neither word is a complete design. The adapter needs to state which conditions it protects and how failure is reported.
+An optimistic write, in the sense of Chapter 4, detects a changed expected state when attempting the transition. A **lock** can coordinate competing access to a related record. Neither word is a complete design. The adapter needs to state which conditions it protects and how failure is reported.
 
 Reviewer assignment is a separate mutable fact from request revision. ServiceMind requires a valid local assignment through commitment. Approval and revocation must therefore participate in an agreed ordering. The actual row-lock procedure belongs beside the concurrency implementation in Chapter 9.
 
@@ -207,6 +207,6 @@ old browser tab -> Refresh
 
 **Break.** In `Approval.Decide`, move the two lines `if (!request.Pending || request.Revision != seen)` and `return Verdict.Refresh;` above the `var visible` line, then run it again. The fourth line becomes `different tenant, old tab -> Refresh`, and the program stops with `System.InvalidOperationException: different tenant, old tab`. A Finance manager would now learn that the case exists and has changed. That is the disclosure the walk-through warns about when it says the ordering of checks matters.
 
-The approval slice now has an understandable inner policy and an explicit outer promise. The next question is broader: who may write the case when Analysis, Fulfilment and Timeline collaborate? Chapter 7 turns these local boundaries into module ownership.
+The approval slice now has an understandable inner policy and an explicit outer promise. The next question is broader: who may write the case when Analysis, Fulfilment and Timeline collaborate? Chapter 7, *Designing a modular monolith*, turns these local boundaries into module ownership.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](05-understanding-vertical-slice-architecture.md) · [Next chapter](07-designing-a-modular-monolith.md)

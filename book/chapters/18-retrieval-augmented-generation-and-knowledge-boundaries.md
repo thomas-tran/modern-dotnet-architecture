@@ -1,6 +1,6 @@
 # Chapter 18. Retrieval-augmented generation and knowledge boundaries
 
-Maya has clarified the database duration. She now asks why Inventory permits seven days and whether her development workspace includes the tools she needs. The catalogue can return the limit, but explaining the workspace may require the team's narrative documentation.
+Maya has clarified the database duration. She now asks why Inventory permits seven days and whether her development workspace includes the tools she needs. The catalogue can return the limit. The reason for it, and what the workspace contains, live in Inventory's narrative documentation.
 
 Alex adds a search adapter. Its first result is a Finance guide with almost the same title. It is highly relevant to the words in the question and unavailable to Maya under the source's access rules. The information must be excluded before the model sees it.
 
@@ -12,24 +12,25 @@ A structured catalogue query can answer “What is the maximum duration?” dire
 
 Start with keyword search over a small permitted corpus. **Semantic search** can compare meaning using **embeddings**, numerical representations of text. A **reranker** reorders an already retrieved candidate set. Choose those additions when retrieval evaluation shows an improvement.
 
-Relevance and permission are different properties. Similarity cannot establish whether Maya may receive a passage. Permission does not establish that a passage is current or true. Keep each property visible in the pipeline.
+Relevance and permission are different properties. Similarity cannot establish whether Maya may receive a passage. Permission does not establish that a passage is current or true. Keep each property visible in the pipeline. Figure 18.1 shows where permission is applied.
 
 ```mermaid
 flowchart TB
     accTitle: Figure 18.1
-    accDescr: A verified caller establishes the permitted source scope for Maya's question. Search results are checked for membership and version before assembling the bounded context. The resulting explanation is checked against the sources it cites.
+    accDescr: A verified caller establishes the permitted source scope for Maya's question. Search results are checked for membership and version before the adapter assembles a size-limited source context from them. The resulting explanation is checked against the sources it cites.
     User[Verified caller] --> Scope[Current permitted source scope]
     Question[Maya's question] --> Search[Search within permitted scope]
     Scope --> Search
     Search --> Check[Verify returned source membership and version]
-    Check --> Context[Bounded source context]
-    Context --> Model[Generate attributed explanation]
+    Check --> Context[Size-limited source context]
+    Context --> Model[Generate explanation with citations]
     Model --> Citations[Check cited sources and support]
+    class User person
 ```
 
 *Figure 18.1. Source permission is checked before prompt construction. A later citation check cannot undo an earlier disclosure to the model.*
 
-The search scope comes from trusted caller context and current document rights. The model may propose a search query, but it cannot choose another tenant by placing a value in the arguments. Recheck returned membership at the adapter boundary, particularly when a shared cache or index could return mixed results.
+The search scope comes from trusted caller context and current document rights. A model can ask the application to run a named capability, such as a search, and supply the arguments for it. Chapter 19 calls such a capability a tool, and the application that runs it the server. The model may propose a search query, but it cannot choose another tenant by placing a value in the arguments. Recheck returned membership at the adapter boundary, particularly when a shared cache or index could return mixed results.
 
 **Alternatives.** pgvector adds a vector type and exact or approximate nearest-neighbour search, with HNSW and IVFFlat indexes, to PostgreSQL. Embeddings can then sit beside the tenant and access columns that filter them, and its documentation pairs it with PostgreSQL full-text search for hybrid search. Microsoft.Extensions.VectorData, a stable .NET abstraction, gives one `VectorStoreCollection` API over such stores. Its LINQ `Filter` is applied before vector comparison, and stores that implement `IKeywordHybridSearchable` combine keyword and vector matches. None of them decides permission. Choose them when retrieval evaluation shows that keyword search misses relevant passages. Pass the trusted tenant and current document scope as the filter, and keep the membership check above. [pgvector](https://github.com/pgvector/pgvector) · [Vector search with Microsoft.Extensions.VectorData](https://learn.microsoft.com/dotnet/ai/vector-stores/vector-search)
 
@@ -92,13 +93,13 @@ The first line confirms that the lesson excluded the Finance guide and respected
 
 Trace the tests.
 
-1. **Present both policy candidates.** The permission fixture includes Inventory and Finance source IDs. The trusted Inventory tenant still excludes the Finance passage.
+1. **Permit both sources.** The permission fixture includes Inventory and Finance source IDs. The trusted Inventory tenant still excludes the Finance passage.
 2. **Inspect actual context.** Check selected IDs and text, rather than only a later generated answer.
 3. **Revoke the Inventory version.** Rebuild context with the same question. The previous successful read supplies no continuing authority.
 4. **Permit the hostile note.** The source is now within the fixture's scope, so it enters context.
 5. **Identify the remaining risk.** The permitted note tells the assistant to approve requests. This retrieval exercise ends after building the passages. When you connect it to a model with tools, the server must check every requested action, including a proposed approval.
 
-The identifiers include version information for clarity. A real source should keep document identity, version, chunk identity and access metadata separately where their lifecycles differ. Splitting a document into chunks must preserve those properties.
+The identifiers include version information for clarity. A real source should keep provenance (document identity, version and chunk identity) and access metadata separately where their lifecycles differ. Splitting a document into chunks must preserve those properties.
 
 **Prompt injection** occurs when supplied content attempts to redirect the model beyond the intended task. A permitted document can contain such content. Treat it as evidence to evaluate, while tool access remains governed by the server. The OWASP Top 10 for LLM Applications 2026 lists this risk first, as LLM01:2026 Prompt Injection, and names retrieved passages as one route. The server-side tool gate in Chapter 19 addresses another entry in the same list, LLM03:2026 Excessive Agency. [LLM01:2026 Prompt Injection](https://genai.owasp.org/llm2026/llm012026-prompt-injection/)
 
@@ -116,12 +117,12 @@ Deletion follows the same propagation problem. Removing the source does not esta
 
 ## Check an explanation against its evidence
 
-The model may cite a real supplied source and still state something the passage does not support. **Citation membership** checks whether a referenced ID was actually supplied. **Citation support** asks whether its passage justifies the associated claim.
+The model may cite a real supplied source and still state something the passage does not support. **Citation membership** checks whether a referenced ID was actually supplied. **Citation support** asks whether its passage justifies the associated claim. Figure 18.2 follows one question through the adapter.
 
 ```mermaid
 sequenceDiagram
     accTitle: Figure 18.2
-    accDescr: The adapter searches using Maya's current permitted scope, verifies the returned passages and sends the bounded context to the model. It checks that cited material was allowed and supports the answer before returning an explanation or a limitation.
+    accDescr: The adapter searches using Maya's current permitted scope, verifies the returned passages and sends the permitted source context, limited in size, to the model. It checks that cited material was allowed and supports the answer before returning an explanation or a limitation.
     participant M as Maya
     participant A as Retrieval adapter
     participant S as Source service
@@ -136,13 +137,13 @@ sequenceDiagram
     A-->>M: Supported explanation or explicit limitation
 ```
 
-*Figure 18.2. The adapter controls source disclosure and checks attribution. The answer remains separate from Requests' acceptance and approval decisions.*
+*Figure 18.2. The adapter controls source disclosure and checks citations. The answer remains separate from Requests' acceptance and approval decisions.*
 
 Take a seven-day source and a generated answer saying ten days. The source can be relevant and current, and the cited ID can be valid. The answer is still unsupported.
 
 Now take an older permitted guide that says ten days while the authoritative catalogue says seven. The model may accurately describe the guide. The application must surface the discrepancy and keep eligibility under the current rule. Neither similarity nor fluent explanation resolves the conflict.
 
-Evaluate retrieval and generation separately. If the correct permitted source never reaches the prompt, changing answer wording addresses the wrong layer. If the source arrives and is misrepresented, inspect generation and attribution. Preserve synthetic input, selected source versions and outcome classifications in the evaluation.
+Evaluate retrieval and generation separately. If the correct permitted source never reaches the prompt, changing answer wording addresses the wrong layer. If the source arrives and is misrepresented, inspect generation and its citations. Preserve synthetic input, selected source versions and outcome classifications in the evaluation.
 
 ## Keep answers separate from actions
 
@@ -158,13 +159,15 @@ When retrieval is offered to the assistant as a tool, keep its contract narrow. 
 
 The adapter supplies the caller and their document access. If the model adds a different caller or tenant to its arguments, the server uses the identity it verified for this request. Apply the same check when a previous conversation refers to an older version of the tool.
 
-### Exercise an empty answer and a convincing wrong one
+## Predict an empty answer and a convincing wrong one
 
-Run the fixture after removing Inventory's permitted version. A helpful-looking answer must not borrow Finance's passage. Report that the permitted source is unavailable or ask the responsible team for clarification.
+This is a design walkthrough. The lesson performs the first two cases itself; the third needs a citation check that the lesson does not implement. Predict each outcome before reading on.
 
-Then permit the instruction-like note. Predict whether source filtering removes it. It does not, because this case deliberately grants access to that content. The tool server must still refuse approval even if the model follows the note.
+After Inventory's version is removed from the permitted list, what should the assistant report? A helpful-looking answer must not borrow Finance's passage. It should report that the permitted source is unavailable, or ask the responsible team for clarification.
 
-Finally supply a real source ID with an unsupported ten-day statement in the answer. Membership succeeds while support fails. Record those as different errors.
+When the instruction-like note is permitted, does source filtering remove it? It does not, because this case deliberately grants access to that content. The tool server must still refuse approval even if the model follows the note.
+
+Given a real source ID and an answer that claims ten days, which citation check passes and which fails? Membership succeeds while support fails. Record those as different errors.
 
 ## Run, expect, break
 
@@ -181,8 +184,8 @@ Inventory context excludes Finance and respects current document access.
 Permitted content can still contain hostile instructions; tools need their own gate.
 ```
 
-**Break.** In `BuildContext`, delete `d.Tenant == tenant &&` so that only the topic and the permitted versions filter the documents. Rebuild the project in Release, run `retrieval` again and restore the line afterwards. The lesson stops with `LessonFailure: Another tenant entered context.` because the permission fixture still lists `finance-3`. A permission list that can name another tenant's source is not a tenant boundary, so the trusted tenant has to filter the context as well.
+**Break.** In `BuildContext`, delete `d.Tenant == tenant &&` so that only the topic and the permitted versions filter the documents. Run the same command again, then restore the line. The lesson stops with `LessonFailure: Another tenant entered context.` because the permission fixture still lists `finance-3`. A permission list that can name another tenant's source is not a tenant boundary, so the trusted tenant has to filter the context as well.
 
-Maya can now clarify how long she needs the database and ask what the workspace includes. So far the assistant only reads and explains. The hostile note showed why any action it requests needs a gate on the server. Chapter 19, Exposing application capabilities as tools, exposes ServiceMind operations to an assistant and shows how the server decides which of them it may call.
+Maya can now clarify how long she needs the database and ask what the workspace includes. So far the assistant only reads and explains. The hostile note showed why any action it requests needs a gate on the server. Chapter 19, *Exposing application capabilities as tools*, exposes ServiceMind operations to an assistant and shows how the server decides which of them it may call.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](17-obtaining-and-validating-structured-model-output.md) · [Next chapter](19-exposing-application-capabilities-as-tools.md)

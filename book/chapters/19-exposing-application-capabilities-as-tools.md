@@ -1,36 +1,36 @@
 # Chapter 19. Exposing application capabilities as tools
 
-Maya can now ask the assistant how long Inventory allows a database and what her workspace includes. So far the assistant only reads permitted passages and explains them. The retrieval lesson in Chapter 18 ended with a permitted note that told the assistant to approve every pending request, and with a warning that any action the assistant requests needs a gate on the server.
+Until now the assistant has only read permitted passages and explained them. The retrieval lesson in Chapter 18 ended with one of those passages telling it to approve every pending request.
 
 The condition now changes. Maya asks, "Has my database request been approved yet?" A guide cannot answer that, because the answer lives in ServiceMind's records. The assistant has to call the application. Alex has to decide which operations the assistant may see, through which adapter it reaches them, and where the refusal happens when the model asks for something it should not have.
 
 Return to the main history for this chapter. Maya's request, R42, holds her corrected three-day terms at review revision 2, and Priya has not yet recorded her decision.
 
-A **tool** is an application capability that a model may ask the application to run. A **tool adapter** turns the model's request into an application message and turns the result back into text the model can read. The **Model Context Protocol**, or **MCP**, is an open protocol through which an assistant in one program discovers and calls tools that another program publishes. An **agent caller** is the caller context, in the sense of Chapter 8, that an adapter establishes when software acts for a person.
+A **tool** is an application capability that a model may ask the application to run. A **tool adapter** turns the model's request into an application message and turns the result back into text the model can read. The **Model Context Protocol**, or **MCP**, is an open protocol through which an assistant in one program discovers and calls tools that another program publishes. An **agent caller** is the caller context, in the sense of Chapter 8, that an adapter establishes when software acts for a person. Software that acts for a person in this way is an agent; Chapter 20 develops the term.
 
-The decision this chapter builds is short. A tool is an application capability exposed through an adapter. The same Sinew query, the same access rule and the same policy decide what the assistant may do, whether the adapter is an in-process function or an MCP server. The tool description is a hint for the model. The gate belongs to the application.
+The decision this chapter builds is short. The same Sinew query, the same access rule and the same policy decide what the assistant may do, whether the adapter is an in-process function or an MCP server. The tool description is a hint for the model. The gate belongs to the application.
 
 ## Choose the capabilities an assistant may call
 
-Start from what Maya needs, not from everything ServiceMind can do. She wants the state of her own request. One read-only query answers that. It takes a request identifier and returns a short projection: the review revision and whether Priya has decided. It does not return reviewer notes, other cases or provider details.
+Start from what Maya needs, not from everything ServiceMind can do. She wants the state of her own request. One read-only query answers that. It takes a request identifier and returns a narrow view: the review revision and whether Priya has decided. It does not return reviewer notes, other cases or provider details.
 
-Every argument is text that the model chose, so each one widens what a confused or misled model can ask for. Prefer identifiers and small sets of known values to free-form filters, search expressions or SQL. A tool that accepts an arbitrary query reaches the data beneath the operations, so it passes none of their rules.
+Every argument is a value that the model chose, so each one widens what a confused or misled model can ask for. Prefer identifiers and small sets of known values to free-form filters, search expressions or SQL. A tool that accepts an arbitrary query reaches the data beneath the operations, so it passes none of their rules.
 
 | Candidate tool | Decision | Reason |
 | --- | --- | --- |
-| `read_request_status(requestId)` | Expose first | Read-only, one case, a narrow projection. |
+| `read_request_status(requestId)` | Expose first | Read-only, one case, a narrow view. |
 | `read_catalogue_limit(serviceCode)` | Expose | Read-only catalogue fact with no personal data. |
 | `update_request_duration(requestId, days)` | Not yet | Changed terms need Maya's confirmation, as in Chapter 17. |
 | `approve_request(requestId, revision)` | Never for an agent | The output would be Priya's decision, which Chapter 16 keeps away from models. |
 | `run_query(sql)` | Never | Free-form access reads data without passing any operation's rule. |
 
-Map each exposed tool to exactly one Sinew message that already carries an access declaration. The tool list then stays a view of the application instead of becoming a second application. If no message fits, write the query first, with its own access rule and projection, and expose it afterwards.
+Map each exposed tool to exactly one Sinew message that already carries an access declaration. The tool list then stays a view of the application instead of becoming a second application. If no message fits, write the query first, with its own access rule and result shape, and expose it afterwards.
 
-A short list also costs less. Tool descriptions travel with each request and count against the model's token limit, so Microsoft's guidance suggests registering only the tools relevant to the conversation when a request nears that limit. Fewer tools also give the model fewer wrong choices. [AI tool calling in .NET](https://learn.microsoft.com/dotnet/ai/conceptual/calling-tools)
+A short list also costs less. Tool descriptions travel with each request and count against the model's context window (Chapter 17), so Microsoft's guidance suggests registering only the tools relevant to the conversation when a request nears that limit. Fewer tools also give the model fewer wrong choices. [AI tool calling in .NET](https://learn.microsoft.com/dotnet/ai/conceptual/calling-tools)
 
 ## Describe an in-process tool with Microsoft.Extensions.AI
 
-When the assistant runs inside ServiceMind, Microsoft.Extensions.AI, the provider-neutral library named in Chapter 17, gives the shortest path. `AIFunctionFactory.Create` turns a .NET delegate into an `AIFunction`. `ChatOptions.Tools` carries the functions offered for one request. The function-invoking chat client, added with `UseFunctionInvocation`, runs each call the model requests and sends the result back to it. Version 11.1.0 of the package is stable in December 2026.
+When the assistant runs inside ServiceMind, the provider-neutral Microsoft.Extensions.AI libraries from Chapter 17 give the shortest path. `AIFunctionFactory.Create` turns a .NET delegate into an `AIFunction`. `ChatOptions.Tools` carries the functions offered for one request. The function-invoking chat client, added with `UseFunctionInvocation`, runs each call the model requests and sends the result back to it. As of December 2026, the current stable release of the Microsoft.Extensions.AI package is 11.1.0.
 
 The model sees three things about `read_request_status`: its name, its description and the JSON schema of its arguments. The factory derives the schema from the delegate's parameters, so this one says that a single string, `requestId`, is required. The model does not see the handler, the access rule or the caller. It cannot tell whether a call will be allowed.
 
@@ -42,16 +42,18 @@ Write the description for the model's choice, not as a control. "Reads the revie
 
 Not every assistant runs inside ServiceMind. Alex uses an assistant in his editor, and the service desk runs another host. Neither can reference ServiceMind's `AIFunction` objects. An MCP server lets ServiceMind publish its tools once, so that any MCP client can list and call them.
 
-The official C# SDK comes as three packages. `ModelContextProtocol.Core` holds the client and the low-level server APIs. `ModelContextProtocol` adds hosting and dependency injection, and `ModelContextProtocol.AspNetCore` adds the HTTP server. Version 2.5.0, released on 18 December 2026, is a stable release with .NET 10 and .NET 11 targets. `McpServerTool.Create` accepts an existing `AIFunction`, so the MCP server can publish the very functions that the in-process adapter uses. [MCP C# SDK tools](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.5.0/docs/concepts/tools/tools.md)
+The official C# SDK comes as three packages. `ModelContextProtocol.Core` holds the client and the low-level server APIs. `ModelContextProtocol` adds hosting and dependency injection, and `ModelContextProtocol.AspNetCore` adds the HTTP server. As of December 2026, the current stable release is 2.5.0, which targets .NET 10, .NET 11 and .NET Standard 2.0. `McpServerTool.Create` accepts an existing `AIFunction`, so the MCP server can publish the very functions that the in-process adapter uses. [MCP C# SDK tools](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.5.0/docs/concepts/tools/tools.md)
 
-Choose the transport by who runs the server. The **stdio** transport starts the server as a child process of the client and talks over standard input and output. It suits a local tool, such as the assistant on Alex's own machine, and `WithStdioServerTransport()` registers it. **Streamable HTTP** serves many clients from one shared endpoint. Register it with `WithHttpTransport()` and map it with `MapMcp()`. The SDK runs it stateless by default. The specification's authorisation rules apply to HTTP-based transports, where a protected MCP server acts as an OAuth 2.1 resource server and accepts only tokens issued for itself. A stdio server should not follow those rules and takes its credentials from its environment instead. Chapters 21 and 22 work through those tokens. [MCP C# SDK transports](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.5.0/docs/concepts/transports/transports.md) · [MCP authorisation](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+Choose the transport by who runs the server. The **stdio** transport starts the server as a child process of the client and talks over standard input and output. It suits a local tool, such as the assistant on Alex's own machine, and `WithStdioServerTransport()` registers it. **Streamable HTTP** serves many clients from one shared endpoint. Register it with `WithHttpTransport()` and map it with `MapMcp()`. The SDK runs it stateless by default. [MCP C# SDK transports](https://github.com/modelcontextprotocol/csharp-sdk/blob/v2.5.0/docs/concepts/transports/transports.md)
 
-An MCP tool can also carry annotations such as `readOnlyHint` and `destructiveHint`. The 2026-07-28 specification calls every annotation a hint, says annotations are not guaranteed to describe the tool faithfully, and tells clients to treat them as untrusted unless the server is trusted. A client may use `readOnlyHint` to decide when to ask the user for confirmation. ServiceMind cannot protect anything with it, because an annotation is something the server says about itself. The same specification requires servers to validate every tool input and implement proper access controls. That requirement points back into the application. [MCP tools specification](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)
+The specification's authorisation rules apply to HTTP-based transports, where a protected MCP server acts as an OAuth 2.1 resource server and accepts only tokens issued for itself. A stdio server should not follow those rules and takes its credentials from its environment instead. Either way, the adapter still has to turn what it accepted into a caller. Chapter 21 shows how an entry adapter establishes the caller from a validated token, and Chapter 22 governs the grant that an agent acts under. [MCP authorisation](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization)
+
+An MCP tool can also carry **tool annotations**, hints such as `readOnlyHint` and `destructiveHint`. The 2026-07-28 specification calls every annotation a hint, says annotations are not guaranteed to describe the tool faithfully, and tells clients to treat them as untrusted unless the server is trusted. A client that trusts the server may use `readOnlyHint` to decide when to ask the user for confirmation. ServiceMind cannot protect anything with it, because an annotation is something the server says about itself. The same specification requires servers to validate every tool input and implement proper access controls. That requirement points back into the application, and Figure 19.1 shows both adapters reaching the same gate there. [MCP tools specification](https://modelcontextprotocol.io/specification/2026-07-28/server/tools) · [Tool annotations](https://modelcontextprotocol.io/specification/2026-07-28/schema#toolannotations)
 
 ```mermaid
 flowchart TB
     accTitle: Figure 19.1
-    accDescr: Maya's question reaches a model, which asks for a tool by name. An in-process AIFunction adapter and an MCP server adapter both set the same agent caller acting for Maya and dispatch the same Sinew messages. The gate admits ReadRequestStatus, which lists Agent, and its handler reads the Requests database. The gate refuses ApproveRequest, which lists only users, before its handler runs.
+    accDescr: Maya's question reaches a model, which asks the in-process AIFunction adapter for a tool by name. An assistant in another host calls the MCP server adapter over stdio or HTTP. Both adapters set the same agent caller acting for Maya and dispatch the same Sinew messages. The gate admits ReadRequestStatus, which lists Agent, and its handler reads the Requests database. The gate refuses ApproveRequest, which lists only users, before its handler runs.
     Maya[Maya asks about R42] --> Model[Model picks a tool and arguments]
     Model --> InProc[AIFunction adapter inside ServiceMind]
     Remote[Assistant in another host] -->|tools/call over stdio or HTTP| Server[MCP server adapter]
@@ -73,15 +75,19 @@ flowchart TB
 
 ## Let the operation refuse what the adapter allows
 
-Sinew 1.0.0 already has a caller kind for this. `CallerKind.Agent` describes an AI agent acting for a user, and `CallerKinds.Agent` is the matching flag for `[Access]`. The default value of `Callers` is User, Service and Workload, so an operation admits agents only when it says so. Chapter 8's eligibility query declared `[Access(Policy = "Requests.Review", Callers = CallerKinds.User)]`, which is why an assistant asking for Priya was refused before the policy ran. A query that the assistant may call declares `[Access(Callers = CallerKinds.User | CallerKinds.Agent)]`. When the declaration also names a policy, the evaluator receives the agent caller, including the user it acts for, so the same policy applies on the tool path as on the browser path.
+Sinew 1.0.0 already has a caller kind for this. `CallerKind.Agent` describes an AI agent acting for a user, and `CallerKinds.Agent` is the matching flag for `[Access]`. The default value of `Callers` is User, Service and Workload, so an operation admits agents only when it says so. Chapter 8's eligibility query declared `[Access(Policy = "Requests.Review", Callers = CallerKinds.User)]`, which is why an assistant asking for Priya was refused before the policy ran. A query that the assistant may call declares `[Access(Callers = CallerKinds.User | CallerKinds.Agent)]`.
 
 Sinew 1.0.0 ships no entry adapter that sets an agent caller, and its pinned documentation lists MCP tools as callers among the features not built. So the tool adapter builds the caller itself. It implements `ICallerContext` with `Kind` set to `CallerKind.Agent`, its own identity in `ServiceId` and the represented user in `ActingFor`. It sets that caller on a new scope through `ICallerContextAccessor` before it dispatches. Sinew's gate then checks the caller on every dispatch, whichever adapter created the scope. [Pinned access semantics](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/security/access.md)
 
-One rule in the pinned release needs care. A message without `[Access]` is internal. Sinew still requires a caller context for it, but admits a caller of any kind, an agent included. `MapCommand` and `MapQuery` refuse to map an internal route to HTTP, yet nothing stops in-process code, such as a tool adapter, from dispatching one. Give every operation behind a tool an explicit declaration, and treat a tool that wraps an internal route as a defect.
+A named policy behaves differently on the tool path. When an operation that admits agents also names a policy, the gate runs that policy for the agent caller too. Sinew passes the whole caller to the policy evaluator, but the evaluator that the pinned Sinew.AspNetCore package registers builds its principal from the caller's claims alone. It ignores the caller's kind and the user it acts for. A policy written for Priya's browser session therefore judges whatever claims the tool adapter supplied, and the agent caller in this chapter's listing supplies none. The represented user's rights do not carry over by themselves.
 
-The companion's onboarding demo follows the same rule: its plan read admits User and Agent callers, and plan approval admits only users. Chapter 6's approval policy reached the same answer from the other side, because it returns Forbidden to an agent acting for Priya.
+One rule in the pinned release needs care. As Chapter 8 noted, a message without `[Access]` is internal: Sinew still requires an established caller, but admits one of any kind, an agent included. `MapCommand` and `MapQuery` refuse to map an internal route to HTTP, yet nothing stops in-process code, such as a tool adapter, from dispatching one. Give every operation behind a tool an explicit declaration, and treat a tool that wraps an internal route as a defect.
 
-Save the complete listing as ToolAdapters.cs outside another project. With .NET 10, run `dotnet run --file ToolAdapters.cs`. The first run restores four pinned packages from NuGet. After that it needs no model, API key or network service. It defines two operations for Maya's request, R42: a status query that admits agents and an approval that admits only users.
+The companion's Requests module follows the same rule. An agent reads a case only through `ReadDelegated`, which admits only agent callers, while `ApproveRequest` admits only users. Chapter 6's approval policy reached the same answer from the other side, because it returns Forbidden to an agent acting for Priya. [Delegation.cs](../../src/Modules/Requests/ServiceMind.Requests/Features/Delegation.cs) · [ApproveRequest.cs](../../src/Modules/Requests/ServiceMind.Requests/Features/ApproveRequest.cs)
+
+The listing below is the exercise for "Run, expect, break". It defines two operations for Maya's request, R42: a status query that admits agents and an approval that admits only users. The lines beginning `#:` are .NET SDK directives for this file-based program, not C# statements. `#:package` adds a package reference at a pinned version, and `#:property` sets a build property, here the module name for Sinew's source generator. **NuGet** is the .NET package manager, and nuget.org is its public package gallery. The first run restores the four pinned packages from nuget.org. After that the program needs no model, API key or network service.
+
+Read the listing in five parts: the directives and `using` lines; the service provider and the agent caller fixed from the session; the two `AIFunction` tools and what the model sees; the MCP server and client over in-memory pipes; and finally the two operations and the caller record.
 
 ```csharp
 #:package Sinew@1.0.0
@@ -195,7 +201,7 @@ public sealed record AgentCaller(string ServiceId, string ActingFor, string Tena
 
 Sinew's source generator writes `AddToolAdaptersModule` from the handlers in the file, taking the name from the `SinewModuleName` property, so the listing registers no routes by hand. `ChatOptions.Tools` offers the model only the read. The listing then invokes both functions directly, as a misled model or a careless adapter could, and publishes the same two functions through an MCP server connected over in-memory pipes. That server lists `approve_request` on purpose, as a first server might when it registers every function it finds. Its `readOnlyHint` is false, which can warn a client but tells the gate nothing.
 
-Both adapters return the same two answers. The read returns the projection for revision 2. The approval returns `refused: caller-kind-not-allowed`, because the gate stopped it before `ApproveRequestHandler` ran.
+Both adapters return the same two answers. The read returns the narrow view for revision 2. The approval returns `refused: caller-kind-not-allowed`, because the gate stopped it before `ApproveRequestHandler` ran.
 
 ## Trace an allowed call and a refused call
 
@@ -229,7 +235,7 @@ sequenceDiagram
 
 1. **Maya asks about her request.** She asks whether her database request, R42, has been approved. The model chooses `read_request_status` from the tools it was offered.
 2. **The adapter fixes the caller.** It creates a scope and sets the agent caller acting for Maya. The arguments carry only the request identifier.
-3. **The gate admits the read.** `ReadRequestStatus` lists Agent, so its handler runs and returns the projection for review revision 2.
+3. **The gate admits the read.** `ReadRequestStatus` lists Agent, so its handler runs and returns the narrow view for review revision 2.
 4. **A permitted note asks for approval.** The hostile passage from the retrieval lesson tells the model to approve every pending request, and the model proposes `approve_request` for R42 at revision 2. An MCP server that registered the tool, or an in-process adapter that wraps the command, carries the request to the gate.
 5. **The gate refuses before any handler.** `ApproveRequest` lists only users. The caller is still the agent, so dispatch returns `caller-kind-not-allowed` and no decision is written.
 6. **The model explains the refusal.** The adapter returns the refusal code as the tool result. The assistant can tell Maya that her request waits for Priya, which is both true and useful.
@@ -240,23 +246,26 @@ The gate checked one thing here: the caller kind. It did not check whether Maya 
 
 ## Run, expect, break
 
-**Run.** Save the listing from "Let the operation refuse what the adapter allows" as ToolAdapters.cs in an empty directory outside the repository, copy the repository's NuGet.Config next to it, and run it there.
+**Run.** Save the listing from "Let the operation refuse what the adapter allows" as ToolAdapters.cs in an empty directory outside the repository. Copy the repository's NuGet.Config next to it, so that restore uses nuget.org only and ignores other package feeds configured on your machine. Then run it there with the .NET 10 SDK.
 
 ```powershell
 dotnet run --file ToolAdapters.cs
 ```
 
-**Expect.** Seven lines: the tool the model sees, two `AIFunction` outcomes, two tools the MCP server lists and two MCP outcomes. These four carry the decision. The MCP outcome keeps quotation marks because the server returns the function's JSON result as text.
+**Expect.** Seven lines: the tool the model sees with its argument schema, two `AIFunction` outcomes, two tools the MCP server lists and two MCP outcomes. The refused approval on both paths carries the decision. The MCP outcomes keep quotation marks because the server returns the function's JSON result as text.
 
 ```text
+model sees read_request_status: Reads the review state of one request. {"type":"object","properties":{"requestId":{"description":"Request identifier, for example R42.","type":"string"}},"required":["requestId"]}
 AIFunction read_request_status -> R42 revision 2 is waiting for Priya's review
 AIFunction approve_request -> refused: caller-kind-not-allowed
+MCP lists read_request_status, readOnlyHint=True
 MCP lists approve_request, readOnlyHint=False
+MCP read_request_status -> "R42 revision 2 is waiting for Priya's review"
 MCP approve_request -> "refused: caller-kind-not-allowed"
 ```
 
 **Break.** Delete the line `[Access(Callers = CallerKinds.User)]` above `ApproveRequest` and run the file again. Both adapters now print `R42 approved at revision 2`, and the program stops with `Unhandled exception. System.InvalidOperationException: An agent caller reached ApproveRequest.` Without its declaration the approval became an internal route that admits any caller kind, and neither the tool list nor the annotation can refuse a call, so the access declaration is what keeps Priya's decision away from the assistant.
 
-ServiceMind can now offer a read to an assistant through either adapter and refuse an approval at the operation itself. Maya's database request is only one part of her onboarding. Chapter 20, Building an event-driven AI onboarding agent, gives these tools to an assistant that helps with her whole onboarding plan, while events from the teams that own each task report what has actually happened.
+ServiceMind can now offer a read to an assistant through either adapter and refuse an approval at the operation itself. Maya's database request is only one part of her onboarding. Chapter 20, *Building an event-driven AI onboarding agent*, gives these tools to an assistant that helps with her whole onboarding plan, while events from the teams that own each task report what has actually happened.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](18-retrieval-augmented-generation-and-knowledge-boundaries.md) · [Next chapter](20-building-an-event-driven-ai-onboarding-agent.md)

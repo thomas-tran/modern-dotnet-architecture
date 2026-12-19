@@ -1,10 +1,10 @@
 # Chapter 36. When to introduce microservices
 
-Fulfilment now has a team that maintains several provider adapters and releases fixes independently of the ServiceMind web team. It also needs a restricted network path and an identity allowed to create development resources. Sarah can isolate that privilege in a worker process, as the previous chapter proposed. The additional question is whether execution and its data should become a separately owned service.
+Fulfilment now has a team that maintains several provider adapters and releases fixes independently of the ServiceMind web team. It also needs a restricted network path and an identity allowed to create development resources. Sarah can isolate that privilege in a worker process. Chapter 3 recorded that privilege boundary as a revisit trigger, and Chapter 35 listed a separate execution host as its first candidate change. The additional question is whether execution and its data should become a separately owned service.
 
 The team has a concrete reason to evaluate extraction. It still needs to show that the new boundary preserves outstanding work, supports compatible releases and can be operated during a failure. Moving code into a container proves none of those properties by itself.
 
-This chapter makes that decision and walks through moving Fulfilment while Maya’s original database allocation is still unresolved. Treat it as a migration specification until the corresponding service and provider tests exist.
+This chapter makes that decision and walks through moving Fulfilment while Maya’s original database allocation is still unresolved. This is a design walkthrough. The companion does not implement a separately owned Fulfilment service or the ownership transfer described here.
 
 ## Define the service boundary
 
@@ -14,7 +14,7 @@ A **bounded context** is the scope within which a model's terms have consistent 
 
 A **distributed monolith** is a common description for separate processes that still require coordinated releases and share internal assumptions. Shared-table writes and exact-version dependencies can produce that outcome even when each process has a service name.
 
-Microsoft's architecture guidance describes both independent deployment and the added complexity of distributed communication and operations. The decision here must account for both. [Microservices architecture style](https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/microservices)
+Microsoft's architecture guidance describes both independent deployment and the added complexity of distributed communication and operations. The decision here must account for both. [Microservices architecture style](https://learn.microsoft.com/azure/architecture/guide/architecture-styles/microservices)
 
 ## Separate three possible decisions
 
@@ -24,11 +24,11 @@ Microsoft's architecture guidance describes both independent deployment and the 
 | Independently deployed Fulfilment | Release, contract and support ownership | Whether its data boundary supports that independence |
 | Separately owned operation store | Write authority and migration responsibility | How pending and external effects transfer safely |
 
-Change just one assumption from Chapter 3. Suppose the web team still owns every release and the only new requirement is a restricted provider credential. A separate worker identity addresses that requirement while leaving the release and operation store together. Now restore the new team’s commitment to deploy and support compatible adapter fixes independently. A shared release would make that team wait for the web team every time a provider changed. The choice turns on which constraint has actually changed.
+Chapter 3's decision record assumed that one team owns every release, and named an independent release owner as a revisit trigger. Vary only that assumption. Suppose the web team still owns every release and the only new requirement is a restricted provider credential. A separate worker identity addresses that requirement while leaving the release and operation store together. Now restore the new team’s commitment to deploy and support compatible adapter fixes independently. A shared release would make that team wait for the web team every time a provider changed. The choice turns on which constraint has actually changed.
 
-The same reasoning fits in a small decision map that recommends extraction only when the stated forces are present. Save the complete listing as ExtractionDecision.cs outside another project. With .NET 10, run `dotnet run --file ExtractionDecision.cs`.
+The same reasoning fits in a small decision map that recommends extraction only when the stated forces are present. The listing below is a standalone mechanism lesson. Save the complete listing as ExtractionDecision.cs outside another project. With .NET 10, run `dotnet run --file ExtractionDecision.cs`.
 
-Each case states which forces apply to Fulfilment. A provider quota is recorded but never read, because a separately deployed Fulfilment shares the same account allowance. Independent release counts only when a team also owns credentials, alerts and uncertain outcomes. If Requests still writes Fulfilment's tables, that boundary is fixed before anything moves.
+Each case states which forces apply to Fulfilment. A provider quota is recorded but never read, because a separately deployed Fulfilment shares the same account allowance. Independent release counts only when a team also owns credentials, alerts and uncertain outcomes. If Requests still writes Fulfilment's tables, the data boundary must be repaired before anything moves.
 
 ```csharp
 // Which change do the stated forces justify for Fulfilment?
@@ -76,18 +76,18 @@ static class Decision
 
 For ServiceMind's hypothetical new team, choose independent Fulfilment deployment and owned operation data. The reason is a combined release and operational responsibility, not an expectation that distribution will make a quota-bound provider faster.
 
-Keep Requests responsible for approval and for the status Maya sees. The allocation command tells Fulfilment which database case it serves (R42), which terms Priya approved and which allocation to execute (O7). Fulfilment includes those same identifiers when reporting the provider’s result. Notifications can send its update independently.
+Keep Requests responsible for approval and for the status Maya sees. The allocation command (M9) tells Fulfilment which database case it serves (R42), which terms Priya approved in decision D4 and which allocation to execute (O7). Fulfilment includes those same identifiers when reporting the provider’s result. Notifications can still tell Maya about the approval independently.
 
-**Alternatives.** Conway's law observes that systems tend to mirror the communication structures of the organisations that build them. Microsoft's microservices guidance responds by defining boundaries through domain analysis, then aligning team ownership with them. Fulfilment's bounded context existed before the new team asked to own it, so this chapter follows that order. The C4 model describes a system at four levels: system context, containers, components and code. Its container diagram shows the new team and operators Fulfilment becoming a separate container. The strangler fig pattern shifts a growing share of requests to a new service. Prefer it when the moved work can run in both places at once, such as Chapter 35's reads. Provider execution moves once, because two active owners could both act on O7. [Use domain analysis to model microservices](https://learn.microsoft.com/azure/architecture/microservices/model/domain-analysis) · [The C4 model](https://c4model.com/)
+**Alternatives.** Conway's law, introduced in Chapter 1, observes that systems tend to mirror the communication structures of the organisations that build them. Microsoft's microservices guidance responds by defining boundaries through domain analysis, then aligning team ownership with them. Fulfilment's bounded context existed before the new team asked to own it, so this chapter follows that order. In the C4 terms of Chapters 1 and 3, Fulfilment would become a separate container, owned and operated by the new team. Chapter 35's strangler fig approach suits work that can run in both places at once, such as that chapter's reads. Provider execution moves once, because two active owners could both act on O7. [Use domain analysis to model microservices](https://learn.microsoft.com/azure/architecture/microservices/model/domain-analysis) · [The C4 model](https://c4model.com/)
 
 ## Make the new availability dependency explicit
 
-Before starting a contractor allocation, the execution path still requires a current prerequisite verdict. After extraction, a direct in-process query becomes a network dependency unless another authority protocol replaces it.
+Daniel's allocation (O84) for his database case (R84) shows the cost. Before starting it, the execution path still requires a current training verdict. After extraction, a direct in-process query becomes a network dependency unless another authority protocol replaces it. Figure 36.1 draws that query beside the broker path.
 
 ```mermaid
 flowchart TB
     accTitle: Figure 36.1
-    accDescr: Requests publishes committed instructions through a broker to an independent Fulfilment service. Fulfilment owns operations and inbox records, queries Requests for current prerequisites and reports committed provider outcomes back through the broker.
+    accDescr: Requests publishes committed instructions through a broker to an independent Fulfilment service. Fulfilment owns operations and inbox records, queries Requests for current prerequisites, calls the provider and reports committed provider outcomes back through the broker.
     R[Requests and current prerequisites] -->|Committed instruction| B[Broker]
     B --> F[Fulfilment service]
     F --> S[(Owned operations and inbox)]
@@ -106,13 +106,15 @@ Under the policy established in Chapter 24, an unavailable verdict leaves new ex
 
 A portable execution grant could change this dependency, but it would require a defined scope, validity period, revocation policy and enforcement boundary. Calling an old event a grant supplies none of those properties.
 
-Readiness is checked again when the outcome returns. A successful provider call does not remove the possibility that cancellation or evidence expiry won during the call. The extracted service must retain Ref7 and report it even when Requests can no longer offer the resource for use.
+Readiness is checked again when the outcome returns. A successful provider call does not remove the possibility that cancellation or evidence expiry won during the call. If Daniel's evidence expires during his call, the extracted service must retain Ref84 and report it even when Requests can no longer offer the database for use.
 
 ## Design compatible releases
 
 A **compatibility window** is the set of producer, consumer and retained-data versions that may coexist. Define it before allowing independent deployment.
 
-Test independence with two release orders. First deploy the new consumer while the old producer is still sending instructions. Then keep an old consumer running while the new producer adds an optional correlation field. Both versions should allocate the same resource under the same authority. Change the experiment so the added field narrows permitted access. An old consumer ignoring that field could now grant too much. Ship a compatible reader before sending that instruction, or introduce a separately versioned contract. Independent deployment depends on which versions can safely overlap.
+Test independence with two release orders. First deploy the new consumer while the old producer is still sending instructions. Then keep an old consumer running while the new producer adds an optional correlation field. Both versions should allocate the same resource under the same authority.
+
+Change the experiment so the added field narrows permitted access. An old consumer ignoring that field could now grant too much. Ship a compatible reader before sending that instruction, or introduce a separately versioned contract. Independent deployment depends on which versions can safely overlap.
 
 Keep old queued instructions and stored jobs in the tests. Upgrading only the messages generated by the newest producer ignores work that may have waited through an outage. Record which older service image can read any new persisted state before selecting it as a rollback target.
 
@@ -122,14 +124,14 @@ Independent releases also require an owner for credentials, alerts, patching and
 
 Use a separate run of Maya’s database case (R42). The old worker requested the allocation (O7) and lost the reply. The provider may already have created database Ref7. If Maya has since cancelled the request, the new worker may inherit an instruction to release that database (K7).
 
-Stopping message intake does not prove the worker has stopped acting. It may hold a prefetched delivery, a background job or an in-flight provider call. Revoking an identity may also take time to become effective. A database fencing token cannot retract a request already accepted by the provider.
+Stopping message intake does not prove the worker has stopped acting. It may hold a prefetched delivery, a background job or an in-flight provider call. Revoking an identity may also take time to become effective. A database fencing value cannot retract a request already accepted by the provider.
 
-For this worked procedure, choose a controlled execution pause. Drain or terminate old workers, restrict further provider access through the applicable controls, and reconcile outstanding calls before enabling the new owner. If the provider cannot determine whether O7 exists, keep O7 unresolved. The migration must not manufacture certainty.
+For this worked procedure, choose a controlled execution pause. Drain or terminate old workers, restrict further provider access through the applicable controls, and reconcile outstanding calls before enabling the new owner. If the provider cannot determine whether O7 exists, keep O7 unresolved. The migration must not manufacture certainty. Figure 36.2 follows the pause from the old worker to the new owner.
 
 ```mermaid
 sequenceDiagram
     accTitle: Figure 36.2
-    accDescr: Pause the old worker, look up original O7 and transfer the retained ledger with execution stopped. After the old owner is fenced, enable the new one. If the case is currently cancelled, it releases the original Ref7 under K7.
+    accDescr: Pause the old worker, look up original O7 and transfer the retained ledger with execution stopped. If O7 stays uncertain, it stays unresolved and no fresh allocation starts. After the old owner is fenced, enable the new one. If the case is currently cancelled, it releases the original Ref7 under K7.
     participant O as Migration operator
     participant W as Old worker
     participant P as Provider
@@ -138,6 +140,7 @@ sequenceDiagram
     O->>W: Stop intake and execution under control
     O->>P: Reconcile original O7
     P-->>O: Ref7 found or outcome still uncertain
+    Note over O,N: If O7 stays uncertain, keep it unresolved and start no fresh allocation
     O->>N: Transfer ledger and ownership while paused
     O->>N: Verify retained identities and compatible state
     O->>N: Enable execution after old owner is fenced
@@ -151,7 +154,7 @@ sequenceDiagram
 1. **Inventory active effects.** Include pending jobs, inbox entries, outbox rows, schedules, uncertain attempts, resources and releases.
 2. **Pause intake and execution.** Record how each old worker is prevented from initiating further effects. Account for in-flight calls separately.
 3. **Reconcile provider state.** Look up original operation keys. Record unresolved cases instead of assigning replacement identities.
-4. **Copy consistent state.** Preserve message identity, consumer scope, O7, Ref7, K7 and supported payload versions.
+4. **Copy consistent state.** Preserve message identifiers, consumer scope, O7, Ref7, K7 and supported payload versions.
 5. **Verify the copy.** Compare identity sets and relationships, including obligations absent from the main queue.
 6. **Transfer authority once.** Make the new store and execution owner authoritative before resuming. Route new deliveries to that owner.
 7. **Test replay and denial.** Repeat M9 and require the same O7. Verify the web identity cannot administer provider resources.
@@ -181,7 +184,17 @@ Under this book's strict current-check policy, it waits. The cache cannot establ
 dotnet run --file ExtractionDecision.cs
 ```
 
-**Expect.** Five decisions, one per case. Only one case recommends a service, `new team releases adapters independently -> ExtractService`, because only that team can both release and operate Fulfilment without shared tables. The quota case stays where it is: `provider quota limits throughput -> KeepModule`.
+**Expect.** Five decisions, one per case:
+
+```text
+provider quota limits throughput -> KeepModule
+restricted provider credential only -> PrivilegedWorker
+new team releases adapters independently -> ExtractService
+independent release, shared Fulfilment tables -> FixDataBoundaryFirst
+independent release, nobody owns incidents -> PrivilegedWorker
+```
+
+Only the third case recommends a service, because only that case combines independent release, an operational owner and no shared-table writes. The quota case keeps Fulfilment where it is.
 
 **Break.** Treat speed as a reason to extract. Change the first condition in `Decision.Choose` to `if ((f.IndependentRelease && f.OperationalOwner) || f.QuotaBound)`. The first case now fails:
 
@@ -192,6 +205,6 @@ Unhandled exception. System.InvalidOperationException: provider quota limits thr
 
 The map now recommends a service for a bottleneck that the separate deployment would still share. That is the expectation the chapter rejects when it chooses extraction for release and operational ownership instead.
 
-Chapter 37 tests transfer to another domain. The boundaries remain useful, but the business decisions and recovery actions will change.
+Chapter 37, *Applying the architecture to another business domain*, tests whether the method transfers to a different business. The boundaries remain useful, but the business decisions and recovery actions will change.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](35-evolving-the-modular-monolith.md) · [Next chapter](37-applying-the-architecture-to-another-business-domain.md)

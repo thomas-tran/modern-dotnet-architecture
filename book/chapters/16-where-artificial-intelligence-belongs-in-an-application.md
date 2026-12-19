@@ -1,6 +1,6 @@
 # Chapter 16. Where artificial intelligence belongs in an application
 
-Maya's original onboarding request lists a repository, a workspace, team tools, training and a database. The eligibility fixture recognises one narrow catalogue sentence. It cannot turn that whole request into a plan.
+Chapter 15 followed an exact request through approval, interruption and cleanup. Every step relied on knowing what Maya wanted. Change the last three words of her ticket to "until sprint end", and the deterministic parser from Chapter 2 no longer knows the duration. That parser recognises one narrow catalogue sentence. Maya's original onboarding request also lists a repository, a workspace, team tools and training beside the database. The parser cannot turn that whole request into a plan.
 
 Alex could add more text patterns. He could give Maya a form with five explicit tasks. He could ask a language model to propose the tasks and identify missing details. Before choosing, the team needs to know what effort the model would save and which mistakes it might introduce.
 
@@ -8,26 +8,26 @@ Alex could add more text patterns. He could give Maya a form with five explicit 
 
 ## Define the first useful task
 
-Start with a bounded part of the larger request. Given a ticket about a development database, propose its catalogue code, requested duration and supporting phrase. Represent an unknown duration with null in the required durationDays field. The employee confirms the terms before they become reviewable.
+Start with a bounded part of the larger request. Given a ticket about a development database, propose its catalogue code, requested duration and supporting phrase. Represent an unknown duration with `null` in the required `durationDays` field. The employee confirms the terms before they become reviewable.
 
-For this exercise, return to the point before Maya confirmed her database terms. Imagine she submitted the following ticket.
+For this exercise, leave the main history at the moment Maya submits her ticket, before R42 exists. In this alternative intake she writes the following ticket.
 
 > Development database until sprint end
 
 The resource is recognisable. The duration depends on a date that the ticket does not supply. A useful assistant asks a precise question. A model that returns seven days because the catalogue permits seven days has invented what Maya wants.
 
-The other tasks enter the plan later. Keeping the first extraction small lets us distinguish interpretation errors from task-dependency and provider problems.
+The other tasks enter the plan later. Keeping the first extraction small lets us distinguish interpretation errors from task-dependency and provider problems. Figure 16.1 shows where the candidate stops and the application's checks begin.
 
 ```mermaid
 flowchart TB
     accTitle: Figure 16.1
-    accDescr: Interpret the saved ticket at a known input version to get candidate terms. Application checks and employee confirmation resolve what can be used. Incomplete facts lead to questions. Complete terms can proceed to a separate human review.
+    accDescr: Interpret the saved ticket at a known input version to get candidate terms. Application checks and employee confirmation resolve what can be used. Missing facts lead to questions. Complete terms go to Priya for a separate approval.
     Ticket[Saved ticket and input version] --> Interpret[Rules, explicit fields or model]
     Interpret --> Candidate[Candidate resource and duration]
     Candidate --> Check[Application checks and employee confirmation]
-    Check --> Clarify[Missing facts remain questions]
-    Check --> Terms[Current complete terms]
-    Terms --> Review[Separate human approval]
+    Check -->|facts missing| Clarify[Missing facts remain questions]
+    Check -->|terms complete| Terms[Current complete terms]
+    Terms --> Review[Priya approves separately]
     class Review person
 ```
 
@@ -35,9 +35,9 @@ flowchart TB
 
 An assistant cannot establish Priya's decision from Maya's note about a conversation. Its output contract contains no writable approval, tenant or reviewer field. The trusted application context supplies identity. A human approval remains the operation developed in Part II.
 
-Write that boundary down before choosing a model. Each candidate use answers three questions. Would the output itself be a decision, such as an approval, an identity or a policy verdict? Does Maya confirm the value before it becomes reviewable terms? Does the saved ticket state the value? A decision, or a value that nobody confirms, would make the model's output authoritative, so the model is not used. A confirmed value that the ticket does not state calls for abstention and a question. Only the remaining uses let the model propose.
+Write that boundary down before choosing a model. Each candidate use answers three questions. Would the output itself be a decision, such as an approval, an identity or a policy verdict? Does Maya confirm the value before it becomes reviewable terms? Does the saved ticket state the value? A decision, or a value that nobody confirms, would make the model's output authoritative, so the model is not used. A confirmed value that the ticket does not state calls for **abstention**, declining to assert a value, and a question. Only the remaining uses let the model propose.
 
-Save the complete listing as IntakeTask.cs outside another project. With .NET 10, run `dotnet run --file IntakeTask.cs`.
+The following listing encodes that rule. You run it in "Run, expect, break".
 
 ```csharp
 var cases = new[]
@@ -97,31 +97,31 @@ A **critical error** is a mistake whose consequence makes it unacceptable under 
 
 Agree on disputed labels before scoring. A reviewer who knows the sprint calendar may see a clear date where another sees missing information. That is evidence about the context required for the task. Supply an authorised calendar or require clarification.
 
-Use a development set to revise the parser and prompt. Keep a **held-out set** for evaluating the resulting configuration. Repeated tuning against that set makes it development data. Preserve another independent comparison when changing the model again.
+Use a **development set**, labelled examples you may inspect while tuning, to revise the parser and the **prompt**, the instruction and context supplied for generation. Keep a **held-out set** for evaluating the resulting configuration. Repeated tuning against that set makes it development data. Preserve another independent comparison when changing the model again.
 
 ## Compare useful work and mistakes together
 
-**Field accuracy** counts correct individual values. **Case accuracy** evaluates the whole result under the rubric. **Abstention** means declining to assert an unsupported answer. **Coverage** describes how often the system returns an answer under the stated definition.
+Two accuracy measures answer different questions. **Field accuracy** counts correct individual values, so a ticket with the right service and an invented duration gets one of its two values right. **Case accuracy** judges the whole result under the rubric, so the same ticket counts as wrong. **Coverage** describes how often the system returns an answer instead of abstaining.
 
-Consider this illustrative evaluation sheet for 100 tickets.
+Consider this illustrative evaluation sheet for 100 tickets, scored by case.
 
 | Correct answers | Incorrect answers | Abstentions |
 | ---: | ---: | ---: |
 | 70 | 10 | 20 |
 
-The developer reports 87.5% correct among the 80 answered tickets. The service desk sees 70 correct answers across its full intake. Both numbers describe the same run. To decide whether the assistant helped, inspect the 20 abstentions next. Asking Maya when her sprint ends is a useful outcome. Asking her to repeat “three days” when the ticket already says it adds needless work. The decision depends on which tickets fell into each column.
+The developer reports 87.5% correct among the 80 answered tickets, a coverage of 80%. The service desk sees 70 correct answers across its full intake. Both numbers describe the same run. To decide whether the assistant helped, inspect the 20 abstentions next. Asking Maya when her sprint ends is a useful outcome. Asking her to repeat “three days” when the ticket already says it adds needless work. The decision depends on which tickets fell into each column.
 
-Appropriate clarification is useful behaviour on an ambiguous case. It should not be counted as a complete extraction or silently grouped with a timeout. Retain separate outcome classes for correct interpretation, justified clarification, unsupported assertion, malformed response and unavailable inference.
+Appropriate clarification is useful behaviour on an ambiguous case. It should not be counted as a complete extraction or silently grouped with a timeout. Retain separate outcome classes for correct interpretation, justified clarification, unsupported assertion, parse failure and runner unavailable.
 
 Also record employee effort. A model that recognises colloquial phrasing may reduce data entry. One that asks repeated questions or suggests plausible wrong fields can increase correction work. Compare the original request, accepted terms and corrections, rather than only the fluency of the answer.
 
 Policy is a separate decision. Accurately extracting eight days is an interpretation success. The catalogue can still reject it. Extracting three from a seven-day request may fit policy while failing the interpretation task.
 
-## Run the baseline before choosing a model
+## Design the baseline comparison before choosing a model
 
-The current parser recognises a deliberately narrow catalogue pattern. The whole onboarding ticket falls outside it. That does not establish that a model is necessary. An explicit catalogue form may solve the problem with less operating cost.
+The Chapter 2 parser recognises a deliberately narrow catalogue pattern. The whole onboarding ticket falls outside it. That does not establish that a model is necessary. An explicit catalogue form may solve the problem with less operating cost.
 
-A **prompt** is the instruction and context supplied for generation. Freeze it with the selected catalogue and output contract for a comparison. Record configuration versions so an error can be traced to the setup that produced it.
+Freeze the prompt with the selected catalogue and output contract for a comparison. Record configuration versions so an error can be traced to the setup that produced it. Figure 16.2 shows the comparison.
 
 ```mermaid
 sequenceDiagram
@@ -143,19 +143,19 @@ sequenceDiagram
 
 *Figure 16.2. Both approaches receive the same task. The evaluation records failed calls and unsupported assertions as well as correct answers.*
 
-Work through the comparison.
+This is a design walkthrough. You can reproduce the baseline half with the Chapter 2 eligibility lab; the companion has no live-model half. Work through the comparison.
 
 1. **Write the output contract.** Define resource, nullable duration and supporting phrase. Define the handling of unsupported requests.
 2. **Label representative inputs.** Include corrections, negation, ambiguous dates and several resources in one sentence.
-3. **Run the existing parser.** Record what it recognises and what it sends to manual review. Keep its configuration fixed.
+3. **Run the existing parser.** Send each labelled input to the Chapter 2 eligibility lab. Record what it recognises and what it sends to manual review. Keep its configuration fixed.
 4. **Run the selected candidate.** Use the same task and catalogue. Include malformed outputs and timeouts in the record.
 5. **Score by class.** Separate unsupported assertions from justified clarification. Inspect every critical error.
 6. **Record operating cost.** Measure inference, queue wait, memory and employee correction effort separately.
 7. **Make the adoption decision.** Compare the measured improvement with the additional dependencies and remaining errors.
 
-This is the experiment specification. The companion has no completed live-model comparison yet. The current baseline is reproducible, and the following chapters let the reader test the acceptance boundary with saved synthetic responses.
+In place of a live model, the following chapters let you test the acceptance boundary with saved synthetic responses.
 
-**Alternatives.** Microsoft.Extensions.AI.Evaluation is Microsoft's set of .NET libraries for scoring model responses in ordinary tests. Its quality evaluators, such as relevance, coherence and groundedness, ask a second model to act as judge. Its NLP evaluators compute BLEU, GLEU and F1 without a model, and you can add your own `IEvaluator`. It caches responses and the `dotnet aieval` tool turns stored results into reports. The core, quality and reporting packages are stable; the safety and NLP packages are still prerelease. A judge's score cannot replace the labels above, because an invented duration is a critical error whatever a second model thinks of it. Use the library to rerun and report the frozen comparison, and write the label checks as custom evaluators that call no model. [The Microsoft.Extensions.AI.Evaluation libraries](https://learn.microsoft.com/dotnet/ai/evaluation/libraries)
+**Alternatives.** Microsoft.Extensions.AI.Evaluation is Microsoft's set of .NET libraries for scoring model responses in ordinary tests. Its quality evaluators, such as relevance, coherence and groundedness, ask a second model to act as judge. The libraries cache responses and turn stored results into reports. A judge's score cannot replace the labels above, because an invented duration is a critical error whatever a second model thinks of it. Use the library to rerun and report the frozen comparison, and write the label checks as custom evaluators that call no model. [The Microsoft.Extensions.AI.Evaluation libraries](https://learn.microsoft.com/dotnet/ai/evaluation/libraries)
 
 ## Follow a wrong answer beyond the score
 
@@ -167,17 +167,17 @@ The evaluation records the unsupported seven-day assertion. The business record 
 
 If the runner fails, preserve the ticket and offer explicit fields or manual triage. The employee should not have to reconstruct a saved request because inference timed out.
 
-### Decide whether to adopt the candidate
+## Decide whether to adopt the candidate
 
 Consider an illustrative twenty-ticket comparison. A parser supplies ten correct answers and routes ten cases for help. A model supplies fifteen correct answers, four justified clarifications and one invented date.
 
 Five additional useful interpretations are a benefit. The unsupported date is a reason to inspect the acceptance path and revise the task boundary. It is not resolved by averaging all outcomes into one score. A decision could retain the model for known duration phrases and require clarification for calendar-dependent requests.
 
-The simplest acceptable choice can still be an explicit form. Model adoption is justified when the measured task improves at an acceptable operating and correction cost. Parameter count and a polished example cannot establish that result.
+The simplest acceptable choice can still be an explicit form. Model adoption is justified when the measured task improves at an acceptable operating and correction cost. Model size and a polished example cannot establish that result.
 
 ## Run, expect, break
 
-**Run.** Save the listing from "Define the first useful task" as IntakeTask.cs in an empty directory outside the repository, then run it there.
+**Run.** Save the listing from "Define the first useful task" as IntakeTask.cs in an empty directory outside the repository, then run it there with the .NET 10 SDK.
 
 ```powershell
 dotnet run --file IntakeTask.cs
@@ -187,6 +187,6 @@ dotnet run --file IntakeTask.cs
 
 **Break.** In `Placement.Decide`, change `var authoritative = use.IsDecision || !use.MayaConfirms;` to `var authoritative = !use.MayaConfirms;` and run the file again. The approval row now prints `approval from 'my manager approved' -> Propose`, and the program stops with `Unhandled exception. System.InvalidOperationException: approval from 'my manager approved'`. Maya's confirmation cannot turn her note into Priya's decision, so the role of the output, not the requester's agreement, decides whether a model may produce it.
 
-Chapter 17, Obtaining and validating structured model output, produces a response in the agreed shape using a local runner, or a saved fixture when no runner is available, and then decides which received values the application can safely accept.
+Chapter 17, *Obtaining and validating structured model output*, produces a response in the agreed shape using a local runner, or a saved fixture when no runner is available, and then decides which received values the application can safely accept.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](15-sagas-compensation-and-long-running-processes.md) · [Next chapter](17-obtaining-and-validating-structured-model-output.md)

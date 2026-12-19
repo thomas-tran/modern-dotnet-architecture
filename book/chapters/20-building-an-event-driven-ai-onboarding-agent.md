@@ -1,18 +1,16 @@
 # Chapter 20. Building an event-driven AI onboarding agent
 
-Chapter 19 exposed ServiceMind operations as tools and let the server decide which of them an assistant may call. This chapter gives those tools to an assistant that helps with Maya’s whole onboarding, while events from the teams that own each task report what has actually happened.
-
-Return to the original version of Maya’s story. Priya approved the three-day terms for Maya’s database request. The case is R42, the terms are revision 2, and the recorded decision is D4. Chapters 16–18 explored a different version of the ticket to show how ServiceMind handles an unclear duration.
+Priya has approved revision 2 of Maya’s database request, R42, with its three-day terms. Her decision is D4. Chapters 16–18 followed a different ticket, one whose duration was unclear; this chapter returns to the approved case.
 
 The database request was one part of Maya's larger goal. Before Monday's pairing session she needs repository access, a workspace, team tools, a database and a training assignment. The application now has enough vocabulary to represent those outcomes separately.
 
-An **AI agent** selects an operation or tool in response to a goal and observations. Each tool is an application capability exposed through an adapter, as in Chapter 19. A **plan** records the accepted tasks and their parameters. A **coordinator** decides which approved tasks may start and tracks their outcomes.
+An **agent** is software that selects an operation or tool in pursuit of a goal, from what it observes. An AI agent makes that selection with a model. Each tool is an application capability exposed through an adapter, as in Chapter 19. A **plan** records the accepted tasks and their parameters. A **coordinator** decides which approved tasks may start and tracks their outcomes.
 
 Use those responsibilities to build ServiceMind's onboarding assistant. It can draft catalogue tasks, ask for missing information and explain permitted progress. It does not become the owner of resource creation or human approval.
 
 ## Turn the request into reviewable tasks
 
-ServiceMind groups Maya’s five onboarding tasks into a plan and gives it the identifier **P12**. The database task in that plan can point to the case Priya already approved (R42). Before counting the database task as complete, ServiceMind checks whether the original allocation meets the plan’s profile and remaining duration.
+ServiceMind groups Maya’s five onboarding tasks into a plan and gives it the identifier P12. The demo runs in Chapters 14 and 15 already used this plan. The database task in that plan can point to the case Priya already approved (R42). Before counting the database task as complete, ServiceMind checks whether the original allocation meets the plan’s profile and remaining duration.
 
 Priya reviews the plan as a separate decision. Its revision identifies the set of onboarding tasks she saw. The database case has its own revision for the database terms.
 
@@ -28,7 +26,7 @@ The assistant proposes known task types and bounded parameters. Requests validat
 
 ### Establish the prerequisite graph
 
-A **dependency graph** describes which task needs which prior condition. Repository and workspace access require current training-completion evidence. The training task merely assigns the course. It cannot satisfy that evidence requirement by recording an assignment.
+A **dependency graph** describes which task needs which prior condition. Repository and workspace access require current training-completion evidence. The training task merely assigns the course. It cannot satisfy that evidence requirement by recording an assignment. Figure 20.1 draws the graph for Maya's five tasks.
 
 ```mermaid
 flowchart TB
@@ -147,13 +145,13 @@ Recorded agent choices read scoped progress; forbidden calls and budget overrun 
 
 The RecordedChoices function makes the tests repeatable. Replacing it with a model adapter adds generation and tool-selection quality questions. It does not remove the registry, argument checks or run budget.
 
-**Alternatives.** Chapter 19 exposed an operation as an in-process `AIFunction` or through a Model Context Protocol server. Microsoft.Extensions.AI's function-invoking chat client then runs the call loop for up to `MaximumIterationsPerRequest` rounds, 40 by default. Microsoft Agent Framework, at version 1.0 since April 2026, builds agents and checkpointed graph workflows on the same abstractions. These replace `RecordedChoices` and the loop in `AgentTurn`, not the ledger. Register only readPlanStatus, set the iteration limit to the run budget you chose, and keep P12's progress with the durable coordinator. [Microsoft Agent Framework overview](https://learn.microsoft.com/agent-framework/overview/) · [.NET and the Model Context Protocol](https://learn.microsoft.com/dotnet/ai/get-started-mcp)
+**Alternatives.** Chapter 19 exposed an operation as an in-process `AIFunction` or through a Model Context Protocol server. Microsoft.Extensions.AI's function-invoking chat client then runs the call loop for up to `MaximumIterationsPerRequest` rounds, 40 by default. Microsoft Agent Framework 1.0 builds agents and checkpointed graph workflows on the same abstractions. These replace `RecordedChoices` and the loop in `AgentTurn`, not the ledger. Register only readPlanStatus, set the iteration limit to the run budget you chose, and keep P12's progress with the durable coordinator. [Microsoft Agent Framework overview](https://learn.microsoft.com/agent-framework/overview/) · [.NET and the Model Context Protocol](https://learn.microsoft.com/dotnet/ai/get-started-mcp)
 
 The ledger is in memory for this lesson. The durable application must commit outcome, handling evidence and any newly ready commands together, using the transaction techniques in Part III. Its read policy must establish real actor and grant scope. Chapter 21 establishes the actor, and Chapter 22 develops the current-authority checks on its grant.
 
 ## Implement the complete plan handoff
 
-Follow Maya’s onboarding plan (P12) from the assistant’s draft to the teams and systems that carry out its tasks.
+Follow Maya’s onboarding plan (P12) in Figure 20.2, from the assistant’s draft to the teams and systems that carry out its tasks.
 
 ```mermaid
 sequenceDiagram
@@ -192,7 +190,7 @@ Implement in dependency order.
 7. Launch ready work and accept each result under its owner, version and original intention.
 8. Return a permitted progress projection that identifies pending, blocked and uncertain tasks separately.
 
-The onboarding demo implements this sequence. `IntakeAnalysis` validates the candidate, `DemoStore` records confirmation and commits the decision with its launch instruction, and `WorkflowStore` keeps the task ledger and the progress projection. The executable fixture isolates accounting and the bounded tool loop. [Onboarding workflow store](../../src/ServiceMind.Demo/Data/WorkflowStore.cs)
+The onboarding demo implements this sequence across two modules. `IntakeAnalysis` in the host validates the candidate, which Requests saves with the case. Requests records confirmation and commits the decision with its `FulfilRequestV1` instruction. Fulfilment keeps the task ledger with stable operation identities and reports each task's outcome with `ResourceProvisionedV1`. Requests accepts each outcome against the current case and makes the case ready only when every required task has an accepted outcome, the same count the lesson's `Status` makes. The host composes the progress projection from both modules. The executable fixture isolates accounting and the bounded tool loop. [Fulfilment module](../../src/Modules/Fulfilment/ServiceMind.Fulfilment/FulfilmentModule.cs)
 
 ## Add Sinew mechanisms where the plan needs them
 
@@ -200,9 +198,9 @@ A reminder for Priya and an expiry check for a temporary resource are **schedule
 
 A short allocation-and-release saga can remember O7, Ref7 and K7. Its handlers compute transitions and stage effects without making provider calls. Register its definition explicitly using the pinned implementation. Keep a separate qualification case for its actual transport path.
 
-A progress explanation can use an in-process **stream query**, a sequence enumerated over time. Ending the stream should release its resources. It does not cancel durable onboarding. Sinew checks stream access at entry, so a long-lived stream needs an application policy for permission changes during enumeration. HTTP streaming requires its own endpoint in the pinned version.
+A progress explanation can use an in-process **stream query**, a sequence enumerated over time. Ending the stream should release its resources. It does not cancel durable onboarding. HTTP streaming requires its own endpoint in the pinned version. Chapter 22 decides what a stream may keep showing after its caller's permission changes.
 
-The route manifest can expose an accidental addition of Agent to the plan-approval operation. It complements behavioural access tests. [Scheduling](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/messaging/scheduling.md) · [Streaming](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/handlers/streaming.md) · [Manifest checks](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/security/manifest.md)
+Chapter 8's route manifest can expose an accidental addition of Agent to the plan-approval operation. It complements behavioural access tests. [Scheduling](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/messaging/scheduling.md) · [Streaming](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/handlers/streaming.md) · [Manifest checks](https://github.com/thomas-tran/sinew/blob/v1.0.0/docs/guide/security/manifest.md)
 
 ## Keep partial progress useful
 
@@ -234,6 +232,6 @@ dotnet run -c Release --project src/ServiceMind.Lessons -- plan
 
 **Break.** In `Status`, delete `outcomes.Count == Required.Count &&` from the completion check. Rebuild the project in Release, run `plan` again and restore the line afterwards. The lesson stops with `LessonFailure: Missing workspace counted as complete.` After the repository's later ready result, four ready tasks and no workspace result now satisfy the check. Completion of Maya's onboarding plan, P12, has to count the required tasks, not only the ready results that happen to have arrived.
 
-The fixture's refusals stop at the assistant's tool list. The server's gate from Chapter 19 and the progress read policy both depend on knowing who is really calling. Chapter 21, Designing identity and authorisation boundaries, establishes that caller for a browser, a tool call and a worker. Chapter 22 then tests the server itself, including a caller that bypasses the tool list entirely.
+The fixture's refusals stop at the assistant's tool list. The server's gate from Chapter 19 and the progress read policy both depend on knowing who is really calling. Chapter 21, *Designing identity and authorisation boundaries*, establishes that caller for a browser, a tool call and a worker. Chapter 22 then decides what the assistant may read for Maya, and for how long.
 
 [Book contents](../CONTENTS.md) · [Previous chapter](19-exposing-application-capabilities-as-tools.md) · [Next chapter](21-designing-identity-and-authorisation-boundaries.md)
