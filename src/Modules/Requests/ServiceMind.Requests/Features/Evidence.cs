@@ -97,9 +97,11 @@ internal sealed class AcceptEvidenceHandler(IRequestsStore store, ICallerContext
         if (!assessment.Accepted || assessment.Course is null)
             return new RequestOutcome.Unprocessable(RequestCodes.EvidenceRefused);
 
-        var now = time.GetUtcNow();
         await using var uow = await store.BeginAsync(ct);
-        var latest = await uow.FindAsync(tenant, command.Id, ct);
+        // Lock the case first, as the outcome consumer does, then read the clock: a time taken before waiting on the
+        // lock cannot show that the challenge and the evidence are still current.
+        var latest = await uow.LockAsync(tenant, command.Id, ct);
+        var now = time.GetUtcNow();
         if (assessment.ExpiresAt <= now || latest is null || latest.Revision != challenge.Revision
             || EvidenceRules.Challenge(requester, latest) != EvidenceVerdict.Allowed
             || !await uow.TryConsumeChallengeAsync(tenant, challenge.Nonce, now, ct))
