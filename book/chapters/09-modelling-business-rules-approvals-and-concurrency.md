@@ -321,6 +321,12 @@ dotnet run -c Release --project src/ServiceMind.Lessons -- race-without-revision
 
 It must exit unsuccessfully with `LessonFailure: A stale review was accepted.` A test of only the final decision count could miss this incorrect acceptance. Run `race` again to return to the guarded implementation.
 
+## Pause on what the guard settles
+
+The stale approval is now reproduced three ways: over HTTP, in the SQL and in the database experiment. In each, Priya's approval succeeds only while the case is still pending review at the revision she read. The condition sits inside the update, so a competing write cannot slip between the check and the change. The loser receives a conflict and reopens the case, and no decision is recorded for terms nobody reviewed.
+
+That protects the case terms and nothing else. The rest of the chapter asks what else an approval depends on: Priya's own assignment, a retry that repeats an earlier click, cancellation and replacement, the three counters that keep versions apart and the history needed to explain the decision later.
+
 ## Preserve the reviewer grant through commit
 
 A matching revision protects the case terms. Priya’s assignment is another mutable record. If revocation commits while approval is in progress, the team needs a policy for which action wins.
