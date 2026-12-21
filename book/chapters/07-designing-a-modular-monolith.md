@@ -180,6 +180,16 @@ Transaction helpers need equally clear contracts. State who begins and commits t
 
 Telemetry should share correlation conventions without copying private content everywhere. A general request logger must not collect raw training presentations simply because it can see them. Chapter 29 gives each diagnostic signal a purpose.
 
+## Give each module its own storage
+
+Ownership is easier to keep when storage follows the module map. In the companion, Requests and Fulfilment each create a PostgreSQL schema of their own, `requests` and `fulfilment`, and each store is the only code that names its tables. Foreign keys stay inside a schema. Fulfilment's tables hold a case's ID as an ordinary column rather than a reference to `requests.cases`, so no constraint ties the two modules together, and Fulfilment's data could move to another database without rewriting one.
+
+A module also owns the lifecycle of its schema. Each store carries the statements that create its tables, and the production profile's `migrate` role runs them for both modules before the web and worker roles start, as Chapter 25 shows. A business change uses one connection and one transaction inside its module, so a case change and the outgoing message staged with it commit together (Chapter 12). A change that needs two modules is two transactions joined by a message.
+
+Tests carry the rest of the rule. An architecture test in the companion reads the host's SQL and fails the build when a statement names a table that another component owns, as Chapter 26 describes. That is a check, not a lock. One database login serves both modules in the companion, so a developer could still write the forbidden query. Separate logins, each granted only its own schema, would make the database refuse it, and Chapter 27 lists that grant among the deployment work.
+
+**Alternatives.** A team that uses EF Core can keep the same ownership with one `DbContext` per module. Declare it `internal` to the module and call `HasDefaultSchema` in `OnModelCreating`, so every table lands in the module's schema. Give each module its own migrations history table with `MigrationsHistoryTable("__EFMigrationsHistory", "requests")` in the provider options, so the modules migrate independently. Keep the entity types internal as well: a public `DbSet` or `IQueryable` lets another module join across the boundary that this chapter forbids. Apply migrations from one deployment step, as the `migrate` role does, rather than racing from every replica as it starts. [EF Core migrations history table](https://learn.microsoft.com/ef/core/managing-schemas/migrations/history-table)
+
 ## Add a reader without changing the decision
 
 Timeline can be added as an independent observer of accepted facts. It needs a contract, subscription and owned projection. It should not require approval policy changes.
